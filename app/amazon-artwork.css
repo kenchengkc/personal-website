@@ -53,19 +53,12 @@
 .artwork-amazon .artwork-window-dialog:modal .amazon-pane { overflow: visible; }
 .artwork-amazon .artwork-window-dialog:modal .amazon-heading { padding-block: 18px 10px; }
 @media (pointer: coarse) { .amazon-toolbar button { min-height: 40px; } }
-.artwork-amazon .artwork-content { --work-window-ratio: 1.22; }
-.artwork-amazon .artwork-window-dialog:not(:modal) { min-height: 399px; }
 .artwork-amazon .artwork-window-dialog:not(:modal) .amazon-overview { display: flex; flex-direction: column; min-height: 100%; }
-.artwork-amazon .artwork-window-dialog:not(:modal) .amazon-heading { padding: 14px 14px 12px; }
+.artwork-amazon .artwork-window-dialog:not(:modal) .amazon-heading { padding: 10px 14px 6px; }
 @container (max-width: 400px) {
-  .artwork-amazon .artwork-window-dialog:not(:modal) { min-height: 413px; }
   .artwork-amazon .artwork-window-dialog:not(:modal) .amazon-heading { font-size: 16px; }
   .amazon-toolbar { flex-basis: 100%; }
 }
 @container (max-width: 330px) {
   .amazon-readout { min-block-size: 3lh; }
-  .artwork-amazon .artwork-window-dialog:not(:modal) { min-height: 430px; }
-}
-@container (max-width: 300px) {
-  .artwork-amazon .artwork-window-dialog:not(:modal) { min-height: 474px; }
 }

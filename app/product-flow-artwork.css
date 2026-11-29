@@ -1,10 +1,22 @@
 .product-flow-artwork { position: absolute; inset: 0; color: #dbe6ee; }
-.product-flow-embers { background: #152021; }
+.product-flow-embers {
+  --font-amazon-ui: var(--font-sans);
+  background: #14232f;
+  color: #ecf3f4;
+  font-family: var(--font-amazon-ui), sans-serif;
+}
+.product-flow-embers[data-nearby="true"] { --font-amazon-ui: var(--amazon-poppins); }
 .artwork-window-content .product-flow-embers .animated-artwork > .animated-artwork-scene { aspect-ratio: 400 / 289.0625; }
 .product-flow-scene { position: relative; height: 100%; }
 .product-flow-scene > svg { display: block; width: 100%; height: 100%; }
-.product-flow-scene text { font-family: var(--font-sans), sans-serif; }
-.eflow-source-note { position: absolute; right: 8px; bottom: 7px; padding: 3px 5px; border-radius: 2px; color: #d6e0e0; background: #152021d9; font: 400 8px/1.2 var(--font-sans), sans-serif; pointer-events: none; }
+.product-flow-embers .animated-artwork-scene svg text { font-family: var(--font-amazon-ui), sans-serif; }
+.product-flow-embers .animated-artwork-footer { padding: 6px 14px; border-top: 1px solid #334954; background: #162632; }
+.product-flow-embers .animated-artwork-footer p { min-height: 0; margin: 0 0 6px; color: #bdcdd5; font: 400 12px/1.35 var(--font-amazon-ui), sans-serif; }
+.product-flow-embers .animated-artwork-controls button { min-height: 26px; padding: 4px 10px; border: 1px solid transparent; border-radius: 6px; color: #d7e2e6; font: 500 12px/1.4 var(--font-amazon-ui), sans-serif; }
+.product-flow-embers .animated-artwork-controls button[aria-pressed="true"] { border-color: #ffca86; color: #ffca86; background: #302d29; }
+.product-flow-embers .animated-artwork-controls .animated-artwork-play { border: 1px solid #506570; border-radius: 6px; }
+.product-flow-embers .animated-artwork-step-progress { background: #ffca86; opacity: .8; }
+.eflow-source-note { position: absolute; right: 8px; bottom: 7px; padding: 3px 6px; border-radius: 4px; color: #bdcdd5; background: #162632e6; font: 500 11px/1.3 var(--font-amazon-ui), sans-serif; pointer-events: none; }
 .eflow-scan { stroke: #c2ead5; stroke-width: 1.5; opacity: .45; animation: eflow-scan 3.2s linear infinite; }
 .eflow-track { fill: #b9edbe; fill-opacity: .035; stroke: #c7efb8; stroke-width: .8; stroke-opacity: .65; }
 .eflow-corners { fill: none; stroke: #dcffc9; stroke-width: 2; animation: eflow-lock 2s ease infinite; }
@@ -18,7 +30,7 @@
 .eflow-object-border { width: 69px; height: 106.6px; fill: none; stroke: #d7e9bd; stroke-width: 1; opacity: 0; transition: width 1.5s ease, height 1.5s ease, opacity .35s; }
 .eflow-id { transition: transform 1.5s cubic-bezier(.22,.68,.2,1); }
 .eflow-id rect { fill: #d7e9bd; }
-.eflow-id text { fill: #25392c; font-size: 8px; font-weight: 600; }
+.eflow-id text { fill: #25392c; font-size: 8px; font-weight: 600; font-family: var(--font-amazon-ui), sans-serif; }
 .eflow-slot-mask { opacity: 1; transition: opacity .4s; }
 .eflow-saved-outline { fill: none; stroke: #4e8c6c; stroke-width: 1.2; opacity: 0; transition: opacity .5s; }
 [data-flow-stage="0"] .eflow-object, [data-flow-stage="0"] .eflow-id, [data-flow-stage="0"] .eflow-captured-image, [data-flow-stage="0"] .eflow-object-border, [data-flow-stage="0"] .eflow-object-crop, [data-flow-stage="0"] .eflow-captured-source { transition: none; }

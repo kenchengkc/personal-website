@@ -1,21 +1,12 @@
 "use client";
 
 import { ArrowDown } from "lucide-react";
-import localFont from "next/font/local";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ArtworkWindow } from "./ArtworkWindow";
 import { ConfigurationDiff } from "./amazon/ConfigurationDiff";
 import { ConfigurationRoutes } from "./amazon/ConfigurationRoutes";
 import { buildRelease, clock, files, initialRun, routes, stageState, type FileId, type Frame, type Value } from "./amazon/forecast";
-
-const poppins = localFont({
-  src: [
-    { path: "./amazon/fonts/poppins-latin-400.woff2", weight: "400" },
-    { path: "./amazon/fonts/poppins-latin-500.woff2", weight: "500" },
-    { path: "./amazon/fonts/poppins-latin-600.woff2", weight: "600" },
-  ],
-  preload: false, display: "swap", variable: "--amazon-poppins",
-});
+import { poppins } from "./amazon/poppins";
 
 const preferredFiles: FileId[] = ["input", "input", "window", "delivery"];
 const configIds = Object.keys(files) as FileId[];
@@ -76,11 +67,25 @@ export function AmazonArtwork() {
   }, []);
 
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => {
-      setShowDiffArrow(entry.intersectionRatio < 0.6);
-    }, { root: pane.current, threshold: 0.6 });
-    observer.observe(diffStart.current!);
-    return () => observer.disconnect();
+    const viewport = pane.current;
+    const diff = diffStart.current;
+    if (!viewport || !diff) return;
+    const update = () => {
+      const paneBox = viewport.getBoundingClientRect();
+      const diffBox = diff.getBoundingClientRect();
+      const visible = Math.min(diffBox.bottom, paneBox.bottom) - Math.max(diffBox.top, paneBox.top);
+      const seen = visible >= Math.min(diffBox.height, paneBox.height) * 0.6;
+      setShowDiffArrow(!seen);
+    };
+    update();
+    viewport.addEventListener("scroll", update, { passive: true });
+    const observer = new ResizeObserver(update);
+    observer.observe(viewport);
+    observer.observe(diff);
+    return () => {
+      viewport.removeEventListener("scroll", update);
+      observer.disconnect();
+    };
   }, []);
 
   useEffect(() => {
@@ -133,8 +138,13 @@ export function AmazonArtwork() {
     if (!viewport || !diff) return;
     diff.focus({ preventScroll: true });
     const behavior = reduced ? "instant" : "smooth";
-    if (viewport.closest("dialog:modal")) diff.scrollIntoView({ block: "nearest", behavior });
-    else viewport.scrollBy({ top: diff.getBoundingClientRect().top - viewport.getBoundingClientRect().top, behavior });
+    const target = diff.querySelector('[data-kind="add"]') ?? diff.querySelector("input, select") ?? diff;
+    if (viewport.closest("dialog:modal")) {
+      target.scrollIntoView({ block: "nearest", behavior });
+      return;
+    }
+    const top = target.getBoundingClientRect().top - viewport.getBoundingClientRect().top;
+    if (top !== 0) viewport.scrollBy({ top, behavior });
   }
 
   const message = frame?.caption ?? (draft === null ? "Enter a positive whole number."

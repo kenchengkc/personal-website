@@ -1,6 +1,7 @@
 "use client";
 
-import { useId } from "react";
+import { useEffect, useId, useRef, useState } from "react";
+import { poppins } from "./amazon/poppins";
 import { AnimatedArtwork } from "./AnimatedArtwork";
 import { ArtworkWindow } from "./ArtworkWindow";
 
@@ -55,8 +56,17 @@ function EmbersFlow({ id, stage }: { id: string; stage: number }) {
 
 export function ProductFlowArtwork({ kind }: { kind: "embers" }) {
   const id = useId().replace(/:/g, "");
+  const root = useRef<HTMLDivElement>(null);
+  const [nearby, setNearby] = useState(false);
+  useEffect(() => {
+    const viewport = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) setNearby(true);
+    });
+    viewport.observe(root.current!);
+    return () => viewport.disconnect();
+  }, []);
   return <ArtworkWindow name="Embers" title="Embers">
-    <div className={`product-flow-artwork product-flow-${kind}`}>
+    <div ref={root} className={`product-flow-artwork product-flow-${kind} ${poppins.variable}`} data-nearby={nearby}>
       <AnimatedArtwork label="Embers animated workflow" steps={steps} duration={3200}>
         {stage => <div className="product-flow-scene" data-flow-stage={stage} data-inventory={stage === 2}>
           <EmbersFlow id={id} stage={stage} />
