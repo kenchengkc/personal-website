@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
 import { Arrow, ArrowUpRight } from "@/components/icons/Icons";
 import { ProjectArtwork, type ArtworkKind } from "@/components/projects/ProjectArtwork";
@@ -114,7 +114,9 @@ function AwardEntry({ item, artwork }: { item: typeof otherWork[number]; artwork
 
 export function Projects() {
   const [category, setCategory] = useState<Category>("work");
+  const [pill, setPill] = useState({ left: 0, width: 0 });
   const sectionRef = useRef<HTMLElement>(null);
+  const tabsRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const navigationFrame = useRef(0);
   const nextCategories = [1, 2].map(offset => categories[(categories.indexOf(category) + offset) % categories.length]);
@@ -181,6 +183,23 @@ export function Projects() {
     prepareFigures(document.getElementById(next === "work" ? "portfolio-work" : next));
   }
 
+  useLayoutEffect(() => {
+    const tabs = tabsRef.current;
+    const active = tabRefs.current[categories.indexOf(category)];
+    if (!tabs || !active) return;
+    const place = () => {
+      const rail = tabs.getBoundingClientRect();
+      const box = active.getBoundingClientRect();
+      // Absolute children start at the padding edge, inside the border.
+      setPill({ left: box.left - rail.left - tabs.clientLeft, width: box.width });
+    };
+    place();
+    const observer = new ResizeObserver(place);
+    observer.observe(tabs);
+    observer.observe(active);
+    return () => observer.disconnect();
+  }, [category]);
+
   function handleKey(event: KeyboardEvent<HTMLAnchorElement>, index: number) {
     let next = index;
     if (event.key === "ArrowRight") next = (index + 1) % categories.length;
@@ -196,7 +215,8 @@ export function Projects() {
     <section ref={sectionRef} className="portfolio-gallery" id="work" data-scroll-section data-scroll-label="WORK" aria-label="Work, research, and awards">
       <noscript><nav className="portfolio-fallback" aria-label="Portfolio categories"><a href="#work">Work</a><a href="#research">Research</a><a href="#awards">Awards</a></nav></noscript>
       <div className="portfolio-navigation">
-        <nav className="portfolio-tabs" role="tablist" aria-label="Portfolio categories">
+        <nav ref={tabsRef} className={`portfolio-tabs${pill.width ? " has-pill" : ""}`} role="tablist" aria-label="Portfolio categories">
+          <span className="portfolio-tab-pill" aria-hidden="true" style={{ transform: `translateX(${pill.left}px)`, width: pill.width || undefined }} />
           {categories.map((name, index) => (
             <a key={name} ref={element => { tabRefs.current[index] = element; }} href={`#${name}`} id={`gallery-tab-${name}`} role="tab"
               aria-selected={category === name} aria-controls={name === "work" ? "portfolio-work" : name} tabIndex={category === name ? 0 : -1}

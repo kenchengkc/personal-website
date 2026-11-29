@@ -1,45 +1,96 @@
+.transfer {
+  display: grid;
+  align-content: start;
+  gap: clamp(4px, 1.4cqw, 8px);
+  min-height: 0;
+}
+
+.flow {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  min-width: 0;
+  font: 400 clamp(10px, 2.35cqw, 13.5px)/1.25 var(--font-sans), sans-serif;
+}
+.node {
+  --node-accent: #737c84;
+  display: grid;
+  flex: 1 1 0;
+  gap: 2px;
+  min-width: 0;
+  padding: clamp(3px, .9cqw, 6px) clamp(4px, 1.2cqw, 8px);
+  border: 1px solid #ccd2d7;
+  border-left: 2px solid var(--node-accent);
+  border-radius: 4px;
+  background: #f7f8f9;
+  color: #252b32;
+  transition: border-color 380ms ease, background-color 380ms ease;
+}
+.node[data-trains="true"] { --node-accent: #3069ad; background: #f2f6fb; }
+.node[data-trains="false"] { --node-accent: #a64029; background: #fbf4f2; }
+.node:nth-of-type(3) { flex-grow: 1.3; }
+.name { overflow: hidden; font-weight: 600; white-space: nowrap; text-overflow: ellipsis; }
+.meta { display: flex; align-items: center; gap: 4px; color: #59626a; font-size: .9em; white-space: nowrap; }
+.node[data-trains="true"] .meta { color: #2c5f9b; }
+.node[data-trains="false"] .meta { color: #983a25; }
+.link { flex: 0 0 clamp(12px, 3.6cqw, 24px); height: 8px; overflow: visible; }
+.link path { fill: none; stroke: #8a939a; stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.output { flex: none; color: #4a535a; font-family: var(--font-mono), ui-monospace, monospace; font-size: .92em; }
+.lock { flex: none; width: 1.05em; height: 1.05em; overflow: visible; }
+.lock rect { fill: currentColor; }
+.shackle { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; transform: translateY(-2.2px); transition: transform 360ms cubic-bezier(.3, 1.6, .5, 1); }
+.lock[data-locked="true"] .shackle { transform: none; }
+
 .config {
   align-self: start;
   width: 100%;
   border-collapse: collapse;
   color: #252b32;
   background: #fff;
-  font: 400 clamp(11.5px, 2.7cqw, 16px)/1.3 var(--font-sans), sans-serif;
+  font: 400 clamp(11px, 2.45cqw, 14.5px)/1.3 var(--font-sans), sans-serif;
   text-align: left;
 }
-
 .config th, .config td {
-  padding: clamp(3px, .9cqw, 7px) clamp(5px, 1.6cqw, 12px);
+  padding: clamp(2px, .7cqw, 5px) clamp(5px, 1.6cqw, 12px);
   vertical-align: middle;
 }
-
 .config thead th {
-  border-bottom: 1.5px solid #7a828a;
+  border-bottom: 1px solid #8a939a;
+  color: #3c444b;
   font-weight: 650;
 }
-
 .config tbody th { width: 55%; font-weight: 500; }
-.config tbody tr:nth-child(odd) { background: #f3f5f6; }
+.config tbody tr + tr { border-top: 1px solid #e6e9ec; }
 .config tbody tr:last-child { border-bottom: 1px solid #d1d6d9; }
 .config abbr { text-decoration: none; }
 .role { color: #5a626a; font-weight: 450; }
-
 .config code {
+  padding: 1px 4px;
+  border-radius: 3px;
   font: 600 .97em/1.3 var(--font-mono), ui-monospace, monospace;
 }
-
-.trainable { color: #3069ad; }
+.trainable { color: #2c62a3; }
 .fixed { color: #a64029; }
 
 @media (prefers-reduced-motion: no-preference) {
-  :global(.animated-artwork[data-motion-active="true"]) .changed {
-    animation: highlightUpdate .65s ease-out both;
+  .transfer[data-entering="true"] .flow > * { animation: enter 420ms cubic-bezier(.2, .75, .25, 1) backwards; }
+  .transfer[data-entering="true"] .flow > :nth-child(2) { animation-delay: 90ms; }
+  .transfer[data-entering="true"] .flow > :nth-child(3) { animation-delay: 160ms; }
+  .transfer[data-entering="true"] .flow > :nth-child(4) { animation-delay: 250ms; }
+  .transfer[data-entering="true"] .flow > :nth-child(5) { animation-delay: 320ms; }
+  .transfer[data-entering="true"] .flow > :nth-child(6) { animation-delay: 410ms; }
+  .transfer[data-entering="true"] .flow > :nth-child(7) { animation-delay: 480ms; }
+  .transfer[data-entering="true"] .config { animation: fade 420ms ease-out 360ms backwards; }
+
+  /* Keyed text remounts when the model changes; these short swaps finish even while autoplay is paused. */
+  .name, .state, .changed {
+    --artwork-play-state: running;
+    animation: swap 420ms cubic-bezier(.2, .75, .25, 1) backwards;
   }
-
-  :global([data-choice-motion="true"]) .changed { --artwork-play-state: running; }
+  .changed { animation-name: highlight; animation-duration: 900ms; }
 }
 
-@keyframes highlightUpdate {
-  from { background-color: #ffedbb; }
-  to { background-color: transparent; }
-}
+@keyframes enter { from { opacity: 0; transform: translateX(-6px); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes swap { from { opacity: 0; transform: translateY(3px); } }
+@keyframes highlight { from { background-color: #fbe3b0; } }

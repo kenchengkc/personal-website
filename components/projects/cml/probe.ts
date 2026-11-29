@@ -75,12 +75,28 @@ export function decision(score: number, cutoff: number) {
   return score >= cutoff ? "Flag for review" : "Below cutoff";
 }
 
-const groups = { honest: honest.map(encodeScore), misleading: misleading.map(encodeScore) };
+export const referenceScores = { honest: honest.map(encodeScore), misleading: misleading.map(encodeScore) };
 export const referenceCount = honest.length + misleading.length;
-export const binWidth = 4;
-export const histogram = Array.from({ length: 10 }, (_, i) => {
-  const start = i * binWidth;
-  const end = start + binWidth;
-  const inBin = (score: number) => score >= start && (i === 9 ? score <= end : score < end);
-  return { start, end, honest: groups.honest.filter(inBin).length, misleading: groups.misleading.filter(inBin).length };
-});
+export const groupSize = honest.length;
+// The plotted range extends past the 0-40 axis so the density tails taper off instead of ending at the frame.
+export const scoreDomain = [-6, 46] as const;
+
+// Gaussian kernels with Scott's bandwidth, the default for seaborn's kdeplot.
+function density(scores: readonly number[], samples: readonly number[]) {
+  const mean = scores.reduce((sum, score) => sum + score, 0) / scores.length;
+  const spread = Math.sqrt(scores.reduce((sum, score) => sum + (score - mean) ** 2, 0) / (scores.length - 1));
+  const bandwidth = spread * scores.length ** -0.2;
+  const scale = scores.length * bandwidth * Math.sqrt(2 * Math.PI);
+  return samples.map(x => scores.reduce((sum, score) => sum + Math.exp(-0.5 * ((x - score) / bandwidth) ** 2), 0) / scale);
+}
+
+export const densitySamples = Array.from({ length: (scoreDomain[1] - scoreDomain[0]) * 2 + 1 }, (_, i) => scoreDomain[0] + i / 2);
+export const densities = {
+  honest: density(referenceScores.honest, densitySamples),
+  misleading: density(referenceScores.misleading, densitySamples),
+};
+
+export function flagged(cutoff: number) {
+  const above = (scores: readonly number[]) => scores.filter(score => score >= cutoff).length;
+  return { honest: above(referenceScores.honest), misleading: above(referenceScores.misleading) };
+}

@@ -49,14 +49,23 @@ for (const width of [320, 1440]) {
 
     // Ingestion does not read forecast-window.json. It starts without activating any delivery.
     const next = artwork.getByRole("button", { name: "Next event", exact: true });
+    const progress = artwork.locator("[data-run-progress]");
     await next.click();
     await expect(artwork.locator('[data-consumer][data-state="applied"]')).toHaveCount(0);
+    await expect(progress).toHaveAttribute("data-run-progress", "0.25");
     for (const [index, time] of ["07:04", "07:12", "07:20"].entries()) {
       await next.click();
       await expect(artwork.locator('[data-consumer][data-state="applied"]')).toHaveCount(index + 1);
       await expect(artwork.locator(`[data-consumer="${index + 1}"]`)).toContainText(time);
+      await expect(progress).toHaveAttribute("data-run-progress", ["0.5", "0.75", "1"][index]);
     }
     await advanceTo(artwork, "complete");
+    await expect(progress).toHaveAttribute("data-run-progress", "1");
+    await expect.poll(() => progress.evaluate(node => {
+      const fill = parseFloat(getComputedStyle(node, "::after").width);
+      const track = node.getBoundingClientRect().width;
+      return track > 0 ? fill / track : 0;
+    })).toBeGreaterThan(0.98);
     await expect(artwork.getByRole("status")).toContainText(/185.*v42/);
     await expect(arrow).toBeVisible();
     const arrowBounds = (await arrow.boundingBox())!;

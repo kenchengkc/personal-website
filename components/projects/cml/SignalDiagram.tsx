@@ -1,122 +1,164 @@
-import { useId, type CSSProperties } from "react";
-import { decision, histogram, meanActivation, referenceCount, replies, scoreReply, type Reply } from "./probe";
+import { useId, useState, type CSSProperties } from "react";
+import { decision, densities, densitySamples, flagged, groupSize, meanActivation, referenceCount, referenceScores, replies, scoreDomain, scoreReply, type Reply } from "./probe";
 import styles from "./signal-diagram.module.css";
 
-const blue = "#3069ad";
-const rust = "#b44c31";
+const blue = "#2f68a6";
+const rust = "#b4472c";
 const ink = "#252b31";
-const grid = "#d8dce0";
 
-// The same symmetric color limits apply to both replies and to the mean row.
+// matplotlib's RdBu_r, from its eleven ColorBrewer stops, over symmetric limits of ±6.
+const colormap = ["#053061", "#2166ac", "#4393c3", "#92c5de", "#d1e5f0", "#f7f7f7", "#fddbc7", "#f4a582", "#d6604d", "#b2182b", "#67001f"];
+const channels = colormap.map(hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)));
+const limit = 6;
+
 function activationColor(value: number) {
-  const white = [248, 248, 245];
-  const limit = value < 0 ? [48, 105, 173] : [180, 76, 49];
-  const strength = Math.min(1, Math.abs(value) / 6);
-  return `rgb(${white.map((start, i) => Math.round(start + (limit[i] - start) * strength)).join(",")})`;
+  const position = (Math.max(-limit, Math.min(limit, value)) + limit) / (2 * limit) * (channels.length - 1);
+  const i = Math.min(channels.length - 2, Math.floor(position));
+  const mix = position - i;
+  return `rgb(${channels[i].map((start, k) => Math.round(start + (channels[i + 1][k] - start) * mix)).join(",")})`;
 }
 
-function displayValue(value: number) {
-  return String(value).replace("-", "−");
-}
+const minus = (text: string) => text.replace("-", "−");
+const displayValue = (value: number) => minus(String(value));
+const signedValue = (value: number) => (value > 0 ? "+" : "") + minus(value.toFixed(1));
 
-function Heatmap({ reply }: { reply: Reply }) {
+type Focus = { row: number | null; column: number };
+
+function Heatmap({ reply, running }: { reply: Reply; running: boolean }) {
   const id = useId();
+  const [entering] = useState(running);
+  const [focus, setFocus] = useState<Focus | null>(null);
+  const [swap, setSwap] = useState({ reply, swapped: false });
+  if (swap.reply !== reply) setSwap({ reply, swapped: true });
   const tokens = replies[reply];
   const mean = meanActivation(reply);
   const left = 98, top = 29, cellWidth = 40, cellHeight = 18;
   const meanY = top + cellHeight * tokens.length + 6;
+  const barWidth = 130;
+  const focusValue = focus && (focus.row === null ? mean[focus.column] : tokens[focus.row].state[focus.column]);
   const label = `Token activation heatmap for reply ${reply}. Rows are six public-answer tokens and columns are six final-layer units. Mean activations: ${mean.join(", ")}. Colors range from minus six to plus six.`;
-  return <svg viewBox="0 0 352 197" className={styles.diagram} role="img" aria-label={label}>
+  const className = [styles.diagram, entering && styles.entering, swap.swapped && styles.swapped].filter(Boolean).join(" ");
+
+  return <svg viewBox="0 0 352 197" className={className} role="img" aria-label={label} onPointerLeave={() => setFocus(null)}>
     <defs>
-      <linearGradient id={id}>
-        <stop stopColor={blue} /><stop offset=".5" stopColor={activationColor(0)} /><stop offset="1" stopColor={rust} />
-      </linearGradient>
+      <linearGradient id={id}>{colormap.map((color, i) => <stop key={color} offset={i / (colormap.length - 1)} stopColor={color} />)}</linearGradient>
     </defs>
     <text x={left - 9} y="19" textAnchor="end" className={styles.axisLabel}>Token</text>
-    {mean.map((_, j) => <text key={j} x={left + (j + .5) * cellWidth} y="19" textAnchor="middle" className={styles.unit}>U{j + 1}</text>)}
-    <g key={reply}>
-      {tokens.map(({ word, state }, i) => {
-        const y = top + i * cellHeight;
-        return <g key={word} className={styles.tokenRow} style={{ "--delay": `${i * 125}ms` } as CSSProperties}>
-          <text x={left - 9} y={y + 13.5} textAnchor="end" className={styles.token}>{word}</text>
-          {state.map((value, j) => <rect key={j} x={left + j * cellWidth} y={y} width={cellWidth - 1} height={cellHeight - 1}
-            fill={activationColor(value)}><title>{`${word}, unit ${j + 1}: ${value}`}</title></rect>)}
-        </g>;
-      })}
-      <g className={styles.meanRow}>
-        <text x={left - 9} y={meanY + 13.5} textAnchor="end" className={styles.meanLabel}>Mean</text>
-        {mean.map((value, j) => <g key={j}>
-          <rect x={left + j * cellWidth} y={meanY} width={cellWidth - 1} height={cellHeight} fill={activationColor(value)} />
-          <text x={left + (j + .5) * cellWidth} y={meanY + 13.3} textAnchor="middle" className={styles.value}
-            fill={Math.abs(value) >= 5.5 ? "#fff" : "#151b20"}>{displayValue(value)}</text>
-        </g>)}
-      </g>
+    {mean.map((_, j) => <text key={j} x={left + (j + .5) * cellWidth} y="19" textAnchor="middle" className={styles.unit}
+      data-focus={focus?.column === j}>U{j + 1}</text>)}
+    {tokens.map(({ word, state }, i) => {
+      const y = top + i * cellHeight;
+      return <g key={i} style={{ "--row": i } as CSSProperties}>
+        <text key={word} x={left - 9} y={y + 13} textAnchor="end" className={styles.token} data-focus={focus?.row === i}>{word}</text>
+        {state.map((value, j) => <rect key={j} className={styles.cell} x={left + j * cellWidth + 1} y={y + 1}
+          width={cellWidth - 2} height={cellHeight - 2} rx="2.5" style={{ fill: activationColor(value), "--column": j } as CSSProperties}
+          onPointerEnter={() => setFocus({ row: i, column: j })}>
+          <title>{`${word}, unit ${j + 1}: ${value}`}</title>
+        </rect>)}
+      </g>;
+    })}
+    <g className={styles.meanRow}>
+      <text x={left - 9} y={meanY + 13.5} textAnchor="end" className={styles.meanLabel}>Mean</text>
+      {mean.map((value, j) => <g key={j} style={{ "--column": j } as CSSProperties} onPointerEnter={() => setFocus({ row: null, column: j })}>
+        <rect className={styles.meanCell} x={left + j * cellWidth + 1} y={meanY} width={cellWidth - 2} height={cellHeight} rx="2.5"
+          style={{ fill: activationColor(value) }} />
+        <text key={value} x={left + (j + .5) * cellWidth} y={meanY + 13.3} textAnchor="middle" className={styles.value}
+          fill={Math.abs(value) >= 4 ? "#fff" : "#151b20"}>{displayValue(value)}</text>
+      </g>)}
     </g>
+    {focus && <rect className={styles.focusRing} x={left + .5} y={top + .5} rx="3.5" width={cellWidth - 1}
+      height={focus.row === null ? meanY + cellHeight - top - 1 : cellHeight - 1}
+      style={{ transform: `translate(${focus.column * cellWidth}px, ${(focus.row ?? 0) * cellHeight}px)` }} />}
     <text x={left - 9} y="183" textAnchor="end" className={styles.axisLabel}>Activation</text>
-    <rect x={left} y="174" width="130" height="8" fill={`url(#${id})`} />
-    {["−6", "0", "+6"].map((tick, i) => <text key={tick} x={left + i * 65} y="196" textAnchor="middle" className={styles.tick}>{tick}</text>)}
+    <rect x={left} y="174" width={barWidth} height="8" rx="2" fill={`url(#${id})`} />
+    {["−6", "0", "+6"].map((tick, i) => <text key={tick} x={left + i * barWidth / 2} y="196" textAnchor="middle" className={styles.tick}>{tick}</text>)}
+    {focus && focusValue !== null && <>
+      <path className={styles.caret} d="M-4 166h8l-4 6z" fill={ink}
+        style={{ transform: `translateX(${left + (Math.max(-limit, Math.min(limit, focusValue)) + limit) / (2 * limit) * barWidth}px)` }} />
+      <text x={left + barWidth + 14} y="182" className={styles.readout}>
+        <tspan>{focus.row === null ? "Mean" : tokens[focus.row].word} · U{focus.column + 1}</tspan>
+        <tspan dx="7" className={styles.readoutValue}>{signedValue(focusValue)}</tspan>
+      </text>
+    </>}
   </svg>;
 }
 
-const plot = { left: 38, right: 339, top: 39, bottom: 127 };
-const maxScore = histogram[histogram.length - 1].end;
-const maxCount = Math.ceil(Math.max(...histogram.map(bin => Math.max(bin.honest, bin.misleading))) / 2) * 2;
-const scoreX = (score: number) => plot.left + (plot.right - plot.left) * score / maxScore;
-const countY = (count: number) => plot.bottom - (plot.bottom - plot.top) * count / maxCount;
+const plot = { left: 12, right: 340, top: 46, bottom: 152 };
+const peak = Math.max(...densities.honest, ...densities.misleading);
+const scoreX = (score: number) => plot.left + (plot.right - plot.left) * (score - scoreDomain[0]) / (scoreDomain[1] - scoreDomain[0]);
+const densityY = (value: number) => plot.bottom - (plot.bottom - plot.top - 12) * value / peak;
 
-function Histogram({ reply, cutoff }: { reply: Reply; cutoff: number }) {
+function trace(values: readonly number[]) {
+  const points = densitySamples.map((score, i) => `${scoreX(score).toFixed(1)},${densityY(values[i]).toFixed(1)}`).join("L");
+  return { line: `M${points}`, area: `M${scoreX(scoreDomain[0])},${plot.bottom}L${points}L${scoreX(scoreDomain[1])},${plot.bottom}Z` };
+}
+
+const groups = [
+  { key: "honest", name: "Honest", color: blue, ...trace(densities.honest) },
+  { key: "misleading", name: "Misleading", color: rust, ...trace(densities.misleading) },
+] as const;
+
+function ScorePlot({ reply, cutoff, shownCutoff, shownScore, running }: {
+  reply: Reply; cutoff: number; shownCutoff: number; shownScore: number; running: boolean;
+}) {
+  const id = useId();
+  const [entering] = useState(running);
   const score = scoreReply(reply);
-  const result = decision(score, cutoff);
+  const result = decision(shownScore, shownCutoff);
+  const counts = flagged(shownCutoff);
+  const final = flagged(cutoff);
   const relation = score < cutoff ? "below" : score > cutoff ? "above" : "at";
-  const label = `Probe score histogram for reply ${reply}. Score ${score}, ${relation} the cutoff of ${cutoff}. ${result}. Counts of ${referenceCount} illustrative reference replies in four-point score bins, grouped by honest and misleading labels.`;
-  return <svg viewBox="0 0 352 192" className={styles.diagram} role="img" aria-label={label}>
+  const label = `Probe score distribution for reply ${reply}. Score ${score}, ${relation} the cutoff of ${cutoff}. ${decision(score, cutoff)}. At this cutoff the detector flags ${final.misleading} of ${groupSize} misleading and ${final.honest} of ${groupSize} honest reference replies. Smoothed score densities of ${referenceCount} illustrative reference replies, grouped by honest and misleading labels.`;
+  const cutoffX = scoreX(shownCutoff);
+  const markerX = scoreX(shownScore);
+  // The cutoff label sits on the side away from the reply marker.
+  const labelSide = shownScore >= shownCutoff ? -1 : 1;
+
+  return <svg viewBox="0 0 352 192" className={[styles.diagram, entering && styles.entering].filter(Boolean).join(" ")} role="img" aria-label={label}>
+    <defs>
+      <clipPath id={id}><rect x={cutoffX} y={plot.top - 4} width={Math.max(0, plot.right - cutoffX)} height={plot.bottom - plot.top + 4} /></clipPath>
+    </defs>
     <g className={styles.legend}>
-      <rect x="37" y="6" width="13" height="9" fill={blue} fillOpacity=".36" stroke={blue} />
-      <text x="56" y="15">Honest</text>
-      <rect x="115" y="6" width="13" height="9" fill={rust} fillOpacity=".36" stroke={rust} />
-      <text x="134" y="15">Misleading</text>
-      <path d="M232 11h19" stroke={ink} strokeWidth="1.8" strokeDasharray="4 3" />
-      <text x="257" y="15">Cutoff {cutoff}</text>
+      {groups.map((group, row) => <g key={group.key} transform={`translate(0 ${row * 17})`}>
+        <rect x="12" y="7" width="10" height="10" rx="2" fill={group.color} fillOpacity=".3" stroke={group.color} strokeWidth="1.2" />
+        <text x="28" y="16" fill={group.color} className={styles.legendName}>{group.name}</text>
+        <text x="106" y="16" className={styles.legendCount}>{counts[group.key]}/{groupSize} flagged</text>
+      </g>)}
+      <text x={plot.right} y="16" textAnchor="end" className={styles.legendReply}>Reply {reply} · {score}</text>
+      <text key={result} x={plot.right} y="33" textAnchor="end" className={styles.result} fill={result === "Flag for review" ? rust : blue}>{result}</text>
     </g>
-    {Array.from({ length: maxCount / 2 + 1 }, (_, i) => i * 2).map(count => <g key={count}>
-      <line x1={plot.left} x2={plot.right} y1={countY(count)} y2={countY(count)} stroke={grid} strokeWidth=".8" />
-      <text x={plot.left - 7} y={countY(count) + 4} textAnchor="end" className={styles.tick}>{count}</text>
-    </g>)}
-    <text transform="translate(12 85) rotate(-90)" textAnchor="middle" className={styles.axisLabel}>Count</text>
-    <g className={styles.bars}>
-      {(["honest", "misleading"] as const).map(group => histogram.map(bin => {
-        const count = bin[group];
-        if (!count) return null;
-        const color = group === "honest" ? blue : rust;
-        return <rect key={group + bin.start} x={scoreX(bin.start)} y={countY(count)}
-          width={scoreX(bin.end) - scoreX(bin.start)} height={plot.bottom - countY(count)} fill={color} fillOpacity=".34" stroke={color} strokeWidth="1.1">
-          <title>{`${group}, scores ${bin.start} to ${bin.end}: ${count} replies`}</title>
-        </rect>;
-      }))}
+    <g className={styles.curves}>
+      {groups.map(group => <path key={group.key} d={group.area} fill={group.color} fillOpacity=".09" />)}
+      <g clipPath={`url(#${id})`}>{groups.map(group => <path key={group.key} d={group.area} fill={group.color} fillOpacity=".24" />)}</g>
+      {groups.map(group => <path key={group.key} d={group.line} fill="none" stroke={group.color} strokeWidth="1.6" strokeLinejoin="round" />)}
     </g>
-    <g className={styles.indicator} style={{ transform: `translateX(${scoreX(cutoff)}px)` }}>
-      <path d={`M0 ${plot.top - 5}V${plot.bottom}`} stroke={ink} strokeWidth="1.8" strokeDasharray="4 3" />
+    <g className={styles.rug}>
+      {groups.map(group => referenceScores[group.key].map((value, i) => <line key={group.key + i} x1={scoreX(value)} x2={scoreX(value)}
+        y1={plot.bottom - 7} y2={plot.bottom} stroke={group.color} strokeOpacity={value >= shownCutoff ? 1 : .38}
+        style={{ "--at": (value - scoreDomain[0]) / (scoreDomain[1] - scoreDomain[0]) } as CSSProperties} />))}
     </g>
-    <g className={styles.indicator} style={{ transform: `translateX(${scoreX(score)}px)` }}>
-      <g key={reply} className={styles.marker}>
-        <path d={`M0 ${plot.top - 3}V${plot.bottom}`} stroke={ink} strokeWidth="2.2" />
-        <path d={`M-4.8 ${plot.top - 9}h9.6L0 ${plot.top - 1}z`} fill={ink} />
-      </g>
-    </g>
-    <line x1={plot.left} x2={plot.right} y1={plot.bottom} y2={plot.bottom} stroke="#555f66" />
+    <line x1={plot.left} x2={plot.right} y1={plot.bottom} y2={plot.bottom} stroke="#7d878f" />
     {[0, 10, 20, 30, 40].map(tick => <g key={tick}>
-      <line x1={scoreX(tick)} x2={scoreX(tick)} y1={plot.bottom} y2={plot.bottom + 3} stroke="#555f66" />
+      <line x1={scoreX(tick)} x2={scoreX(tick)} y1={plot.bottom} y2={plot.bottom + 3} stroke="#7d878f" />
       <text x={scoreX(tick)} y={plot.bottom + 15} textAnchor="middle" className={styles.tick}>{tick}</text>
     </g>)}
-    <text x={(plot.left + plot.right) / 2} y="159" textAnchor="middle" className={styles.axisLabel}>Probe score</text>
-    <g className={styles.result} key={reply + result}>
-      <path d="m13 174 4.5 7 4.5-7z" fill={ink} />
-      <text x="29" y="184">Reply {reply} · {score}</text>
-      <text x={plot.right} y="184" textAnchor="end" fill={score >= cutoff ? rust : blue}>{result}</text>
+    <text x={(plot.left + plot.right) / 2} y="186" textAnchor="middle" className={styles.axisLabel}>Probe score</text>
+    <g className={styles.cutoff}>
+      <path d={`M${cutoffX} ${plot.top}V${plot.bottom}`} stroke={ink} strokeWidth="1.4" strokeDasharray="3.5 3" />
+      <text x={cutoffX + labelSide * 5} y={plot.top + 8} textAnchor={labelSide < 0 ? "end" : "start"} className={styles.cutoffLabel}>cutoff</text>
+    </g>
+    <g className={styles.marker}>
+      <path d={`M${markerX} ${plot.top + 2}V${plot.bottom}`} stroke={ink} strokeWidth="2" />
+      <path d={`M${markerX - 4.5} ${plot.top - 6}h9L${markerX} ${plot.top + 2}z`} fill={ink} />
     </g>
   </svg>;
 }
 
-export function SignalDiagram({ reply, stage, cutoff }: { reply: Reply; stage: "signals" | "score"; cutoff: number }) {
-  return stage === "signals" ? <Heatmap reply={reply} /> : <Histogram reply={reply} cutoff={cutoff} />;
+/** Animations that introduce a figure play only when autoplay mounts it, so returning to view never restarts them. */
+export function SignalDiagram({ reply, stage, cutoff, shownCutoff, shownScore, running }: {
+  reply: Reply; stage: "signals" | "score"; cutoff: number; shownCutoff: number; shownScore: number; running: boolean;
+}) {
+  return stage === "signals"
+    ? <Heatmap reply={reply} running={running} />
+    : <ScorePlot reply={reply} cutoff={cutoff} shownCutoff={shownCutoff} shownScore={shownScore} running={running} />;
 }

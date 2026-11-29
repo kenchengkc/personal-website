@@ -14,9 +14,10 @@
 .animated-artwork-playground strong { font-weight: 600; }
 .animated-artwork-controls { display: flex; justify-content: space-between; align-items: center; gap: 5px; }
 .animated-artwork-controls > div { display: flex; gap: 3px; min-width: 0; }
-.animated-artwork-controls button { display: inline-flex; align-items: center; justify-content: center; min-height: 25px; padding: 4px 7px; border: 0; color: inherit; background: transparent; font: 400 10px/1.25 var(--font-sans), sans-serif; cursor: pointer; white-space: nowrap; }
+.animated-artwork-controls button { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 25px; padding: 4px 7px; border: 0; color: inherit; background: transparent; font: 400 10px/1.25 var(--font-sans), sans-serif; cursor: pointer; white-space: nowrap; }
 .animated-artwork-controls button[aria-pressed="true"] { background: #a9c3d426; }
 .animated-artwork-controls .animated-artwork-play { min-width: 28px; padding: 5px; }
+.animated-artwork-step-progress { position: absolute; inset: auto 7px 2px; height: 2px; border-radius: 1px; background: currentColor; opacity: .45; transform: scaleX(var(--step-progress, 0)); transform-origin: left; pointer-events: none; }
 .animated-artwork-controls button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 @container (max-width: 350px) {
   .animated-artwork-footer { padding: 5px 9px; }

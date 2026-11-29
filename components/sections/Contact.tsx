@@ -1,7 +1,22 @@
+"use client";
+
+import { useState } from "react";
 import { ArrowUpRight, GitHub, LinkedIn, Scholar } from "@/components/icons/Icons";
 import { site } from "@/lib/site";
 
 export function Contact() {
+  const [copied, setCopied] = useState(false);
+
+  async function copyEmail() {
+    try {
+      await navigator.clipboard.writeText(site.email);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      setCopied(false);
+    }
+  }
+
   return (
     <section
       className="contact-section"
@@ -17,9 +32,14 @@ export function Contact() {
           learning research internships.
         </p>
 
-        <a className="contact-email" href={`mailto:${site.email}`}>
-          {site.email}<ArrowUpRight />
-        </a>
+        <div className="contact-email-row">
+          <a className="contact-email" href={`mailto:${site.email}`}>
+            {site.email}<ArrowUpRight />
+          </a>
+          <button type="button" className="contact-copy" onClick={copyEmail} aria-label={copied ? "Email copied" : "Copy email address"}>
+            {copied ? "Copied" : "Copy"}
+          </button>
+        </div>
 
         <div className="contact-links">
           <a href={site.socials.github} target="_blank" rel="noopener noreferrer">

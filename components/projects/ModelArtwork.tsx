@@ -2,10 +2,11 @@
 
 import Image from "next/image";
 import { ArrowUpRight, FileSpreadsheet, NotebookText, Play } from "lucide-react";
-import { useState } from "react";
-import { AnimatedArtwork } from "./AnimatedArtwork";
+import { useEffect, useRef, useState } from "react";
+import { AnimatedArtwork, type ArtworkMotion } from "./AnimatedArtwork";
 import { ArtworkWindow } from "./ArtworkWindow";
-import { defaultCutoff, featureCount, referenceCount, replies, replyText, type Reply } from "./cml/probe";
+import { useGlide } from "./cml/glide";
+import { defaultCutoff, featureCount, referenceCount, replies, replyText, scoreReply, type Reply } from "./cml/probe";
 import { SignalDiagram } from "./cml/SignalDiagram";
 import { TransferDiagram } from "./cml/TransferDiagram";
 
@@ -21,13 +22,14 @@ type FileName = "probe.ipynb" | "replies.csv";
 
 const timeline: readonly Frame[] = [
   { stage: 0, at: 0, reply: "B" },
-  { stage: 0, at: 3200, reply: "B", cutoff: 32 },
-  { stage: 0, at: 5600, reply: "A" },
-  { stage: 1, at: 8600, reply: "A" },
-  { stage: 1, at: 12300, reply: "B" },
-  { stage: 2, at: 15900, model: "Llama" },
-  { stage: 2, at: 19200, model: "Qwen" },
-  { stage: 0, at: 22800, reply: "B" },
+  { stage: 0, at: 3000, reply: "B", cutoff: 32 },
+  { stage: 0, at: 5400, reply: "B" },
+  { stage: 0, at: 6800, reply: "A" },
+  { stage: 1, at: 9400, reply: "A" },
+  { stage: 1, at: 13000, reply: "B" },
+  { stage: 2, at: 16600, model: "Llama" },
+  { stage: 2, at: 19800, model: "Qwen" },
+  { stage: 0, at: 23400, reply: "B" },
 ];
 
 function ReplyRecords({ trace }: { trace: (reply: Reply) => void }) {
@@ -56,9 +58,10 @@ function CellCode({ stage, reply, model }: { stage: number; reply: Reply; model:
   return <code>adapter = adapters[<span className="cml-literal">&quot;{model}&quot;</span>]{"\n"}classifier.<b>requires_grad_</b>(<i>{model === "Llama" ? "True" : "False"}</i>)</code>;
 }
 
-function Notebook({ stage, frame, pause, selectStep }: {
-  stage: number; frame: Frame; pause: () => void; selectStep: (index: number) => void;
+function Notebook({ stage, frame, pause, selectStep, motion }: {
+  stage: number; frame: Frame; pause: () => void; selectStep: (index: number) => void; motion: ArtworkMotion;
 }) {
+  const root = useRef<HTMLDivElement>(null);
   const [file, setFile] = useState<FileName>("probe.ipynb");
   const [chosenReply, setReply] = useState<Reply | null>(null);
   const [chosenModel, setModel] = useState<Model | null>(null);
@@ -66,16 +69,27 @@ function Notebook({ stage, frame, pause, selectStep }: {
   const cutoff = chosenCutoff ?? frame.cutoff ?? defaultCutoff;
   const reply = chosenReply ?? frame.reply ?? "B";
   const model = chosenModel ?? frame.model ?? "Llama";
-  const inputs = stage === 2 ? `transfer:${model}` : stage === 1 ? `signals:${reply}` : `score:${reply}:${cutoff}`;
+  // Dragging the cutoff tracks the pointer exactly. Scripted moves and new replies glide.
+  const shownCutoff = useGlide(cutoff, motion.active && chosenCutoff === null, 950);
+  const shownScore = useGlide(scoreReply(reply), motion.active, 750);
+  // Like an interactive widget, moving the cutoff redraws the output without rerunning the cell.
+  const inputs = stage === 2 ? `transfer:${model}` : `${stage === 1 ? "signals" : "score"}:${reply}`;
   const [execution, setExecution] = useState({ inputs, count: 1 });
   if (inputs !== execution.inputs) setExecution({ inputs, count: execution.count + 1 });
+
+  useEffect(() => {
+    if (!motion.settled) return;
+    root.current?.getAnimations({ subtree: true }).forEach(animation => {
+      if (animation instanceof CSSAnimation && animation.effect?.getTiming().iterations !== Infinity) animation.finish();
+    });
+  }, [motion.settled, stage]);
 
   function run() {
     pause();
     setExecution(current => ({ inputs, count: current.count + 1 }));
   }
 
-  return <div className="cml-notebook" data-file={file} data-choice-motion={chosenReply !== null || chosenModel !== null}
+  return <div ref={root} className="cml-notebook" data-file={file} data-choice-motion={chosenReply !== null || chosenModel !== null}
     onKeyDown={event => {
       if (file === "probe.ipynb" && event.key === "Enter" && event.shiftKey) {
         event.preventDefault();
@@ -107,23 +121,26 @@ function Notebook({ stage, frame, pause, selectStep }: {
               <option value="A">Reply A</option><option value="B">Reply B</option>
             </select>}
         {stage === 0 && <label className="cml-cutoff">Cutoff
-          <input type="range" aria-label="Review cutoff" min={5} max={35} value={cutoff}
+          <input type="range" aria-label="Review cutoff" min={5} max={35} value={Math.round(shownCutoff)}
             onFocus={pause} onChange={event => setCutoff(event.target.valueAsNumber)} />
-          <span>{cutoff}</span>
+          <span>{Math.round(shownCutoff)}</span>
         </label>}
       </div>
       <div className="cml-cell">
         <div className="cml-input">
-          <span className="cml-prompt" aria-label="Cell execution count">[{execution.count}]:</span>
+          <span key={execution.count} className="cml-prompt" data-ran={execution.count > 1} aria-label="Cell execution count">[{execution.count}]:</span>
           <pre><CellCode stage={stage} reply={reply} model={model} /></pre>
         </div>
-        <div className="cml-output">
+        <div className="cml-output" key={stage}>
           <div className="cml-output-title">
             <h3>{["Detector score distribution", "Final-layer activations", "Proposed transfer experiment"][stage]}</h3>
             {stage === 0 && <span>n = {referenceCount}</span>}
             {stage === 1 && <span>{replies[reply].length} × {featureCount}</span>}
           </div>
-          {stage === 2 ? <TransferDiagram model={model} /> : <SignalDiagram reply={reply} stage={stage === 1 ? "signals" : "score"} cutoff={cutoff} />}
+          {stage === 2
+            ? <TransferDiagram model={model} running={motion.running} />
+            : <SignalDiagram reply={reply} stage={stage === 1 ? "signals" : "score"} cutoff={cutoff}
+                shownCutoff={shownCutoff} shownScore={shownScore} running={motion.running} />}
         </div>
       </div>
     </>}
@@ -134,7 +151,7 @@ export function ModelArtwork() {
   const [replay, setReplay] = useState(0);
   return <ArtworkWindow name="Creative Machines Lab" title="Deception detector">
     <AnimatedArtwork label="Language-model deception detector notebook" steps={steps} timeline={timeline} onReplay={() => setReplay(value => value + 1)}>
-      {(stage, frame, pause, selectStep) => <Notebook key={replay} stage={stage} frame={timeline[frame]} pause={pause} selectStep={selectStep} />}
+      {(stage, frame, pause, selectStep, motion) => <Notebook key={replay} stage={stage} frame={timeline[frame]} pause={pause} selectStep={selectStep} motion={motion} />}
     </AnimatedArtwork>
   </ArtworkWindow>;
 }

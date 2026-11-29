@@ -101,7 +101,14 @@
 }
 .cml-input pre { padding-inline: 7px; border: 1px solid #dddfe2; background: #f6f7f8; }
 .cml-input code { font: inherit; }
-.cml-prompt { padding-top: 5px; color: #465b91; }
+.cml-prompt { position: relative; padding-top: 5px; color: #465b91; }
+/* While a cell runs, Jupyter shows [*] in place of its execution count. */
+@media (prefers-reduced-motion: no-preference) {
+  .cml-prompt[data-ran="true"] { --artwork-play-state: running; animation: cml-prompt-count 460ms steps(1, end) backwards; }
+  .cml-prompt[data-ran="true"]::after { content: "[*]:"; position: absolute; inset: 0; padding: inherit; color: #465b91; animation: cml-prompt-busy 460ms steps(1, end) forwards; }
+  @keyframes cml-prompt-count { from { color: transparent; } }
+  @keyframes cml-prompt-busy { to { visibility: hidden; } }
+}
 .cml-input code b { color: #315e91; font-weight: 550; }
 .cml-input code i { color: #516b2c; font-style: normal; }
 .cml-literal { color: #a44034; }
@@ -117,7 +124,7 @@
   padding-left: 7px;
 }
 .cml-output-title { display: flex; justify-content: space-between; align-items: baseline; gap: 4px; }
-.cml-output-title h3 { margin: 0; font: 620 clamp(14px, 3.6cqw, 22px)/1.2 var(--font-sans), sans-serif; letter-spacing: -.02em; }
+.cml-output-title h3 { margin: 0; font: 600 clamp(13px, 3.2cqw, 19px)/1.2 var(--font-sans), sans-serif; letter-spacing: -.02em; }
 .cml-output-title > span, .cml-csv-status { font: 400 10px/1.4 var(--font-mono), monospace; color: #596169; }
 .cml-csv { display: flex; flex-direction: column; min-height: 0; }
 .cml-question { padding: 14px 13px; }
@@ -144,6 +151,7 @@
 .artwork-cml .animated-artwork-controls button[aria-pressed="true"] { color: #224b6e; background: #dce9f2; font-weight: 600; }
 .artwork-cml .animated-artwork-controls button:hover { background: #e4e9ec; }
 .artwork-cml .animated-artwork-controls .animated-artwork-play { min-width: 29px; padding: 4px; border: 1px solid #c5cdd2; }
+.artwork-cml .animated-artwork-step-progress { inset-inline: 9px; bottom: 3px; background: #3876ab; opacity: .75; }
 
 @container (max-width: 350px) {
   .artwork-cml .artwork-window-dialog:not(:modal) { min-height: 405px; }

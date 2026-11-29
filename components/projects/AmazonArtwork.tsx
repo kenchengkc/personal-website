@@ -148,7 +148,7 @@ export function AmazonArtwork() {
           <h3 className="amazon-heading">Forecasting pipeline</h3>
           <ConfigurationRoutes file={config.name} version={base.version + Number(Boolean(frame))} author={author}
             readers={config.readers} phase={phase} stages={stages} run={target} activeStage={frame?.stage ?? null}
-            hopIndex={frame?.hop ?? null} onSelect={edit} onOpenFile={() => { setPlay(false); showDiff(); }} />
+            hopIndex={frame?.hop ?? null} running={running} onSelect={edit} onOpenFile={() => { setPlay(false); showDiff(); }} />
           {phase === "complete" && <div className="amazon-diff-shortcut">
             {showDiffArrow && <button type="button" className="amazon-diff-arrow" aria-label="View configuration diff" onClick={showDiff}>
               <ArrowDown size={20} aria-hidden="true" />
@@ -162,7 +162,10 @@ export function AmazonArtwork() {
         </div>
       </div>
       <div className="amazon-footer">
-        <div className="amazon-readout"><span>{frame?.clock ?? clock(lastRun, lastRun === initialRun ? 18 : 21)}</span><p role="status">{message}</p></div>
+        <div className="amazon-readout">
+          <span>{frame?.clock ?? clock(lastRun, lastRun === initialRun ? 18 : 21)}</span>
+          <p key={message} role="status">{message}</p>
+        </div>
         <div className="amazon-toolbar">
           {!frame && <button type="button" className="amazon-primary" onClick={push} disabled={draft === null || draft === base.value}>Click to push version {base.version + 1}</button>}
           {frame && phase !== "complete" && <>

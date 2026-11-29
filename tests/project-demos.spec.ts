@@ -3,6 +3,8 @@ import { openProjectAnimation } from "./helpers/gallery";
 
 for (const width of [320, 1440]) {
   test(`CML traces reply records, tests review cutoffs, and inspects transfer at ${width}px`, async ({ page }) => {
+    const pageErrors: string[] = [];
+    page.on("pageerror", error => pageErrors.push(error.message));
     await page.setViewportSize({ width, height: 900 });
     await page.emulateMedia({ reducedMotion: width === 320 ? "reduce" : "no-preference" });
     await page.goto("/#research");
@@ -30,11 +32,11 @@ for (const width of [320, 1440]) {
       const previous = Number((await count.innerText()).match(/\d+/)?.[0]);
       await run.click();
       await expect(count).toHaveText(`[${previous + 1}]:`);
-      const score = artwork.getByRole("img", { name: new RegExp(`Probe score histogram for reply ${id}`, "i") });
+      const score = artwork.getByRole("img", { name: new RegExp(`Probe score distribution for reply ${id}`, "i") });
       await expect(score).toHaveAccessibleName(id === "A" ? /10\.5, below.*cutoff of 20/i : /28\.5, above.*cutoff of 20/i);
     }
 
-    const score = artwork.getByRole("img", { name: /Probe score histogram for reply B/i });
+    const score = artwork.getByRole("img", { name: /Probe score distribution for reply B/i });
     await cutoff.press("End");
     await expect(score).toHaveAccessibleName(/28\.5, below.*cutoff of 35/i);
     await cutoff.press("Home");
@@ -58,6 +60,7 @@ for (const width of [320, 1440]) {
     await page.getByRole("button", { name: "Expand Creative Machines Lab preview" }).click();
     const dialog = page.getByRole("dialog", { name: "Creative Machines Lab enlarged preview" });
     expect(await dialog.evaluate(node => node.scrollWidth <= node.clientWidth + 1)).toBe(true);
+    expect(pageErrors).toEqual([]);
   });
 }
 
