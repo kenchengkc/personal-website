@@ -34,14 +34,14 @@ export const routes = [
     name: "Forecasting", repo: "demand-model", need: "Event-driven update", minute: 12,
     hops: [
       { service: "SNS", action: "Notify subscriber", detail: "SNS sends the revision ID and effective run to the model service’s subscriber." },
-      { service: "Lambda", action: "Stage revision", detail: "The subscribed Lambda stages that revision in the model service’s configuration cache." },
+      { service: "Lambda", action: "Stage revision", detail: "The subscribed Lambda stages that revision in the model cache." },
     ],
   },
   {
     name: "Publishing", repo: "forecast-publisher", need: "Deploy with stack", minute: 20,
     hops: [
       { service: "S3", action: "Store JSON", detail: "S3 stores the publisher’s JSON at a new revision-specific key." },
-      { service: "CloudFormation", action: "Pin config key", detail: "A CloudFormation stack update pins that S3 key for the publisher’s next deployment." },
+      { service: "CloudFormation", action: "Pin config key", detail: "CloudFormation pins that S3 key for the publisher’s next deployment." },
     ],
   },
 ];
@@ -109,7 +109,7 @@ export function buildRelease(id: FileId, value: Value, author: number, run: numb
     const effect = effects[id][stage];
     frames.push({
       phase: "running", stage, clock: clock(target, route.minute), staged, duration: 1200,
-      caption: effect ? `${route.name} loads ${version} and ${effect(value)}.` : `${route.name} starts with its own configuration. It does not read ${name}.`,
+      caption: effect ? `${route.name} loads ${version} and ${effect(value)}.` : `${route.name} keeps its own configuration. It skips ${name}.`,
     });
   });
   frames.push({
