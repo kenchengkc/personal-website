@@ -46,10 +46,11 @@ function FeaturedEntry({ project }: { project: FeaturedProject }) {
           </ul>
           {project.details?.map(detail => <p key={detail}>{detail}</p>)}
           <p className="portfolio-stack"><span>Stack</span> {project.stack}</p>
-          {(project.href || project.secondaryHref) && (
+          {project.links && (
             <div className="portfolio-links">
-              {project.href && <a href={project.href} target="_blank" rel="noopener noreferrer">{project.hrefLabel}<ArrowUpRight /></a>}
-              {project.secondaryHref && <a href={project.secondaryHref} target="_blank" rel="noopener noreferrer">{project.secondaryLabel}<ArrowUpRight /></a>}
+              {project.links.map(({ href, label }) => (
+                <a key={href} href={href} target="_blank" rel="noopener noreferrer">{label}<ArrowUpRight /></a>
+              ))}
             </div>
           )}
         </div>

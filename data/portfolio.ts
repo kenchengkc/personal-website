@@ -23,10 +23,7 @@ export type FeaturedProject = {
   details?: string[];
   metrics: FeaturedMetric[];
   stack: string;
-  href?: string;
-  hrefLabel?: string;
-  secondaryHref?: string;
-  secondaryLabel?: string;
+  links?: { href: string; label: string }[];
   demo: "amazon" | "quantiv" | "fdre" | "mlflow" | "embers";
 };
 
@@ -90,8 +87,7 @@ export const featuredProjects: FeaturedProject[] = [
       },
     ],
     stack: "Next.js, TypeScript, Python, LightGBM, DuckDB, Parquet, PostgreSQL, Redis, FastAPI",
-    href: "https://usequantiv.com",
-    hrefLabel: "Open Quantiv",
+    links: [{ href: "https://usequantiv.com", label: "Open Quantiv" }],
     demo: "quantiv",
   },
   {
@@ -122,33 +118,33 @@ export const featuredProjects: FeaturedProject[] = [
       },
     ],
     stack: "Python, FastAPI, PostgreSQL, pgvector, Next.js",
-    href: "https://thefdre.com",
-    hrefLabel: "Open Financial Document Retrieval Engine",
-    secondaryHref:
-      "https://github.com/kenchengkc/the-financial-document-retrieval-engine",
-    secondaryLabel: "Source",
+    links: [
+      { href: "https://thefdre.com", label: "Open Financial Document Retrieval Engine" },
+      { href: "https://github.com/kenchengkc/the-financial-document-retrieval-engine", label: "Source" },
+    ],
     demo: "fdre",
   },
   {
     name: "MLflow Trace Archival Benchmark",
-    eyebrow: "Open-source PostgreSQL performance benchmark",
+    eyebrow: "Open-source database benchmark",
     date: "Nov 2026 – Present",
     summary:
-      "Benchmarked how MLflow finds the oldest traces still waiting to be archived. A query that was fast on a fresh queue slowed down as older traces were archived.",
+      "A trace records the steps an AI application takes to handle a request. I measured how long MLflow takes to find old traces in PostgreSQL and move them into an archive.",
     details: [
-      "Limited the initial scan to the oldest 200 matching trace headers and verified that the query returned the same 100 traces in the same order.",
-      "Submitted an upstream MLflow patch that writes both archival tags together in one transaction. Forced a write to fail and verified that rollback restored the trace data and a retry archived it successfully.",
+      "I changed the search to check the oldest 200 matching records first. With the oldest 95% of eligible traces already archived, the median time to find the next 100 fell from 1.32 seconds to 285 milliseconds. Both searches returned the same traces in the same order.",
+      "I proposed saving the archive location and the trace’s archive status together. With MLflow’s default tags, the median time to archive a batch fell by 4.7–11.5% across four PostgreSQL test systems. When I forced a write to fail, the original trace stayed intact and the next attempt succeeded.",
     ],
     metrics: [
-      { value: "1M", label: "traces in the queue" },
+      { value: "1M", label: "traces tested" },
       { value: "95%", label: "of eligible traces already archived" },
       { value: "100", label: "traces per batch" },
     ],
     stack: "Python, PostgreSQL",
-    href: "https://github.com/kenchengkc/mlflow-trace-archive-bench",
-    hrefLabel: "Benchmark repository",
-    secondaryHref: "https://github.com/mlflow/mlflow/pull/28241",
-    secondaryLabel: "Upstream MLflow patch",
+    links: [
+      { href: "/media/research/mlflow-query-latency.png", label: "View timing chart" },
+      { href: "https://github.com/kenchengkc/mlflow-trace-archive-bench", label: "Benchmark code" },
+      { href: "https://github.com/mlflow/mlflow/pull/28241", label: "Proposed MLflow change" },
+    ],
     demo: "mlflow",
   },
   {
@@ -181,10 +177,10 @@ export const featuredProjects: FeaturedProject[] = [
       },
     ],
     stack: "Python, YOLOv11, Gemini, React, Flask, Supabase",
-    href: "https://devpost.com/software/insurefire",
-    hrefLabel: "View project",
-    secondaryHref: "https://github.com/kenchengkc/embers",
-    secondaryLabel: "Source",
+    links: [
+      { href: "https://devpost.com/software/insurefire", label: "View project" },
+      { href: "https://github.com/kenchengkc/embers", label: "Source" },
+    ],
     demo: "embers",
   },
 ];

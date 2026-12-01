@@ -169,8 +169,8 @@ test("expanded gallery entries retain the full project evidence and original lin
     await expect(details).toContainText(project.summary);
     await expect(details).toContainText(project.stack);
     for (const paragraph of project.details ?? []) await expect(details).toContainText(paragraph);
-    for (const href of [project.href, project.secondaryHref].filter(Boolean)) {
-      await expect(details.locator(`a[href="${href}"]`)).toBeVisible();
+    for (const { href, label } of project.links ?? []) {
+      await expect(details.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href);
     }
     await details.locator(":scope > summary").click();
   }
@@ -286,12 +286,47 @@ test("each featured project has one visual with no duplicate walkthrough", async
     await entry.locator('.project-artwork').scrollIntoViewIfNeeded();
     await expect(entry.locator('.product-browser-preview')).toHaveCount(recorded ? 1 : 0);
     await expect(entry.locator('.amazon-artifact, .animated-artwork')).toHaveCount(recorded || project.demo === "mlflow" ? 0 : 1);
-    await expect(entry.locator('.research-result')).toHaveCount(project.demo === "mlflow" ? 1 : 0);
+    await expect(entry.locator('.mlflow-preview')).toHaveCount(project.demo === "mlflow" ? 1 : 0);
     await entry.locator('.portfolio-details > summary').click();
     await expect(entry.getByText('Interactive walkthrough', { exact: true })).toHaveCount(0);
-    await expect(entry.locator('.amazon-artifact, .animated-artwork, .product-browser-preview, .research-result')).toHaveCount(1);
+    await expect(entry.locator('.amazon-artifact, .animated-artwork, .product-browser-preview, .mlflow-preview')).toHaveCount(1);
     await entry.locator('.portfolio-details > summary').click();
   }
+});
+
+test("MLflow keeps its benchmark results below a preview the same height as the filing search preview", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openReadyGallery(page);
+  const entry = page.locator('[data-project="mlflow"]');
+  const frame = entry.locator(".artwork-window-dialog");
+  const filingFrame = page.locator('[data-project="fdre"] .product-browser-preview');
+  const content = frame.locator(".artwork-window-content");
+  const details = entry.locator(".portfolio-details");
+
+  for (const width of [1440, 1024, 721, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await resizedLayoutSettled(page);
+    const mlflow = (await frame.boundingBox())!;
+    const filing = (await filingFrame.boundingBox())!;
+    expect(Math.abs(mlflow.height - filing.height), `window heights at ${width}px`).toBeLessThanOrEqual(1);
+    if (width > 720) expect(Math.abs(mlflow.y - filing.y)).toBeLessThanOrEqual(1);
+
+    await expect(content).toHaveText("", { useInnerText: true });
+    await frame.getByRole("button", { name: "Expand MLflow preview" }).click();
+    await expect(page.locator("dialog:modal .mlflow-preview")).toBeVisible();
+    await expect(content).toHaveText("", { useInnerText: true });
+    await page.keyboard.press("Escape");
+    await expect(frame.getByRole("button", { name: "Expand MLflow preview" })).toBeFocused();
+    expect((await frame.boundingBox())!.height).toBeCloseTo(mlflow.height, 1);
+  }
+
+  await details.locator(":scope > summary").click();
+  const description = details.locator(".portfolio-description");
+  await expect(description).toBeVisible();
+  await expect(description).toContainText(/1\.32\s*(s|seconds)\b/);
+  await expect(description).toContainText(/285\s*(ms|milliseconds)\b/);
+  await expect(description).toContainText(/4\.7%?\s*(–|-|to)\s*11\.5%/);
+  await expect(description.getByRole("link", { name: "View timing chart" })).toHaveAttribute("href", "/media/research/mlflow-query-latency.png");
 });
 
 test("an Amazon configuration push plays on demand and pauses in a hidden category", async ({ page }) => {

@@ -1,3 +1,8 @@
+.mlflow-preview { margin: 0; }
+.mlflow-preview img { display: block; width: 100%; height: auto; object-fit: cover; }
+.artwork-window-dialog:not(:modal) .mlflow-preview,
+.artwork-window-dialog:not(:modal) .mlflow-preview img { height: 100%; }
+
 /* Let original figures set their own height. The caption fills any extra
    space when the inline gallery stretches a window to match its neighbor. */
 .artwork-window-dialog:has(.research-result) { --work-window-ratio: auto; background: #fff; color: #34383e; }
