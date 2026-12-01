@@ -65,9 +65,8 @@ Static files (logos, project media, PDF resume, credentials) live under
 are referenced as URLs from `/…` in components and `lib/site.ts`.
 
 The September 30, 2026 content sync uses both the ML/data and software engineering
-resumes. The main resume download is the ML/data version, balancing current
-research, quantitative evaluation, and shipped software for development and
-research internships. Preserve the newer project documentation behind the
+resumes. The main resume download is the software engineering version.
+Preserve the newer project documentation behind the
 Wasserstein and Aster entries when a shorter resume omits those findings. Keep
 evaluation qualifications with the results: Quantiv's 31% weighted mean absolute
 error improvement is from development validation; Amazon's comparison-time
