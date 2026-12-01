@@ -3,14 +3,14 @@
 import Image from "next/image";
 import { AmazonArtwork } from "./AmazonArtwork";
 import { ModelArtwork } from "./ModelArtwork";
-import { AsterArtwork, GcinfArtwork, WassersteinArtwork } from "./ResearchArtwork";
+import { AsterArtwork, GcinfArtwork, MlflowArtwork, WassersteinArtwork } from "./ResearchArtwork";
 import { SpeedArtwork } from "./SpeedArtwork";
 import { ProductFlowArtwork } from "./ProductFlowArtwork";
 import { ProductBrowserPreview } from "./ProductBrowserPreview";
 import { CvrpArtwork } from "./CvrpArtwork";
 
 export type ArtworkKind =
-  | "amazon" | "quantiv" | "fdre" | "embers"
+  | "amazon" | "quantiv" | "fdre" | "mlflow" | "embers"
   | "cml" | "wasserstein" | "aster" | "gcinf"
   | "usaco" | "speed" | "cvrp";
 
@@ -33,6 +33,7 @@ export function ProjectArtwork({ kind }: { kind: ArtworkKind }) {
     switch (kind) {
       case "amazon": return <AmazonArtwork />;
       case "quantiv": case "fdre": return <ProductBrowserPreview kind={kind} />;
+      case "mlflow": return <MlflowArtwork />;
       case "embers": return <ProductFlowArtwork kind={kind} />;
       case "cml": return <ModelArtwork />;
       case "wasserstein": return <WassersteinArtwork />;

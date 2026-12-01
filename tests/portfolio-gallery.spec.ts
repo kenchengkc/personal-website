@@ -3,9 +3,9 @@ import { featuredProjects, otherWork } from "../data/portfolio";
 import { resizedLayoutSettled } from "./helpers/gallery";
 
 const categories = [
-  { name: "Work", id: "portfolio-work", hash: "work" },
-  { name: "Research", id: "research", hash: "research" },
-  { name: "Awards", id: "awards", hash: "awards" },
+  { name: "Work", id: "portfolio-work", hash: "work", count: 5 },
+  { name: "Research", id: "research", hash: "research", count: 4 },
+  { name: "Awards", id: "awards", hash: "awards", count: 3 },
 ] as const;
 
 async function openReadyGallery(page: Page) {
@@ -64,7 +64,7 @@ test("category switcher stays within the gallery and exposes readable counts at 
     const navigation = page.locator(".portfolio-navigation");
     for (const category of categories) {
       const tab = page.getByRole("tab", { name: category.name, exact: true });
-      await expect(tab.locator(".portfolio-tab-count")).toHaveText(category.name === "Awards" ? "3" : "4");
+      await expect(tab.locator(".portfolio-tab-count")).toHaveText(String(category.count));
       await expect(tab.locator(".portfolio-tab-count")).toBeVisible();
       const box = (await tab.boundingBox())!;
       expect(box.height).toBeGreaterThanOrEqual(44);
@@ -146,7 +146,7 @@ test("every experience, research project, and award has accessible, loaded artwo
   for (const category of categories) {
     await page.getByRole("tab", { name: category.name, exact: true }).click();
     const entries = page.locator(`#${category.id} .portfolio-entry`);
-    await expect(entries).toHaveCount(category.name === "Awards" ? 3 : 4);
+    await expect(entries).toHaveCount(category.count);
     for (const entry of await entries.all()) {
       await entry.scrollIntoViewIfNeeded();
       const artwork = entry.locator(".project-artwork");
@@ -285,10 +285,11 @@ test("each featured project has one visual with no duplicate walkthrough", async
     const recorded = project.demo === "quantiv" || project.demo === "fdre";
     await entry.locator('.project-artwork').scrollIntoViewIfNeeded();
     await expect(entry.locator('.product-browser-preview')).toHaveCount(recorded ? 1 : 0);
-    await expect(entry.locator('.amazon-artifact, .animated-artwork')).toHaveCount(recorded ? 0 : 1);
+    await expect(entry.locator('.amazon-artifact, .animated-artwork')).toHaveCount(recorded || project.demo === "mlflow" ? 0 : 1);
+    await expect(entry.locator('.research-result')).toHaveCount(project.demo === "mlflow" ? 1 : 0);
     await entry.locator('.portfolio-details > summary').click();
     await expect(entry.getByText('Interactive walkthrough', { exact: true })).toHaveCount(0);
-    await expect(entry.locator('.amazon-artifact, .animated-artwork, .product-browser-preview')).toHaveCount(1);
+    await expect(entry.locator('.amazon-artifact, .animated-artwork, .product-browser-preview, .research-result')).toHaveCount(1);
     await entry.locator('.portfolio-details > summary').click();
   }
 });
@@ -433,7 +434,7 @@ test("the gallery content and native disclosures remain available without JavaSc
   for (const category of categories) {
     const panel = page.locator(`#${category.id}`);
     await expect(panel).toBeVisible();
-    await expect(panel.locator(".portfolio-entry")).toHaveCount(category.name === "Awards" ? 3 : 4);
+    await expect(panel.locator(".portfolio-entry")).toHaveCount(category.count);
   }
   await page.getByRole("navigation", { name: "Portfolio categories", exact: true }).getByRole("link", { name: "Research", exact: true }).click();
   await expect(page).toHaveURL(/#research$/);

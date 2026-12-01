@@ -27,6 +27,22 @@ function OriginalFigure({ src, alt, width, height, label }: {
   );
 }
 
+export function MlflowArtwork() {
+  return (
+    <FigureWindow name="MLflow" title="MLflow · PostgreSQL benchmark" label="MLflow trace lookup and archival benchmarks">
+      <OriginalFigure
+        src="/media/research/mlflow-query-latency.png"
+        alt="Median time to select 100 traces. The global query was fastest on a fresh queue. Limiting the initial scan was fastest after the oldest 95% of eligible traces had been archived."
+        width={1692} height={782} label="MLflow query timing chart"
+      />
+      <figcaption>
+        <p className="research-result-finding"><strong>Trace lookup.</strong> Once the oldest 95% of eligible traces were archived, median time to find the next 100 fell from 1.32 s to 285 ms on a million-trace PostgreSQL benchmark.</p>
+        <p className="research-result-note"><strong>Archival writes.</strong> Batching two metadata writes cut median archival time by 4.7–11.5% across four PostgreSQL runners using default tags.</p>
+      </figcaption>
+    </FigureWindow>
+  );
+}
+
 export function WassersteinArtwork() {
   return (
     <FigureWindow name="Wasserstein Regimes" title="Wasserstein · Results" label="Wasserstein Regimes published research results">

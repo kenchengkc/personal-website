@@ -27,7 +27,7 @@ export type FeaturedProject = {
   hrefLabel?: string;
   secondaryHref?: string;
   secondaryLabel?: string;
-  demo: "amazon" | "quantiv" | "fdre" | "embers";
+  demo: "amazon" | "quantiv" | "fdre" | "mlflow" | "embers";
 };
 
 export const featuredProjects: FeaturedProject[] = [
@@ -36,26 +36,26 @@ export const featuredProjects: FeaturedProject[] = [
     eyebrow: "Software Development Engineer Intern",
     date: "Jun–Aug 2026",
     summary:
-      "Owned design, testing, rollout, and documentation of shared configuration infrastructure for Amazon SCOT’s long-term supply-chain forecasting.",
+      "Built a Python service on AWS Lambda and S3 that traces forecasting model outputs to the configurations that depend on them. In user surveys, Amazon forecasting teams reported spending about 90% less time comparing model dependencies.",
     details: [
-      "Used by engineers, managers, economists, and scientists. Automated dependency tracing from research model outputs to downstream configurations; the reduction in manual comparison time is based on user surveys.",
-      "Shipped version-controlled JSON configuration delivery through Python, AWS Lambda, S3, and internal APIs, with infrastructure as code in TypeScript using AWS CDK.",
+      "Connected a shared Python layer to internal data-library APIs so repositories across Amazon’s supply-chain forecasting pipelines loaded configuration the same way. Led testing, rollout, and developer documentation.",
+      "Designed versioned REST endpoints so internal users could access forecasting data through a web client. Wrote unit and integration tests and deployed the backend with TypeScript and AWS CDK.",
     ],
     metrics: [
       {
-        value: "17",
-        label: "packages + services",
-        count: { from: 0, to: 17, durationMs: 1700 },
+        value: "100+",
+        label: "repositories",
+        count: { from: 0, to: 100, suffix: "+", durationMs: 1700 },
+      },
+      {
+        value: "20+",
+        label: "forecasting pipelines",
+        count: { from: 0, to: 20, suffix: "+", durationMs: 1700 },
       },
       {
         value: "30+",
-        label: "cross-functional users",
-        count: { from: 0, to: 30, suffix: "+", durationMs: 1700 },
-      },
-      {
-        value: "~90%",
-        label: "less manual comparison",
-        count: { from: 0, to: 90, prefix: "~", suffix: "%", durationMs: 1900 },
+        label: "internal users",
+        count: { from: 0, to: 30, suffix: "+", durationMs: 1900 },
       },
     ],
     stack: "Python, TypeScript, AWS Lambda, S3, CDK",
@@ -63,14 +63,14 @@ export const featuredProjects: FeaturedProject[] = [
   },
   {
     name: "Quantiv",
-    eyebrow: "Founder & Lead Engineer · Earnings Forecasting with LightGBM",
+    eyebrow: "Founder & Lead Engineer · Earnings Forecasting",
     date: "Jul 2025 – Present",
     summary:
-      "Built an open-source platform for researching earnings announcements. Users can screen upcoming earnings, save tickers to a watchlist, and compare the options-implied price move with the model forecast and past earnings reactions.",
+      "Launched an open-source earnings platform used by 250+ people each month. Investors can track upcoming reports and compare the price move options markets expect with what actually happened after past earnings.",
     details: [
-      "Trained six LightGBM models for point and quantile forecasts. On chronological development holdouts, weighted mean absolute error was 31% lower than the options-implied baseline. Also tested four walk-forward windows with a five-day purge and monitored model drift.",
-      "Nightly GitHub Actions jobs check market data for freshness and run batch forecasts using DuckDB and Parquet. The calendar, screener, and ticker pages read precomputed JSON, so users can browse the results without waiting for a database query or a model to run.",
-      "FastAPI verifies model signatures and SHA-256 digests before switching models. A failed update leaves the last verified model in service. Regression tests cover corrupt downloads, mismatched bundles, missing features, and crossed quantiles. Redis caches live quotes.",
+      "Computed forecasts nightly with DuckDB and Parquet so published results stay available when the prediction service is offline. Release checks keep the calendar and ticker pages on the last consistent version if an update fails.",
+      "Coordinated live quote updates with Redis leases. Tested that a worker that lost its lease could neither publish prices nor advance the ingestion checkpoint during failover.",
+      "Trained six LightGBM models to forecast price moves and their ranges. On chronological development holdouts, weighted mean absolute error was 31% lower than the options-implied baseline.",
     ],
     metrics: [
       {
@@ -99,10 +99,10 @@ export const featuredProjects: FeaturedProject[] = [
     eyebrow: "SEC Filing Search · Vector Databases & Citation Verification",
     date: "Jun 2026 – Present",
     summary:
-      "Built an open-source financial research platform over SEC filings, combining PostgreSQL full-text search and pgvector approximate nearest-neighbor search with citation verification, evidence-based abstention, and point-in-time filtering.",
+      "Built an open-source search engine that answers questions with passages from SEC filings. Its 75+ monthly active users can inspect each citation and limit results to filings available on a given date. The engine withholds answers when it cannot find supporting evidence.",
     details: [
-      "Multi-query expansion raised Recall@5 from 0.152 to 0.212 on a 33-query benchmark. Half-precision vectors reduced database size by 27%, from 15 to 11 GB, with no observed top-10 ranking change in benchmark comparisons.",
-      "Batched embeddings, approximate nearest-neighbor search, and bounded candidate pools cut 95th-percentile cross-company retrieval latency from approximately 59 seconds to 1.74 seconds in a retrieval benchmark.",
+      "Stored 3.04 million passage embeddings at half precision in PostgreSQL, reducing storage by 27%, from 15 GB to 11 GB. On 10 company-filtered benchmark queries, the pgvector index returned the same top 10 results as exact search.",
+      "Searching multiple versions of each question raised Recall@5 from 0.152 to 0.212 on a 33-query benchmark. In a separate cross-company retrieval benchmark, batching embeddings and limiting the candidate pool cut 95th-percentile latency from about 59 seconds to 1.74 seconds.",
     ],
     metrics: [
       {
@@ -130,11 +130,33 @@ export const featuredProjects: FeaturedProject[] = [
     demo: "fdre",
   },
   {
+    name: "MLflow Trace Archival Benchmark",
+    eyebrow: "Open-source PostgreSQL performance benchmark",
+    date: "Nov 2026 – Present",
+    summary:
+      "Benchmarked how MLflow finds the oldest traces still waiting to be archived. A query that was fast on a fresh queue slowed down as older traces were archived.",
+    details: [
+      "Limited the initial scan to the oldest 200 matching trace headers and verified that the query returned the same 100 traces in the same order.",
+      "Submitted an upstream MLflow patch that writes both archival tags together in one transaction. Forced a write to fail and verified that rollback restored the trace data and a retry archived it successfully.",
+    ],
+    metrics: [
+      { value: "1M", label: "traces in the queue" },
+      { value: "95%", label: "of eligible traces already archived" },
+      { value: "100", label: "traces per batch" },
+    ],
+    stack: "Python, PostgreSQL",
+    href: "https://github.com/kenchengkc/mlflow-trace-archive-bench",
+    hrefLabel: "Benchmark repository",
+    secondaryHref: "https://github.com/mlflow/mlflow/pull/28241",
+    secondaryLabel: "Upstream MLflow patch",
+    demo: "mlflow",
+  },
+  {
     name: "Embers",
     eyebrow: "Computer Vision for Property Insurance",
     date: "Apr 2025 · LA Hacks",
     summary:
-      "Led a four-person team that built Embers. A homeowner can record a 30-second walkthrough and get a photo inventory with estimated replacement values for an insurance claim.",
+      "Co-led a four-person team at LA Hacks that turned 30-second home videos into photo inventories for insurance claims. Each entry includes an item image and an estimated replacement cost.",
     details: [
       "YOLOv11 tracks items across frames so a chair seen from several angles gets one inventory entry. The app saves item snapshots in Supabase, uses Gemini to estimate replacement costs, and lets homeowners search their inventory by voice with Whisper.",
       "Placed Top 5 of 172 teams and won the Google Gemini and Financial Tech prizes at LA Hacks 2025.",
@@ -161,6 +183,8 @@ export const featuredProjects: FeaturedProject[] = [
     stack: "Python, YOLOv11, Gemini, React, Flask, Supabase",
     href: "https://devpost.com/software/insurefire",
     hrefLabel: "View project",
+    secondaryHref: "https://github.com/kenchengkc/embers",
+    secondaryLabel: "Source",
     demo: "embers",
   },
 ];
@@ -177,7 +201,7 @@ export const otherWork: OtherWork[] = [
   {
     title: "Creative Machines Lab",
     meta: "Columbia · Undergraduate Deep Learning Researcher · Sep 2026 – Present",
-    detail: "Developing a deception detector that can recognize misleading replies across language models. The lab’s baseline scores a model’s internal signals against patterns learned from honest and misleading answers. In an October study, I linked 1,602 replies to factual checks and indexed 990 recordings of internal signals. My research asks whether a small adapter for each model can translate its signals for one shared classifier. The test is how many labeled replies a new model needs to detect misleading answers on new scenarios while keeping false alarms low.",
+    detail: "I’m training a deception detector for language models. Using PyTorch and Hugging Face Transformers, I paired Llama and Qwen runs with independent factual checks to test whether the models could recall facts they had omitted. I indexed where honest and misleading replies to the same prompt first diverged, token by token. That lets us test how early the detector can flag a partial answer. I’m using principal component analysis to study the models’ internal signals and investigating whether a shared classifier can detect misleading replies in new scenarios across models.",
   },
   {
     title: "Wasserstein Regimes",
