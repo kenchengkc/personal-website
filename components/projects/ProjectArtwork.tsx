@@ -3,7 +3,8 @@
 import Image from "next/image";
 import { AmazonArtwork } from "./AmazonArtwork";
 import { ModelArtwork } from "./ModelArtwork";
-import { AsterArtwork, GcinfArtwork, MlflowArtwork, WassersteinArtwork } from "./ResearchArtwork";
+import { AsterArtwork, GcinfArtwork, WassersteinArtwork } from "./ResearchArtwork";
+import { MlflowArtwork } from "./MlflowArtwork";
 import { SpeedArtwork } from "./SpeedArtwork";
 import { ProductFlowArtwork } from "./ProductFlowArtwork";
 import { ProductBrowserPreview } from "./ProductBrowserPreview";

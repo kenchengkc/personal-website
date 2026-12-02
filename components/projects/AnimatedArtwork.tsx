@@ -1,17 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
-
-function subscribeMotion(callback: () => void) {
-  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-  media.addEventListener("change", callback);
-  return () => media.removeEventListener("change", callback);
-}
-function subscribeVisibility(callback: () => void) {
-  document.addEventListener("visibilitychange", callback);
-  return () => document.removeEventListener("visibilitychange", callback);
-}
+import { usePageVisible, useReducedMotion } from "./playback-preferences";
 
 type Tick = { stage: number; at: number };
 
@@ -57,8 +48,8 @@ export function AnimatedArtwork({ label, steps, duration = 3400, cycleSteps = tr
   const [playing, setPlaying] = useState(true);
   const [automatic, setAutomatic] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
-  const reducedMotion = useSyncExternalStore(subscribeMotion, () => window.matchMedia("(prefers-reduced-motion: reduce)").matches, () => false);
-  const visible = useSyncExternalStore(subscribeVisibility, () => !document.hidden, () => false);
+  const reducedMotion = useReducedMotion(false);
+  const visible = usePageVisible();
   const frames = timeline?.length ? timeline : undefined;
   const automaticIndex = frames ? Math.min(frames.length - 1, Math.max(0, automatic)) : automatic;
   const automaticStage = frames ? frames[automaticIndex].stage : automatic;

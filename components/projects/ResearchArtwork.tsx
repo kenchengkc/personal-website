@@ -27,20 +27,6 @@ function OriginalFigure({ src, alt, width, height, label }: {
   );
 }
 
-export function MlflowArtwork() {
-  return (
-    <ArtworkWindow name="MLflow">
-      <figure className="mlflow-preview" aria-label="MLflow trace archive">
-        <Image
-          src="/media/research/mlflow-trace-archive.webp"
-          alt="A blue card showing the steps in a trace sits above a tray of archived records."
-          width={1200} height={900} unoptimized
-        />
-      </figure>
-    </ArtworkWindow>
-  );
-}
-
 export function WassersteinArtwork() {
   return (
     <FigureWindow name="Wasserstein Regimes" title="Wasserstein · Results" label="Wasserstein Regimes published research results">

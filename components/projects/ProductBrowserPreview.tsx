@@ -1,24 +1,14 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type SyntheticEvent } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Pause, Play, RotateCcw } from "lucide-react";
+import { usePageVisible, useReducedMotion } from "./playback-preferences";
 
 const products = {
   quantiv: { name: "Quantiv", domain: "usequantiv.com", url: "https://usequantiv.com" },
   fdre: { name: "FDRE", domain: "thefdre.com", url: "https://thefdre.com" },
 } as const;
-
-function subscribeMotion(callback: () => void) {
-  const preference = window.matchMedia("(prefers-reduced-motion: reduce)");
-  preference.addEventListener("change", callback);
-  return () => preference.removeEventListener("change", callback);
-}
-
-function subscribeVisibility(callback: () => void) {
-  document.addEventListener("visibilitychange", callback);
-  return () => document.removeEventListener("visibilitychange", callback);
-}
 
 function revealPresentedFrame(player: HTMLVideoElement) {
   const reveal = () => {
@@ -46,8 +36,8 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
   const [inView, setInView] = useState(false);
   const [intent, setIntent] = useState<"auto" | "play" | "pause">("auto");
   const [playing, setPlaying] = useState(false);
-  const reducedMotion = useSyncExternalStore(subscribeMotion, () => window.matchMedia("(prefers-reduced-motion: reduce)").matches, () => true);
-  const visible = useSyncExternalStore(subscribeVisibility, () => !document.hidden, () => false);
+  const reducedMotion = useReducedMotion();
+  const visible = usePageVisible();
   const shouldPlay = (expanded || inView) && visible && (intent === "play" || (intent === "auto" && !reducedMotion));
 
   function activeVideo() {

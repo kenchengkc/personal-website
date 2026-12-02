@@ -129,7 +129,7 @@ export const featuredProjects: FeaturedProject[] = [
     eyebrow: "Open-source database benchmark",
     date: "Nov 2026 – Present",
     summary:
-      "A trace records the steps an AI application takes to handle a request. I measured how long MLflow takes to find old traces in PostgreSQL and move them into an archive.",
+      "A trace records the steps an AI application takes to handle a request. The replay shows the median search times from six PostgreSQL runs at one-quarter speed. Each grid fills when its search returns all 100 traces. Move the slider to compare the trace IDs at any position.",
     details: [
       "I changed the search to check the oldest 200 matching records first. With the oldest 95% of eligible traces already archived, the median time to find the next 100 fell from 1.32 seconds to 285 milliseconds. Both searches returned the same traces in the same order.",
       "I proposed saving the archive location and the trace’s archive status together. With MLflow’s default tags, the median time to archive a batch fell by 4.7–11.5% across four PostgreSQL test systems. When I forced a write to fail, the original trace stayed intact and the next attempt succeeded.",

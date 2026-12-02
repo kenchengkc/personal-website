@@ -294,7 +294,7 @@ test("each featured project has one visual with no duplicate walkthrough", async
   }
 });
 
-test("MLflow keeps its benchmark results below a preview the same height as the filing search preview", async ({ page }) => {
+test("MLflow keeps its explanation below the replay and matches the filing search window height", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await openReadyGallery(page);
   const entry = page.locator('[data-project="mlflow"]');
@@ -302,6 +302,12 @@ test("MLflow keeps its benchmark results below a preview the same height as the 
   const filingFrame = page.locator('[data-project="fdre"] .product-browser-preview');
   const content = frame.locator(".artwork-window-content");
   const details = entry.locator(".portfolio-details");
+
+  for (const name of ["Original search", "Faster search"]) {
+    const search = content.getByRole("group", { name, exact: true });
+    await expect(search).toHaveAttribute("data-state", "complete");
+    await expect(search.locator("[data-trace-id]")).toHaveCount(100);
+  }
 
   for (const width of [1440, 1024, 721, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
@@ -311,10 +317,10 @@ test("MLflow keeps its benchmark results below a preview the same height as the 
     expect(Math.abs(mlflow.height - filing.height), `window heights at ${width}px`).toBeLessThanOrEqual(1);
     if (width > 720) expect(Math.abs(mlflow.y - filing.y)).toBeLessThanOrEqual(1);
 
-    await expect(content).toHaveText("", { useInnerText: true });
+    await expect(content.locator("p:visible")).toHaveCount(0);
     await frame.getByRole("button", { name: "Expand MLflow preview" }).click();
     await expect(page.locator("dialog:modal .mlflow-preview")).toBeVisible();
-    await expect(content).toHaveText("", { useInnerText: true });
+    await expect(content.locator("p:visible")).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(frame.getByRole("button", { name: "Expand MLflow preview" })).toBeFocused();
     expect((await frame.boundingBox())!.height).toBeCloseTo(mlflow.height, 1);
@@ -327,6 +333,43 @@ test("MLflow keeps its benchmark results below a preview the same height as the 
   await expect(description).toContainText(/285\s*(ms|milliseconds)\b/);
   await expect(description).toContainText(/4\.7%?\s*(–|-|to)\s*11\.5%/);
   await expect(description.getByRole("link", { name: "View timing chart" })).toHaveAttribute("href", "/media/research/mlflow-query-latency.png");
+});
+
+test("the faster MLflow search finishes first and returns the same 100 traces in the same order", async ({ page }) => {
+  await page.goto("/#work");
+  const replay = page.locator(".mlflow-preview");
+  const original = replay.getByRole("group", { name: "Original search", exact: true });
+  const faster = replay.getByRole("group", { name: "Faster search", exact: true });
+  await replay.scrollIntoViewIfNeeded();
+  await expect(original).toHaveAttribute("data-state", "searching");
+  await expect(faster).toHaveAttribute("data-state", "searching");
+  await expect(faster).toHaveAttribute("data-state", "complete", { timeout: 7000 });
+  await expect(original).toHaveAttribute("data-state", "searching");
+  await replay.getByRole("button", { name: "Pause benchmark" }).click();
+  const pausedTime = await original.locator(".mlflow-time").innerText();
+  await page.waitForTimeout(160);
+  await expect(original.locator(".mlflow-time")).toHaveText(pausedTime);
+  await replay.getByRole("button", { name: "Resume benchmark" }).click();
+  await expect(original).toHaveAttribute("data-state", "complete", { timeout: 10000 });
+
+  const ids = (marks: Element[]) => marks.map(mark => mark.getAttribute("data-trace-id"));
+  const originalBatch = await original.locator("[data-trace-id]").evaluateAll(ids);
+  expect(originalBatch).toHaveLength(100);
+  expect(new Set(originalBatch).size).toBe(100);
+  expect(await faster.locator("[data-trace-id]").evaluateAll(ids)).toEqual(originalBatch);
+  const inspect = replay.getByRole("slider", { name: "Compare trace IDs" });
+  await inspect.focus();
+  await inspect.press("End");
+  for (const lane of [original, faster]) {
+    await expect(lane.locator(".mlflow-cell.is-selected")).toHaveAttribute("data-trace-id", "tr-00000000000000000000000000010cfd");
+    await expect(lane.locator(".mlflow-id code")).toHaveText("…10cfd");
+  }
+
+  await replay.getByRole("button", { name: "Replay benchmark" }).click();
+  await expect(inspect).toHaveValue("1");
+  await expect(original).toHaveAttribute("data-state", "searching");
+  await expect(faster).toHaveAttribute("data-state", "searching");
+  await expect(faster).toHaveAttribute("data-state", "complete", { timeout: 7000 });
 });
 
 test("an Amazon configuration push plays on demand and pauses in a hidden category", async ({ page }) => {
