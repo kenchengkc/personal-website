@@ -14,7 +14,7 @@ const lookupTables = ["Spans", "Tags"];
 function HeaderQueue({ progress, probe }: { progress: number; probe: boolean }) {
   const cursor = progress * (headers.length - 1);
   const current = Math.floor(cursor);
-  return <svg viewBox="0 0 100 32" preserveAspectRatio="none" aria-hidden="true" className={styles.queue}>
+  return <svg viewBox="0 0 100 32" aria-hidden="true" className={styles.queue}>
     {headers.map(i => {
       const x = 2 + 12 * i;
       const rejected = probe && (i < current || progress === 1);

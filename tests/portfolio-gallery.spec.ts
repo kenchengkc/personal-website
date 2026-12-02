@@ -302,6 +302,16 @@ test("MLflow keeps its explanation below the replay and matches the filing searc
   const filingFrame = page.locator('[data-project="fdre"] .product-browser-preview');
   const content = frame.locator(".artwork-window-content");
   const details = entry.locator(".portfolio-details");
+  const fileOutlines = content.locator(".mlflow-plan svg g > path:first-child");
+  async function expectUndistortedFiles() {
+    const scales = await fileOutlines.evaluateAll((paths: SVGPathElement[]) => paths.map(path => {
+      const drawn = path.getBBox();
+      const shown = path.getBoundingClientRect();
+      return (shown.width / drawn.width) / (shown.height / drawn.height);
+    }));
+    expect(scales.length).toBeGreaterThan(0);
+    for (const scale of scales) expect(scale).toBeCloseTo(1, 2);
+  }
 
   for (const name of ["Original search", "Faster search"]) {
     const search = content.getByRole("group", { name, exact: true });
@@ -325,9 +335,12 @@ test("MLflow keeps its explanation below the replay and matches the filing searc
     await frame.getByRole("button", { name: "Expand MLflow preview" }).click();
     await expect(page.locator("dialog:modal .mlflow-preview")).toBeVisible();
     await expect(content.locator("p:visible")).toHaveCount(0);
+    expect(await frame.evaluate(dialog => dialog.scrollWidth - dialog.clientWidth)).toBeLessThanOrEqual(1);
+    await expectUndistortedFiles();
     await page.keyboard.press("Escape");
     await expect(frame.getByRole("button", { name: "Expand MLflow preview" })).toBeFocused();
     expect((await frame.boundingBox())!.height).toBeCloseTo(mlflow.height, 1);
+    await expectUndistortedFiles();
   }
 
   await details.locator(":scope > summary").click();
