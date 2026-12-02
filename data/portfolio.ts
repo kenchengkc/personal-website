@@ -129,9 +129,10 @@ export const featuredProjects: FeaturedProject[] = [
     eyebrow: "Open-source database benchmark",
     date: "Nov 2026 – Present",
     summary:
-      "A trace records the steps an AI application takes to handle a request. The replay shows the median search times from six PostgreSQL runs at one-quarter speed. Each grid fills when its search returns all 100 traces. Move the slider to compare the trace IDs at any position.",
+      "A trace records the steps an AI application takes to handle a request. Both searches need the oldest 100 traces ready to archive. The clocks replay the median times from six PostgreSQL runs at one-eighth speed. The moving marks illustrate how each search worked. PostgreSQL recorded totals for each step.",
     details: [
-      "I changed the search to check the oldest 200 matching records first. With the oldest 95% of eligible traces already archived, the median time to find the next 100 fell from 1.32 seconds to 285 milliseconds. Both searches returned the same traces in the same order.",
+      "The original search read trace headers from oldest to newest. For each header, it looked up the trace’s saved steps, called spans. With the oldest 95% of eligible traces already archived, it made 853,678 span lookups. Only 43,081 traces reached the archive tag checks.",
+      "My search tried the oldest 200 matching headers first. None qualified. PostgreSQL then scanned the trace, span, and tag tables in bulk, matched their rows by trace ID, and picked the oldest 100 of the 36,191 eligible traces. That cut database page visits from 4,578,536 to 61,117, counting repeat visits. Median search time fell from 1.32 seconds to 285 milliseconds. Use the slider to compare the 100 returned IDs in order.",
       "I proposed saving the archive location and the trace’s archive status together. With MLflow’s default tags, the median time to archive a batch fell by 4.7–11.5% across four PostgreSQL test systems. When I forced a write to fail, the original trace stayed intact and the next attempt succeeded.",
     ],
     metrics: [
@@ -142,6 +143,7 @@ export const featuredProjects: FeaturedProject[] = [
     stack: "Python, PostgreSQL",
     links: [
       { href: "/media/research/mlflow-query-latency.png", label: "View timing chart" },
+      { href: "https://kenchengkc.github.io/mlflow-trace-archive-bench/guides/strategy-study/#what-changed-at-one-million-traces", label: "Compare query plans" },
       { href: "https://github.com/kenchengkc/mlflow-trace-archive-bench", label: "Benchmark code" },
       { href: "https://github.com/mlflow/mlflow/pull/28241", label: "Proposed MLflow change" },
     ],

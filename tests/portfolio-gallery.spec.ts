@@ -306,8 +306,12 @@ test("MLflow keeps its explanation below the replay and matches the filing searc
   for (const name of ["Original search", "Faster search"]) {
     const search = content.getByRole("group", { name, exact: true });
     await expect(search).toHaveAttribute("data-state", "complete");
+    await expect(search).toHaveAttribute("data-scan-phase", "done");
+    await expect(search.locator(".mlflow-plan")).toBeVisible();
     await expect(search.locator("[data-trace-id]")).toHaveCount(100);
   }
+  await expect(content.getByRole("group", { name: "Original search", exact: true })).toContainText("853,678");
+  await expect(content.getByRole("group", { name: "Faster search", exact: true })).toContainText("36,191");
 
   for (const width of [1440, 1024, 721, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
@@ -335,22 +339,39 @@ test("MLflow keeps its explanation below the replay and matches the filing searc
   await expect(description.getByRole("link", { name: "View timing chart" })).toHaveAttribute("href", "/media/research/mlflow-query-latency.png");
 });
 
-test("the faster MLflow search finishes first and returns the same 100 traces in the same order", async ({ page }) => {
-  await page.goto("/#work");
+test("MLflow scans individual traces or filters in bulk before returning the same ordered batch", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
+  await page.goto("/");
   const replay = page.locator(".mlflow-preview");
   const original = replay.getByRole("group", { name: "Original search", exact: true });
   const faster = replay.getByRole("group", { name: "Faster search", exact: true });
-  await replay.scrollIntoViewIfNeeded();
-  await expect(original).toHaveAttribute("data-state", "searching");
-  await expect(faster).toHaveAttribute("data-state", "searching");
-  await expect(faster).toHaveAttribute("data-state", "complete", { timeout: 7000 });
-  await expect(original).toHaveAttribute("data-state", "searching");
+  await expect(replay.getByRole("button", { name: "Pause benchmark" })).toBeAttached();
+  await page.clock.pauseAt(new Date("2026-01-01T12:05:00Z"));
+  await replay.evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" }));
+  await page.clock.runFor(160);
+  await expect(original).toHaveAttribute("data-scan-phase", "individual");
+  await expect(faster).toHaveAttribute("data-scan-phase", "probe");
+  await expect(faster.locator(".mlflow-plan")).toContainText("200");
+  await expect(faster.locator("[data-trace-id]")).toHaveCount(0);
+  const scan = original.locator(".mlflow-plan");
+  const firstScan = await scan.innerHTML();
+  await page.clock.fastForward(1200);
+  await expect(faster).toHaveAttribute("data-scan-phase", "bulk");
+  await expect(faster.locator(".mlflow-plan")).toContainText("0 of 200 pass");
+  await expect(faster.locator("[data-trace-id]")).toHaveCount(0);
+  await expect.poll(() => scan.innerHTML()).not.toBe(firstScan);
   await replay.getByRole("button", { name: "Pause benchmark" }).click();
   const pausedTime = await original.locator(".mlflow-time").innerText();
-  await page.waitForTimeout(160);
+  const pausedScans = await replay.locator(".mlflow-plan").evaluateAll(nodes => nodes.map(node => node.innerHTML));
+  await page.clock.fastForward(3000);
+  expect(await replay.locator(".mlflow-plan").evaluateAll(nodes => nodes.map(node => node.innerHTML))).toEqual(pausedScans);
   await expect(original.locator(".mlflow-time")).toHaveText(pausedTime);
   await replay.getByRole("button", { name: "Resume benchmark" }).click();
-  await expect(original).toHaveAttribute("data-state", "complete", { timeout: 10000 });
+  await page.clock.fastForward(2000);
+  await expect(faster).toHaveAttribute("data-scan-phase", "done");
+  await expect(original).toHaveAttribute("data-scan-phase", "individual");
+  await page.clock.fastForward(10000);
+  await expect(original).toHaveAttribute("data-scan-phase", "done");
 
   const ids = (marks: Element[]) => marks.map(mark => mark.getAttribute("data-trace-id"));
   const originalBatch = await original.locator("[data-trace-id]").evaluateAll(ids);
@@ -367,9 +388,9 @@ test("the faster MLflow search finishes first and returns the same 100 traces in
 
   await replay.getByRole("button", { name: "Replay benchmark" }).click();
   await expect(inspect).toHaveValue("1");
-  await expect(original).toHaveAttribute("data-state", "searching");
-  await expect(faster).toHaveAttribute("data-state", "searching");
-  await expect(faster).toHaveAttribute("data-state", "complete", { timeout: 7000 });
+  await expect(original).toHaveAttribute("data-scan-phase", "individual");
+  await expect(faster).toHaveAttribute("data-scan-phase", "probe");
+  await expect(replay.locator("[data-trace-id]")).toHaveCount(0);
 });
 
 test("an Amazon configuration push plays on demand and pauses in a hidden category", async ({ page }) => {

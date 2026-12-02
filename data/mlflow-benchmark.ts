@@ -18,5 +18,9 @@ const traceIdSuffixes = [
 export const mlflowBenchmark = {
   originalMs: 1315.5025,
   fasterMs: 284.592,
+  // EXPLAIN reports totals for each operation, without per-row timestamps.
+  // Page accesses include repeat visits to the same PostgreSQL buffer.
+  originalScan: { spanLookups: 853_678, pageAccesses: 4_578_536 },
+  fasterScan: { probeHeaders: 200, probeMatches: 0, eligibleRows: 36_191, pageAccesses: 61_117 },
   traceIds: traceIdSuffixes.map(suffix => `tr-${suffix.padStart(32, "0")}`),
 };

@@ -4,11 +4,17 @@ import { memo, useEffect, useRef, useState } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import { mlflowBenchmark } from "@/data/mlflow-benchmark";
 import { ArtworkWindow } from "./ArtworkWindow";
+import { MlflowScan, probeFraction } from "./MlflowScan";
 import { usePageVisible, useReducedMotion } from "./playback-preferences";
 
-const { originalMs, fasterMs, traceIds } = mlflowBenchmark;
-const playbackRate = 0.25;
+const { originalMs, fasterMs, originalScan, fasterScan, traceIds } = mlflowBenchmark;
+const playbackRate = 1 / 8;
 const measuredTime = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const scanTotals = {
+  individual: `${originalScan.spanLookups.toLocaleString("en-US")} span lookups`,
+  probe: `Checking ${fasterScan.probeHeaders} headers`,
+  bulk: `${fasterScan.eligibleRows.toLocaleString("en-US")} eligible traces`,
+};
 
 const ResultGrid = memo(function ResultGrid({ complete, selected }: { complete: boolean; selected: number }) {
   return <div className="mlflow-matrix" aria-hidden="true">
@@ -20,21 +26,34 @@ const ResultGrid = memo(function ResultGrid({ complete, selected }: { complete: 
   </div>;
 });
 
-function SearchLane({ name, duration, elapsed, selected }: {
-  name: string; duration: number; elapsed: number; selected: number;
+function SearchLane({ faster = false, elapsed, selected }: {
+  faster?: boolean; elapsed: number; selected: number;
 }) {
+  const name = faster ? "Faster search" : "Original search";
+  const duration = faster ? fasterMs : originalMs;
   const complete = elapsed >= duration;
   const time = Math.min(elapsed, duration);
+  const progress = time / duration;
+  const probing = faster && progress < probeFraction;
+  const scanPhase = faster ? (probing ? "probe" : "bulk") : "individual";
   const id = traceIds[selected];
-  return <section className="mlflow-lane" role="group" aria-label={name} data-state={complete ? "complete" : "searching"}>
-    <h4 className="mlflow-label">{name}</h4>
-    <div className="mlflow-time">{complete ? measuredTime.format(duration) : Math.floor(time)} <small>ms</small></div>
-    <div className="mlflow-track" aria-hidden="true"><i style={{ transform: `scaleX(${time / originalMs})` }} /></div>
-    <ResultGrid complete={complete} selected={selected} />
-    <div className="mlflow-id">
-      <span>{complete ? `${traceIds.length} found` : "Searching…"}</span>
-      {complete && <code title={id}>…{id.slice(-5)}</code>}
+  const pageVisits = faster ? fasterScan.pageAccesses : originalScan.pageAccesses;
+  return <section className="mlflow-lane" role="group" aria-label={name}
+    data-state={complete ? "complete" : "searching"} data-scan-phase={complete ? "done" : scanPhase}>
+    <header className="mlflow-lane-heading">
+      <h4 className="mlflow-label">{name}</h4>
+      <div className="mlflow-time">{complete ? measuredTime.format(duration) : Math.floor(time)} <small>ms</small></div>
+    </header>
+    <div className="mlflow-plan"><MlflowScan faster={faster} progress={progress} /></div>
+    <div className="mlflow-output">
+      <span>{complete ? `${traceIds.length} found` : "Results"}</span>
+      <ResultGrid complete={complete} selected={selected} />
     </div>
+    <div className="mlflow-scan-total">
+      <span>{scanTotals[scanPhase]}</span>
+      <span className="mlflow-page-count">{pageVisits.toLocaleString("en-US")} page visits</span>
+    </div>
+    <div className="mlflow-id">{complete ? <code title={id}>…{id.slice(-5)}</code> : "Waiting"}</div>
   </section>;
 }
 
@@ -85,10 +104,10 @@ export function MlflowArtwork() {
   const ControlIcon = finished ? RotateCcw : paused ? Play : Pause;
   const controlLabel = finished ? "Replay benchmark" : paused ? "Resume benchmark" : "Pause benchmark";
   return <ArtworkWindow name="MLflow" title="MLflow · Trace search">
-    <figure ref={figure} className="mlflow-preview" aria-label="MLflow search times and ordered trace results">
+    <figure ref={figure} className="mlflow-preview" aria-label="How the two MLflow searches scan for the same 100 traces">
       <div className="mlflow-lanes">
-        <SearchLane name="Original search" duration={originalMs} elapsed={time} selected={selected} />
-        <SearchLane name="Faster search" duration={fasterMs} elapsed={time} selected={selected} />
+        <SearchLane elapsed={time} selected={selected} />
+        <SearchLane faster elapsed={time} selected={selected} />
       </div>
       <footer className="mlflow-tools">
         <label className="mlflow-inspect">
