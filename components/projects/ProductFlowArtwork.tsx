@@ -1,11 +1,17 @@
 "use client";
 
-import { Geist } from "next/font/google";
+import localFont from "next/font/local";
 import { useId } from "react";
 import { AnimatedArtwork } from "./AnimatedArtwork";
 import { ArtworkWindow } from "./ArtworkWindow";
 
-const geist = Geist({ subsets: ["latin"], preload: false, variable: "--font-embers" });
+const geist = localFont({
+  src: "../../app/fonts/geist-latin.woff2",
+  weight: "100 900",
+  variable: "--font-embers",
+  display: "swap",
+  preload: false,
+});
 const footageLabel = "Original footage · Illustrated overlay";
 const steps = [
   { label: "Detect", caption: footageLabel },

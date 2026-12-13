@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Manrope, Geist_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import { ScrollExperience } from "@/components/motion/ScrollExperience";
 import { site } from "@/lib/site";
@@ -19,15 +19,15 @@ import "./portfolio.css";
 import "./skills.css";
 import "./publications.css";
 
-const manrope = Manrope({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+const manrope = localFont({
+  src: "./fonts/manrope-latin.woff2",
+  weight: "400 700",
   variable: "--font-sans",
   display: "swap",
 });
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  weight: "variable",
+const geistMono = localFont({
+  src: "./fonts/geist-mono-latin.woff2",
+  weight: "100 900",
   variable: "--font-mono",
   display: "swap",
 });

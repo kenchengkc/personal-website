@@ -5,6 +5,16 @@ const eslintConfig = [
   ...nextVitals,
   ...nextTypescript,
   {
+    rules: {
+      "no-restricted-imports": ["error", {
+        paths: [{
+          name: "next/font/google",
+          message: "Use next/font/local with files in app/fonts so builds work without Google Fonts.",
+        }],
+      }],
+    },
+  },
+  {
     ignores: [
       ".next/**",
       "node_modules/**",
