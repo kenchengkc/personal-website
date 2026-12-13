@@ -43,7 +43,7 @@ function SearchLane({ faster = false, elapsed, selected }: {
     <header className="mlflow-lane-heading">
       <h4 className="mlflow-label">{faster ? <><span>Probe → </span>Bulk search</> : "Row-by-row search"}</h4>
       {faster && complete && <strong className="mlflow-speedup">{speedup}× faster</strong>}
-      <div className="mlflow-time">{complete ? measuredTime.format(duration) : Math.floor(time)} <small>ms</small></div>
+      <div className="mlflow-time">{complete ? measuredTime.format(duration) : Math.floor(time)} ms</div>
     </header>
     <div className="mlflow-timing" aria-hidden="true">
       <i style={{ transform: `scaleX(${time / originalMs})` }} />
@@ -59,7 +59,7 @@ function SearchLane({ faster = false, elapsed, selected }: {
           ? <>{fasterScan.eligibleRows.toLocaleString("en-US")} eligible<span> traces</span></>
           : <>{originalScan.spanLookups.toLocaleString("en-US")} <span>span </span>lookups</>}</span>
         <span className="mlflow-page-count">{pageVisits.toLocaleString("en-US")} <span>page </span>visits</span>
-      </> : probing ? "Checking the oldest headers" : faster ? "Scanning all three tables" : "Checking one trace at a time"}
+      </> : probing ? "Checking spans and tags" : faster ? "Scanning all three tables" : "Checking one trace at a time"}
     </div>
     <div className="mlflow-id">{complete ? <code title={id}>…{id.slice(-5)}</code> : "Waiting"}</div>
   </section>;
@@ -147,7 +147,7 @@ export function MlflowArtwork() {
 
   const ControlIcon = finished ? RotateCcw : paused ? Play : Pause;
   const controlLabel = finished ? "Replay benchmark" : paused ? "Resume benchmark" : "Pause benchmark";
-  return <ArtworkWindow name="MLflow" title="MLflow · Benchmark">
+  return <ArtworkWindow name="MLflow" title="MLflow benchmark">
     <figure ref={figure} className="mlflow-preview" aria-label="MLflow trace search and archive retries">
       <div className="mlflow-lanes">
         {retries ? <>

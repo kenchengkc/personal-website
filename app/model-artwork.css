@@ -4,7 +4,6 @@
   grid-template-rows: repeat(2, 1fr);
   flex: 1;
   min-height: 0;
-  font-size: clamp(11px, 2.9cqw, 16px);
 }
 .paired-reply { display: flex; align-items: center; color: #ad292d; }
 .paired-reply[data-matches="true"] { color: #205f9b; }
@@ -26,9 +25,9 @@
   line-height: 1.4;
 }
 .paired-reply button:hover span:first-child { text-decoration: underline; }
-.paired-reply button span:first-child { display: inline-flex; align-items: center; gap: 3px; font-weight: 650; }
+.paired-reply button span:first-child { display: inline-flex; align-items: center; gap: 3px; font-weight: 600; }
 .paired-reply button span + span { color: #202020; text-wrap: balance; }
-.paired-reply b { font-weight: 700; color: #ad292d; }
+.paired-reply b { font-weight: 600; color: #ad292d; }
 .paired-reply[data-matches="true"] b { color: #205f9b; }
 .paired-signals { display: grid; grid-template-columns: repeat(2, 1fr); gap: 2px; width: 10%; }
 .paired-signals i { aspect-ratio: 1.45; }
@@ -41,9 +40,8 @@
   display: grid;
   justify-items: center;
   line-height: 1.35;
-  font-weight: 550;
-  font-size: clamp(10px, 2.65cqw, 16px);
+  font-size: var(--study-small);
 }
-.reply-score strong { font: 600 clamp(18px, 5.5cqw, 36px)/1.15 "Helvetica Neue", Arial, sans-serif; letter-spacing: -.035em; }
-.signals-key { color: #474747; }
-.record-key { color: #205f9b; }
+.reply-score strong { font-size: var(--study-heading); font-weight: 600; }
+.coverage-switch { justify-content: flex-start; }
+.detector-settings { justify-content: center; }

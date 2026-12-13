@@ -80,7 +80,8 @@ export function ConfigurationDiff({ id, files, authorName, original, value, base
     <div className="fd-head">
       <label className="fd-file">
         <FileCode2 aria-hidden="true" size={15} />
-        <span className="fd-path" aria-hidden="true">config/</span>
+        <span className="fd-author">{authorName}</span>
+        <span aria-hidden="true">/</span>
         <select aria-label="Configuration file" value={id} disabled={locked}
           onChange={event => onFile(event.currentTarget.value as FileId)}>
           {files.map(file => <option key={file} value={file}>{configurations[file].name}</option>)}
@@ -105,6 +106,5 @@ export function ConfigurationDiff({ id, files, authorName, original, value, base
       <DiffLine line={4}><Property name={below[0]} comma={false}><span className="fd-literal">{JSON.stringify(below[1])}</span></Property></DiffLine>
       <DiffLine line={5}>{"}"}</DiffLine>
     </div>
-    <p className="fd-attribution">{locked ? "Pushed by" : "Editing as"} {authorName}</p>
   </section>;
 }

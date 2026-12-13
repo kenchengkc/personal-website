@@ -5,17 +5,14 @@
   min-height: 0;
   color: #252b31;
   fill: currentColor;
-  font: 400 14px/1 var(--font-sans), sans-serif;
+  font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-.diagram .unit, .diagram .token, .diagram .value, .diagram .tick, .diagram .readoutValue, .diagram .legendCount {
-  font-family: var(--font-mono), ui-monospace, monospace;
-}
-.unit, .axisLabel { font-size: 14px; fill: #4a535a; }
-.token { font-size: 13px; fill: #2f363c; }
+.unit, .axisLabel { fill: #4a535a; }
+.token { fill: #2f363c; }
 .unit[data-focus="true"], .token[data-focus="true"] { fill: #111619; font-weight: 600; }
-.value { font-size: 13px; font-weight: 600; pointer-events: none; }
-.lastLabel { font-size: 14px; font-weight: 600; }
+.value { font-weight: 600; pointer-events: none; }
+.lastLabel { font-weight: 600; }
 .tick { font-size: 12px; fill: #59626a; }
 .cell, .lastCell { cursor: crosshair; }
 .focusRing { fill: none; stroke: #1b2126; stroke-width: 1.5; pointer-events: none; transition: transform 140ms cubic-bezier(.3, .7, .3, 1), height 140ms ease; }
@@ -23,11 +20,10 @@
 .readout { font-size: 12.5px; fill: #4a535a; }
 .readoutValue { fill: #1b2126; font-weight: 600; }
 
-.legend { font-size: 13px; }
 .legendName { font-weight: 600; }
 .legendCount { font-size: 12px; fill: #4a535a; }
 .legendReply { font-weight: 600; fill: #252b31; }
-.result { font-size: 13.5px; font-weight: 650; transition: fill 220ms ease; }
+.result { font-weight: 600; transition: fill 220ms ease; }
 .cutoffLabel { font-size: 11.5px; fill: #5b646b; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
 
 @media (prefers-reduced-motion: no-preference) {

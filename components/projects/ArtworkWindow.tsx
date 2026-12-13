@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /** One persistent scene moves into the browser's modal layer without restarting. */
-export function ArtworkWindow({ name, title = name, children }: {
+export function ArtworkWindow({ name, title = name, className, children }: {
   name: string;
   title?: string;
+  className?: string;
   children: ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
@@ -48,7 +49,7 @@ export function ArtworkWindow({ name, title = name, children }: {
     expandButton.current?.focus({ preventScroll: true });
   }
 
-  return <div ref={host} className="artwork-window-host" data-window={name.toLowerCase()}>
+  return <div ref={host} className={className ? `artwork-window-host ${className}` : "artwork-window-host"} data-window={name.toLowerCase()}>
     <dialog
       ref={dialog}
       open

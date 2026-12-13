@@ -4,71 +4,78 @@ import { Database } from "lucide-react";
 const skillGroups = [
   {
     label: "Languages",
-    skills: ["Python", "C++", "TypeScript", "SQL", "Java", "Go", "JavaScript", "C", "Bash"],
+    skills: ["Python", "SQL", "C++", "TypeScript", "Java", "Go", "JavaScript", "C", "Bash"],
+  },
+  {
+    label: "ML Infrastructure",
+    skills: [
+      "MLflow",
+      "CUDA",
+      "Batch Inference",
+      "LLM Tracing",
+      "Inference Optimization",
+      "GPU Profiling",
+      "Kernel Fusion",
+    ],
+  },
+  {
+    label: "Data Engineering",
+    skills: [
+      "Apache Spark",
+      "DuckDB",
+      "PostgreSQL",
+      "PyArrow",
+      "Parquet",
+      "pgvector",
+      "Redis",
+      "Query Optimization",
+    ],
   },
   {
     label: "Machine Learning",
     skills: [
       "PyTorch",
       "Hugging Face Transformers",
-      "CUDA",
       "JAX",
       "scikit-learn",
       "NumPy",
       "Pandas",
+      "SciPy",
       "LightGBM",
       "XGBoost",
-      "SciPy",
-    ],
-  },
-  {
-    label: "ML Methods",
-    skills: [
-      "Inference Optimization",
-      "Model & LLM Evaluation",
-      "Retrieval-Augmented Generation",
-      "Information Retrieval",
-      "Embeddings",
-      "GPU Profiling",
-      "Activation Probing",
-      "Computer Vision",
       "Feature Engineering",
+      "Computer Vision",
       "Walk-Forward Validation",
       "Backtesting",
     ],
   },
   {
-    label: "Backend + Data",
+    label: "LLMs + Retrieval",
     skills: [
-      "FastAPI",
-      "PostgreSQL",
-      "Redis",
-      "pgvector",
-      "DuckDB",
-      "Parquet",
-      "Flask",
-      "Supabase",
+      "LLM Evaluation",
+      "Vector Search",
+      "Retrieval-Augmented Generation",
+      "Hybrid Search",
+      "Embeddings",
+      "Activation Probing",
+      "Tool Calling",
+      "Model Context Protocol (MCP)",
     ],
   },
   {
     label: "Systems + Cloud",
     skills: [
-      "Linux",
-      "Docker",
-      "Distributed Systems",
       "AWS (Lambda, S3, EC2, CDK)",
-      "Operating Systems",
+      "Kubernetes",
+      "Docker",
+      "Linux",
+      "Terraform",
+      "Distributed Systems",
     ],
   },
   {
     label: "Web + Tools",
-    skills: [
-      "React",
-      "Next.js",
-      "Git",
-      "CI/CD (GitHub Actions)",
-      "pytest",
-    ],
+    skills: ["FastAPI", "React", "Next.js", "Flask", "Supabase", "Git", "pytest", "CI/CD (GitHub Actions)"],
   },
 ] as const;
 
@@ -81,6 +88,9 @@ const skillLogos: Record<string, string> = {
   JavaScript: "javascript",
   C: "c",
   Bash: "bash",
+  MLflow: "mlflow",
+  "Apache Spark": "apachespark",
+  Kubernetes: "kubernetes",
   PyTorch: "pytorch",
   "Hugging Face Transformers": "huggingface",
   CUDA: "nvidia",
@@ -118,11 +128,8 @@ export function Skills() {
             <div className="skill-row" key={group.label}>
               <span className="skill-group-label">{group.label}</span>
               <div className="skill-items">
-                {group.skills.map((skill, index) => (
-                  <span
-                    className={`skill-item${index < 3 ? " skill-item-priority" : ""}`}
-                    key={skill}
-                  >
+                {group.skills.map((skill) => (
+                  <span className="skill-item" key={skill}>
                     {skill === "SQL" && <Database className="skill-logo" size={20} strokeWidth={1.75} aria-hidden="true" />}
                     {skillLogos[skill] && <Image
                       className="skill-logo"

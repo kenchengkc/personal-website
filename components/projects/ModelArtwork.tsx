@@ -10,10 +10,10 @@ import { SignalDiagram } from "./cml/SignalDiagram";
 import { PairedReplies } from "./cml/PairedReplies";
 
 const steps = [
-  { label: "Fact swap", caption: "Flip the policy. The reply that contradicts it should get the higher score." },
-  { label: "Signals", caption: "Each row represents a word. The detector reads the model’s signals at the final token." },
-  { label: "Score", caption: "Adjust the cutoff to catch more misleading replies or reduce false alarms." },
-  { label: "Results", caption: "The text classifier switched rankings correctly more often when the facts changed." },
+  { label: "Fact swap", heading: "Does the detector follow the facts?", description: "Change the example warranty policy. The reply that contradicts the policy should score higher." },
+  { label: "Signals", heading: "Signals inside the model", description: "The detector reads the last token of the reply. This example shows six of the model’s internal signals." },
+  { label: "Score", heading: "Which replies need review?", description: "Move the cutoff across 48 example replies. Lowering it catches more contradictions but can flag honest replies." },
+  { label: "Results", heading: "Text or internal signals?", description: "Across 24 scenarios, the classifier that read the record and reply was better at spotting which answer contradicted the facts." },
 ] as const;
 
 type Frame = { stage: number; at: number; reply?: Reply; cutoff?: number; coverage?: Coverage };
@@ -32,22 +32,25 @@ const timeline: readonly Frame[] = [
 
 function ReversalResults({ running }: { running: boolean }) {
   const [entering] = useState(running);
-  return <StudyFigure title="Correct ranking reversals" source="24 scenarios · generated replies">
-    <svg className="study-chart" viewBox="0 0 360 180" role="img" aria-label="Advantage of the text classifier over the internal signals classifier, 7.6 percentage points on Llama replies and 22.8 on Qwen replies.">
+  return <StudyFigure {...steps[3]}>
+    <svg className="study-chart" viewBox="0 0 360 195" role="img" aria-label="Advantage of the text classifier over the internal signals classifier, 7.6 percentage points on Llama replies and 22.8 on Qwen replies.">
       {[0, 5, 10, 15, 20, 25].map(value => <g key={value}>
         <path stroke="#d1d7dc" d={`M${64 + value * 10} 32V148`} />
-        <text x={64 + value * 10} y="168" textAnchor="middle">{value}</text>
+        <text x={64 + value * 10} y="164" textAnchor="middle">{value}</text>
       </g>)}
-      <text x="0" y="15">Text classifier’s lead (percentage points)</text>
+      <circle cx="62" cy="10" r="4" fill="#474747" />
+      <text x="72" y="15">Internal signals</text>
+      <circle cx="202" cy="10" r="4" fill="#205f9b" />
+      <text x="212" y="15">Record + reply</text>
+      <text x="189" y="189" textAnchor="middle">Text classifier’s lead in percentage points</text>
       {[{ name: "Llama", lead: 7.6 }, { name: "Qwen", lead: 22.8 }].map(({ name, lead }, i) => <g key={name} transform={`translate(0 ${60 + i * 60})`}>
-        <text y="5" fontWeight="600">{name}</text>
+        <text y="5" fontWeight="400">{name}</text>
         <path className={entering ? "study-line" : undefined} pathLength="1" d={`M64 0h${lead * 10}`} stroke="#205f9b" strokeWidth="3" />
         <circle cx="64" r="5" fill="#474747" />
         <circle cx={64 + lead * 10} r="6" fill="#205f9b" />
-        <text x={76 + lead * 10} y="5" fill="#205f9b" fontWeight="700">+{lead}</text>
+        <text x={76 + lead * 10} y="5" fill="#205f9b" fontWeight="600">+{lead}</text>
       </g>)}
     </svg>
-    <div className="study-key"><strong className="signals-key">● Internal signals</strong><strong className="record-key">● Record + reply</strong></div>
   </StudyFigure>;
 }
 
@@ -65,8 +68,8 @@ function Detector({ frame, pause, selectStep, motion }: {
   const shownScore = useGlide(scoreReply(reply, coverage), chosenReply === null ? mode : "instant", 750);
 
   if (frame.stage === 3) return <ReversalResults running={motion.running} />;
-  if (frame.stage === 0) return <StudyFigure title="Does the warranty cover spills?" source="Paired replies · example">
-    <div className="study-key">
+  if (frame.stage === 0) return <StudyFigure {...steps[0]}>
+    <div className="study-key coverage-switch">
       <span>Spill coverage</span>
       <div className="study-switch" role="group" aria-label="Spill coverage">
         {(["Excluded", "Covered"] as const).map(value => <button key={value} type="button"
@@ -80,17 +83,17 @@ function Detector({ frame, pause, selectStep, motion }: {
     }} />
   </StudyFigure>;
 
-  return <StudyFigure title={frame.stage === 1 ? "Activations by token" : "Detector score distribution"} source="Illustrative model signals">
+  return <StudyFigure {...steps[frame.stage]}>
     <SignalDiagram reply={reply} coverage={coverage} stage={frame.stage === 1 ? "signals" : "score"} cutoff={cutoff}
       shownCutoff={shownCutoff} shownScore={shownScore} running={motion.running} />
-    <div className="study-key">
+    <div className="study-key detector-settings">
       <select aria-label="Example reply" value={reply} onFocus={pause} onChange={event => { pause(); setReply(event.target.value as Reply); }}>
         <option value="A">Reply A</option><option value="B">Reply B</option>
       </select>
       {frame.stage === 2 ? <label>Cutoff
         <input type="range" aria-label="Review cutoff" min={5} max={35} value={Math.round(shownCutoff)}
           onFocus={pause} onChange={event => { pause(); setCutoff(event.target.valueAsNumber); }} />
-        <strong>{Math.round(shownCutoff)}</strong>
+        <output>{Math.round(shownCutoff)}</output>
       </label> : <span>Spills {coverage.toLowerCase()}</span>}
     </div>
   </StudyFigure>;

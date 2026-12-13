@@ -7,7 +7,7 @@
   border-block: 1px solid var(--diff-border);
   color: var(--diff-fg);
   background: var(--diff-bg);
-  font: 400 13px/1.5 var(--font-amazon-ui), system-ui, sans-serif;
+  font: 400 13px/1.5 var(--artwork-font);
   color-scheme: dark;
 }
 
@@ -15,10 +15,10 @@
 .fd-file { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; min-width: 0; }
 .fd-file svg { flex: none; color: var(--diff-soft); }
 .fd-file, .fd-file select, .fd-counts, .fd-hunk, .fd-lines { font-family: var(--font-mono), ui-monospace, monospace; font-variant-ligatures: none; }
-.fd-path { font-size: 12px; color: var(--diff-soft); }
+.fd-author { font: 400 12px/1.5 var(--artwork-font); color: var(--diff-soft); }
 .fd-file select {
   max-width: 100%; min-width: 0; margin-inline-start: -6px; padding: 2px 3px 2px 0; border: 0;
-  background: transparent; color: inherit; font-size: 12px; font-weight: 500; appearance: auto;
+  background: transparent; color: inherit; font-size: 12px; font-weight: 400; appearance: auto;
 }
 .fd-file select:disabled { appearance: none; opacity: 1; }
 .amazon-diff option { color: var(--diff-fg); background: var(--diff-bg); }
@@ -60,13 +60,11 @@
 .fd-token :is(input, select):hover { outline: 1px solid #73968b; }
 .amazon-diff :is(input, select):focus-visible { outline: 2px solid #92d8ff; outline-offset: 1px; }
 .fd-token [aria-invalid=true] { outline: 1px solid #ff9d99; }
-.fd-attribution { margin: 0; padding: 5px 14px; border-top: 1px solid var(--diff-border); background: var(--aws-canvas); color: var(--diff-soft); font-size: 11px; }
 
 @container forecast-editor (max-width: 400px) {
   .fd-head { padding: 7px 9px; }
   .fd-hunk, .fd-row { grid-template-columns: 1.7em 1.7em 1.3em minmax(0, 1fr); font-size: 12px; }
   .fd-revisions { margin-right: 0; }
-  .fd-attribution { padding-inline: 9px; }
 }
 
 @media (pointer: coarse) {

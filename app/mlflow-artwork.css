@@ -1,3 +1,4 @@
+.artwork-mlflow { --artwork-font: "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace; }
 .mlflow-preview {
   position: relative;
   container-type: inline-size;
@@ -5,16 +6,15 @@
   grid-template-rows: minmax(0, 1fr) auto;
   margin: 0;
   --mlflow-blue: #0194e2;
-  --mlflow-mono: "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
   color: #202124;
   background: #fff;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  letter-spacing: normal;
+  letter-spacing: -.03em;
   font-variant-numeric: tabular-nums;
 }
 .artwork-window-dialog:not(:modal):has(.mlflow-preview) { grid-template-columns: minmax(0, 1fr); }
 .artwork-window-dialog:not(:modal) .mlflow-preview { height: 100%; }
 .artwork-window-dialog:modal .mlflow-preview { width: 100%; aspect-ratio: 4 / 3; min-height: 242px; }
+.mlflow-lanes, .mlflow-tools { font-size: clamp(10px, 2.4cqw, 16px); line-height: 1.25; }
 .mlflow-lanes {
   display: grid;
   grid-template-rows: repeat(2, minmax(0, 1fr));
@@ -39,25 +39,17 @@
   border-top: 1px solid #dfe1e5;
 }
 .mlflow-lane-heading {
-  grid-column: 1 / -1;
   display: flex;
+  align-items: baseline;
+  grid-column: 1 / -1;
   gap: 2cqw;
-  align-items: center;
+  white-space: nowrap;
   line-height: 1.2;
 }
-.mlflow-label { margin: 0; font-size: clamp(12px, 2.95cqw, 21px); font-weight: 600; }
-.mlflow-speedup {
-  color: var(--lane-ink);
-  font: 500 clamp(10px, 2.4cqw, 17px)/1.1 var(--mlflow-mono);
-}
-.mlflow-time, .mlflow-downloads {
-  color: var(--lane-ink);
-  margin-left: auto;
-  font: 500 clamp(13px, 3.65cqw, 28px)/1.1 var(--mlflow-mono);
-  white-space: nowrap;
-  letter-spacing: -.05em;
-}
-.mlflow-time small { font-size: .72em; }
+.mlflow-label, .mlflow-time, .mlflow-downloads { font-size: clamp(11px, 2.85cqw, 20px); font-weight: 600; }
+.mlflow-label { margin: 0 auto 0 0; }
+.mlflow-time, .mlflow-downloads, .mlflow-speedup { color: var(--lane-ink); }
+.mlflow-speedup { font-weight: 400; }
 .mlflow-timing {
   grid-column: 1 / -1;
   height: clamp(3px, .95cqw, 8px);
@@ -73,8 +65,7 @@
   min-width: 0;
   min-height: 0;
   color: #383d44;
-  font: 400 clamp(10px, 2.4cqw, 16px)/1.15 var(--mlflow-mono);
-  letter-spacing: -.035em;
+  line-height: 1.15;
 }
 .mlflow-output { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); gap: .65cqw; text-align: center; }
 .mlflow-output > span { justify-self: center; white-space: nowrap; }
@@ -94,17 +85,17 @@
 .mlflow-cell.is-selected { background: #151718; outline: 1px solid #151718; }
 .mlflow-scan-total, .mlflow-id {
   color: #373b40;
-  font: 400 clamp(10px, 2.25cqw, 16px)/1.25 var(--mlflow-mono);
-  letter-spacing: -.045em;
   white-space: nowrap;
 }
-.mlflow-scan-total { display: flex; column-gap: 1.25em; }
-.mlflow-page-count { color: #60666b; }
+.mlflow-scan-total { display: flex; gap: .7em; }
+.mlflow-page-count { color: #565b60; }
+.mlflow-page-count::before { content: "·"; padding-right: .7em; }
 .mlflow-id { text-align: center; }
 .mlflow-id code { color: #075682; font: inherit; }
 @container (max-width: 375px) {
   .mlflow-label span, .mlflow-scan-total span span { display: none; }
-  .mlflow-scan-total { column-gap: .5em; }
+  .mlflow-scan-total { gap: .4em; }
+  .mlflow-page-count::before { padding-right: .4em; }
   .mlflow-lane { column-gap: 3cqw; padding-block: 1.3cqw; }
 }
 .mlflow-retry {
@@ -112,7 +103,6 @@
   grid-template-rows: auto minmax(0, 1fr) auto;
   gap: 1.7cqw;
 }
-.mlflow-downloads { font-size: clamp(11px, 2.8cqw, 20px); }
 .mlflow-files {
   display: grid;
   grid-template-columns: repeat(10, minmax(0, 1fr));
@@ -130,7 +120,7 @@
 .mlflow-reads { display: grid; gap: 1px; }
 .mlflow-reads i { background: #eaebee; }
 .mlflow-reads i[data-read="true"] { background: currentColor; }
-.mlflow-retry-result { display: flex; align-items: center; justify-content: space-between; font: 400 clamp(10px, 2.5cqw, 16px)/1.25 var(--mlflow-mono); }
+.mlflow-retry-result { display: flex; align-items: center; justify-content: space-between; }
 .mlflow-retry-result span { color: #a0282b; }
 .mlflow-retry-result strong { font-weight: 600; color: var(--lane-ink); }
 @media (prefers-reduced-motion: no-preference) {
@@ -153,8 +143,7 @@
   border: none;
   padding: 0 clamp(4px, 1cqw, 11px);
   background: transparent;
-  font-size: clamp(11px, 2.65cqw, 15px);
-  font-weight: 500;
+  font-size: clamp(11px, 2.4cqw, 16px);
   color: #555c64;
   cursor: pointer;
 }
@@ -164,7 +153,7 @@
   .mlflow-trace-label { display: none; }
 }
 .mlflow-inspect { flex: 1; min-width: 0; display: flex; align-items: center; gap: clamp(6px, 2.4cqw, 20px); }
-.mlflow-inspect span { font: 400 clamp(10px, 2.4cqw, 14px)/1.2 var(--mlflow-mono); white-space: nowrap; }
+.mlflow-inspect span { white-space: nowrap; }
 .mlflow-inspect input {
   appearance: none;
   flex: 1;

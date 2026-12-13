@@ -69,3 +69,11 @@ export const cvrpCandidates: readonly CvrpRoute[] = [
   route("candidate-5", [0, 9, 10, 11, 0]),
   cvrpRoutes[2],
 ];
+
+// A shorter plan that still visits each stop once, but exceeds capacity on A.
+// Moving customer 9 to C gives the feasible three-tour solution above.
+export const cvrpOverloaded: readonly CvrpRoute[] = [
+  route("a", [0, 3, 2, 1, 4, 9, 0]),
+  cvrpRoutes[1],
+  route("c", [0, 10, 11, 12, 0]),
+];

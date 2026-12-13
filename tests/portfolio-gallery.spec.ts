@@ -510,6 +510,32 @@ test("interactive research figures distinguish examples from measured results an
   expect((await logo.boundingBox())!.width).toBeGreaterThan(200);
 });
 
+test("research panes keep a single typeface through all steps including plots and controls", async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 760 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/#research");
+  await expect(page.locator("#research .animated-artwork")).toHaveCount(4);
+  for (const pane of await page.locator("#research .artwork-window-dialog").all()) {
+    const steps = pane.getByRole("group", { name: "Animation steps" });
+    for (const step of await steps.getByRole("button").all()) {
+      await step.click();
+      const style = await pane.evaluate(panel => {
+        const labels = [...panel.querySelectorAll("*")].filter(element =>
+          element.getBoundingClientRect().width && [...element.childNodes].some(node => node.nodeType === Node.TEXT_NODE && node.textContent?.trim()));
+        const styles = labels.map(element => getComputedStyle(element));
+        return {
+          typefaces: [...new Set(styles.map(style => style.fontFamily))],
+          weights: [...new Set(styles.map(style => style.fontWeight))],
+          clipped: labels.some(label => label.scrollWidth > label.clientWidth + 1),
+        };
+      });
+      expect(style.typefaces).toHaveLength(1);
+      expect(style.weights.length).toBeLessThanOrEqual(2);
+      expect(style.clipped).toBe(false);
+    }
+  }
+});
+
 test("research previews share the window frame and align each row in two columns", async ({ page }) => {
   // Motion stays on so each resized layout is final when it is measured (see the entry test above).
   for (const width of [1440, 1024, 768, 721]) {

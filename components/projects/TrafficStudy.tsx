@@ -33,22 +33,19 @@ export function Intersection() {
         })}
       </g>)}
     </svg>
-    <div className="study-key">{turns.map(turn => <strong key={turn.label} style={{ color: turn.color }}>{turn.label} {turn.share}%</strong>)}</div>
+    <div className="turn-shares">
+      {turns.map(turn => <span key={turn.label} style={{ color: turn.color, flexGrow: turn.share }}>
+        {turn.label} {turn.share}%
+      </span>)}
+    </div>
   </>;
 }
 
 export function TrafficModel({ step }: { step: number }) {
-  return <>
-    <div className="traffic-architecture">
-      <Image src="/media/research/gcinf-model-architecture.png" alt="Road connections and traffic history feed graph convolutions, then the Informer predicts turning shares."
-        width={816} height={528} unoptimized style={{ clipPath: `inset(0 0 ${[37, 25, 0][step]}% 0)` }} />
-    </div>
-    <div className="study-key">{[
-      "Inputs from roads and traffic history",
-      "Graph layers connect nearby intersections",
-      "Informer learns how traffic changes over time",
-    ][step]}</div>
-  </>;
+  return <div className="traffic-architecture">
+    <Image src="/media/research/gcinf-model-architecture.png" alt="Road connections and traffic history feed graph convolutions, then the Informer predicts turning shares."
+      width={816} height={528} unoptimized style={{ clipPath: `inset(0 0 ${[37, 25, 0][step]}% 0)` }} />
+  </div>;
 }
 
 // Table I, Jurong West simulation. Root mean square error in predicted turning ratios.
@@ -80,14 +77,16 @@ export function ErrorPlot({ horizon, pause }: { horizon: number; pause: () => vo
               <text x={x(i)} y={y(f[key]) + (key === "gc" ? 19 : -11)} textAnchor="middle">{f[key].toFixed(4)}</text>
             </g>)}
           </g>)}
-          <text x="69" y="15" fill="#a02336" fontWeight="bold">STGCN</text>
-          <text x="290" y="155" textAnchor="middle" fill="#144d9b" fontWeight="bold">GC-INF</text>
+          <path d="M49 10h22" stroke="#a02336" strokeDasharray="6 4" strokeWidth="2" />
+          <text x="77" y="14" fill="#a02336">STGCN</text>
+          <path d="M144 10h22" stroke="#144d9b" strokeWidth="2" />
+          <text x="172" y="14" fill="#144d9b">GC-INF</text>
         </svg>
         <div className="study-switch" role="group" aria-label="Forecast horizon">
           {forecasts.map((f, i) => <button key={i} type="button" aria-pressed={index === i} onClick={() => { pause(); choose(i); }}>{f.minutes} min</button>)}
         </div>
       </div>
     </div>
-    <div className="study-key"><span>Root mean square error</span><strong>{current.gc} at {current.minutes} min</strong></div>
+    <div className="forecast-readout">Root mean square error falls from {current.baseline} to {current.gc} at {current.minutes} min.</div>
   </>;
 }

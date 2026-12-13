@@ -12,7 +12,7 @@ async function openSpeed(page: Page) {
 test("Need for Speed uses original CFD fields in one persistent viewport", async ({ page }) => {
   const artwork = await openSpeed(page);
   await expect(artwork).toHaveAccessibleName("Need for Speed published CFD with animated flow tracers");
-  await expect(artwork).toContainText(/illustrative flow tracers/i);
+  await expect(artwork).toContainText(/43%.*tracers illustrate airflow/i);
   const comparison = artwork.getByRole("link", { name: "Original CFD comparison", exact: true });
   await expect(comparison).toHaveAttribute("href", "/media/research/f1-cfd-source-comparison.png");
   expect((await page.request.get((await comparison.getAttribute("href"))!)).ok()).toBe(true);
@@ -53,6 +53,24 @@ test("Need for Speed uses original CFD fields in one persistent viewport", async
   await expect(scene).toHaveAttribute("data-field", "pressure");
 });
 
+test("the two drag measurements select the corresponding simulation without changing the field", async ({ page }) => {
+  const artwork = await openSpeed(page);
+  const compare = artwork.getByRole("group", { name: "Compare rear wing designs" });
+  const base = compare.getByRole("button", { name: "No rear wing 0.9865" });
+  const wing = compare.getByRole("button", { name: "Optimized wing 0.5619" });
+  await expect(wing).toHaveAttribute("aria-pressed", "true");
+  const viewport = artwork.locator(".speed-viewport");
+  const height = (await viewport.boundingBox())!.height;
+  await base.press("Enter");
+  await expect(base).toHaveAttribute("aria-pressed", "true");
+  await expect(artwork.getByRole("img")).toHaveAccessibleName(/pressure contours.*without a rear wing/);
+  await artwork.getByRole("button", { name: "Velocity", exact: true }).click();
+  await expect(artwork.getByRole("img")).toHaveAccessibleName(/velocity contours.*without a rear wing/);
+  await wing.click();
+  await expect(artwork.getByRole("img")).toHaveAccessibleName(/velocity contours.*optimized/);
+  expect((await viewport.boundingBox())!.height).toBeCloseTo(height, 2);
+});
+
 test("CFD tracers move, pause, and suspend when the gallery is hidden", async ({ page }) => {
   const artwork = await openSpeed(page);
   await expect(artwork).toHaveAttribute("data-running", "true");
@@ -61,8 +79,9 @@ test("CFD tracers move, pause, and suspend when the gallery is hidden", async ({
   const initial = await times();
   await expect.poll(times).not.toEqual(initial);
   await artwork.getByRole("button", { name: "Pause animation", exact: true }).click();
-  await expect.poll(() => artwork.evaluate(node => node.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length)).toBe(0);
-  await artwork.evaluate(node => Promise.all(node.getAnimations({ subtree: true }).map(animation => animation.ready)).then(() => undefined));
+  await expect.poll(() => artwork.evaluate(node =>
+    node.getAnimations({ subtree: true }).every(animation => !animation.pending && animation.playState !== "running")
+  )).toBe(true);
   const paused = await times();
   await page.waitForTimeout(200);
   expect(await times()).toEqual(paused);

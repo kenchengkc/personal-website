@@ -1,15 +1,15 @@
+/* Defer the product typeface until the player is in view. */
+.artwork-embers .artwork-window-host:has([data-in-view="true"]) { --artwork-font: var(--font-embers), Arial, sans-serif; }
 .product-flow-embers { --controls-height: clamp(34px, 8cqw, 48px); background: #0e0c0a; color: #fff; container-type: inline-size; }
 .artwork-window-content .product-flow-embers .animated-artwork > .animated-artwork-scene { aspect-ratio: 1.3; grid-row: 1 / -1; }
-/* Defer the product typeface until the player is in view. */
-.product-flow-embers [data-in-view="false"] { --font-embers: Arial; }
 .product-flow-embers .animated-artwork-scene > svg { overflow: visible; }
-.product-flow-embers .animated-artwork-scene svg text { font-family: var(--font-embers), Arial, sans-serif; }
-.product-flow-embers .animated-artwork-scene .eflow-id text, .eflow-counter { font-family: var(--font-mono), monospace; }
+.product-flow-embers .animated-artwork-scene svg text { font-family: inherit; }
 .eflow-captured-image text, .eflow-id text { text-shadow: 0 1px 2px #181210, 0 0 5px #181210; }
-.eflow-counter { position: absolute; bottom: 0; right: 4%; color: white; line-height: var(--controls-height); font-size: clamp(10px, 2.7cqw, 16px); z-index: 2; }
+.eflow-counter { position: absolute; bottom: 0; right: 4%; color: white; line-height: var(--controls-height); font-size: clamp(11px, 2.8cqw, 17px); z-index: 2; }
 .product-flow-embers .animated-artwork-footer {
   position: absolute;
   inset: 0;
+  font-size: clamp(11px, 2.8cqw, 17px);
   padding: 0 3%;
   border: 0;
   background: linear-gradient(to bottom, #000b, transparent 15%, transparent 76%, #000e);
@@ -23,7 +23,8 @@
   margin: 0;
   padding: 1.2% 1%;
   min-height: 0;
-  font: 500 clamp(10px, 2.6cqw, 16px)/1.25 var(--font-embers), Arial, sans-serif;
+  font: inherit;
+  line-height: 1.25;
   text-shadow: 0 1px 3px #000b;
 }
 .product-flow-embers .animated-artwork-controls {
@@ -35,8 +36,9 @@
 }
 .product-flow-embers .animated-artwork-controls button {
   min-height: var(--controls-height);
-  font: 600 clamp(12px, 3.1cqw, 19px)/1 var(--font-embers), Arial, sans-serif;
-  padding: 0 clamp(6px, 1.7cqw, 14px);
+  font: inherit;
+  font-weight: 600;
+  padding: 0 clamp(4px, 4cqw - 7px, 14px);
   pointer-events: auto;
 }
 .product-flow-embers .animated-artwork-controls .animated-artwork-play { padding: 0 3px; }
@@ -52,7 +54,7 @@
 .product-flow-embers [data-stage="2"] .eflow-captured-image { opacity: 0; }
 .product-flow-embers [data-stage="2"] .eflow-inventory-view { opacity: 1; }
 .product-flow-embers [data-stage="2"] .eflow-saved-outline { opacity: .8; }
-.product-flow-embers [data-stage="2"] .eflow-id { transform: translate(3px, 48px); }
+.product-flow-embers [data-stage="2"] .eflow-id { transform: translate(-57px, 53px); }
 .product-flow-embers [data-stage="2"] .eflow-id text { fill: #1d4ed8; text-shadow: none; }
 .product-flow-embers [data-stage="2"] .eflow-crop { transform: translate(-80px, 51px) scale(.213); opacity: 0; }
 .product-flow-embers [data-stage="0"] :is(.eflow-id, .eflow-crop, .eflow-captured-image) { transition: none; }

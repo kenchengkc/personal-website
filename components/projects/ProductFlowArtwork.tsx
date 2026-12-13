@@ -10,7 +10,7 @@ const footageLabel = "Original footage · Illustrated overlay";
 const steps = [
   { label: "Detect", caption: footageLabel },
   { label: "Track", caption: footageLabel },
-  { label: "Save", caption: "Saved once" },
+  { label: "Save", caption: "18 frames → 1 item" },
 ] as const;
 
 // The 5×4 sheet holds a monitor, frames 56–73 and an armchair from
@@ -39,7 +39,7 @@ function Inventory({ source }: { source: string }) {
   return <g className="eflow-inventory-view" fill="#18181b">
     <rect y="5" width="180" height="170" fill="white" />
     <image href="/media/embers-logo.webp" x="8" y="28" width="41" height="13.45" />
-    <text x="171" y="37" textAnchor="end" fontSize="7" fontWeight="600">
+    <text x="171" y="37" textAnchor="end" fontSize="7">
       <tspan fill="#15803d">26 items</tspan>
       <tspan dx="6" fill="#1d4ed8">$2,941 est.</tspan>
     </text>
@@ -52,8 +52,8 @@ function Inventory({ source }: { source: string }) {
       <svg x="9" y="-12" width="26" height="24" viewBox={crop} preserveAspectRatio="xMidYMid slice">
         <use href={source} />
       </svg>
-      <text x="41" y="2.5" fontSize="8" fontWeight="500">{name}</text>
-      <text x="171" y="2.5" textAnchor="end" fontSize="9" fontWeight="700">${price}</text>
+      <text x="41" y={i === 1 ? -1 : 2.5} fontSize="7">{name}</text>
+      <text x="171" y="2.5" textAnchor="end" fontSize="7" fontWeight="600">${price}</text>
     </g>)}
   </g>;
 }
@@ -82,7 +82,7 @@ function EmbersFlow({ frame, saved }: { frame: number; saved: boolean }) {
         </svg>
         <g className="eflow-captured-image">
           <rect width={w} height={h} fill="none" stroke="#ff681d" strokeWidth="1.3" />
-          <text x="4" y="10" fontSize="6.5" fill="white" fontWeight="650">Mini fridge</text>
+          <text x="4" y="10" fontSize="6.5" fill="white" fontWeight="600">Mini fridge</text>
         </g>
       </g>
       <g className="eflow-id">
@@ -93,8 +93,8 @@ function EmbersFlow({ frame, saved }: { frame: number; saved: boolean }) {
 }
 
 export function ProductFlowArtwork({ kind }: { kind: "embers" }) {
-  return <ArtworkWindow name="Embers">
-    <div className={`product-flow-artwork product-flow-${kind} ${geist.variable}`}>
+  return <ArtworkWindow name="Embers" className={geist.variable}>
+    <div className={`product-flow-artwork product-flow-${kind}`}>
       <AnimatedArtwork label="Embers animated workflow" steps={steps} timeline={timeline}>
         {(stage, frame) => <>
           <EmbersFlow frame={Math.min(frame, track.length - 1)} saved={stage === 2} />

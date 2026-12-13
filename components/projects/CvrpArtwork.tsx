@@ -1,78 +1,122 @@
 "use client";
 
-import { useId, type CSSProperties } from "react";
-import { cvrpCandidates, cvrpCapacity, cvrpNodes, cvrpRoutes, type CvrpRoute } from "@/data/cvrp-demo";
+import { Warehouse } from "lucide-react";
+import { useState, type CSSProperties } from "react";
+import { cvrpCandidates, cvrpCapacity, cvrpNodes, cvrpOverloaded, cvrpRoutes, type CvrpRoute } from "@/data/cvrp-demo";
 import { AnimatedArtwork } from "./AnimatedArtwork";
 
-const steps = [
-  { label: "Generate", caption: "Explore depot-to-depot routes that fit each vehicle’s capacity." },
-  { label: "Select", caption: "Choose a set of routes that serves every customer exactly once." },
-  { label: "Dispatch", caption: "Three vehicles cover all 12 customers and return to the depot." },
-] as const;
-const routeColors: Record<string, string> = { a: "#3b64b1", b: "#bd622c", c: "#247d70" };
-const customerRoutes = new Map(cvrpRoutes.flatMap(route => route.stops.slice(1, -1).map(id => [id, route.id] as const)));
-const customers = cvrpNodes.filter(node => node.id !== 0);
+const customers = cvrpNodes.slice(1);
+const demand = customers.reduce((total, node) => total + node.demand, 0);
 const depot = cvrpNodes[0];
+const routeColors: Record<string, string> = { a: "#b54619", b: "#2556a1", c: "#08735d" };
+
+const steps = [
+  { label: "Overload", caption: "A shorter route overloads van A by two parcels." },
+  { label: "Generate", caption: "Each route fits a van, but some visit the same stops." },
+  { label: "Select", caption: "Moving the marked stop to C gives the shortest feasible plan." },
+  { label: "Dispatch", caption: "Three vans deliver all 22 parcels with one visit per stop." },
+] as const;
 
 function pathFor(route: CvrpRoute) {
-  return route.stops.map((id, index) => `${index === 0 ? "M" : "L"}${cvrpNodes[id].x} ${cvrpNodes[id].y}`).join(" ");
+  return route.stops.map((id, index) => `${index ? "L" : "M"}${cvrpNodes[id].x} ${cvrpNodes[id].y}`).join(" ");
+}
+
+// Travel at one speed on all three routes. The map and delivery
+// counters use the same arrival times at each stop.
+const tripMs = 5300;
+const msPerUnit = tripMs / Math.max(...cvrpRoutes.map(route => route.distance));
+const arrivals = new Map<number, number>();
+for (const route of cvrpRoutes) {
+  let distance = 0;
+  route.stops.slice(1, -1).forEach((id, i) => {
+    const from = cvrpNodes[route.stops[i]];
+    const to = cvrpNodes[id];
+    distance += Math.hypot(to.x - from.x, to.y - from.y);
+    arrivals.set(id, distance * msPerUnit);
+  });
+}
+
+const generateAt = 4200;
+const routeMs = 940;
+const selectAt = generateAt + cvrpCandidates.length * routeMs;
+const dispatchAt = selectAt + 3900;
+const timeline = [
+  { stage: 0, at: 0 },
+  ...cvrpCandidates.map((_, i) => ({ stage: 1, at: generateAt + i * routeMs })),
+  { stage: 2, at: selectAt },
+  { stage: 3, at: dispatchAt },
+  { stage: 3, at: dispatchAt + tripMs + 250 },
+];
+
+function Loads({ route }: { route: CvrpRoute }) {
+  const parcels = route.stops.slice(1, -1).flatMap(id => Array<number>(cvrpNodes[id].demand).fill(id)).reverse();
+  return <div className="cvrp-manifest" data-route-load={route.load} data-route-capacity={cvrpCapacity}
+    style={{ "--route-color": routeColors[route.id] } as CSSProperties}>
+    <div className="cvrp-count">
+      <span>Van {route.id.toUpperCase()}</span>
+      <span>{route.load}<span> / {cvrpCapacity}</span></span>
+    </div>
+    <div className="cvrp-slots" aria-hidden="true">
+      {Array.from({ length: cvrpCapacity }, (_, index) => <i key={index}>
+        {index < parcels.length && <span style={{ animationDelay: `${arrivals.get(parcels[index])}ms` }} />}
+      </i>)}
+    </div>
+  </div>;
 }
 
 export function CvrpArtwork() {
-  const gridId = `routing-grid-${useId().replace(/:/g, "")}`;
-  return (
-    <AnimatedArtwork label="Capacitated vehicle routing on an illustrative delivery network" steps={steps} duration={4300}>
-      {stage => <div className="cvrp-scene" data-phase={stage}>
-        <div className="cvrp-heading">
-          <span>{customers.length} customers <span className="cvrp-heading-separator">/</span> 1 depot</span>
-          <span>Vehicle capacity <strong>{cvrpCapacity}</strong></span>
+  const [choice, setChoice] = useState<number | null>(null);
+  return <AnimatedArtwork label="Capacitated vehicle routing on an illustrative delivery network" steps={steps} timeline={timeline} onReplay={() => setChoice(null)}>
+    {(stage, frame, pause, _select, motion) => {
+      const exploring = stage === 1;
+      const candidate = !motion.running && choice !== null ? choice : frame - 1;
+      const plan = stage === 0 ? cvrpOverloaded : cvrpRoutes;
+      return <div className="cvrp-scene" data-phase={stage} data-finished={frame === timeline.length - 1}>
+        <div className="cvrp-summary">
+          <span>Example · {customers.length} stops · {demand} parcels</span>
+          <span>{cvrpCapacity} per van</span>
         </div>
-        <svg className="cvrp-map" viewBox="0 0 640 370" role="img" aria-label="Twelve fixed customers with demands shown inside their markers. Three selected depot-to-depot routes carry loads of seven, seven, and eight, each within the vehicle capacity of eight.">
-          <defs>
-            <pattern id={gridId} width="40" height="40" patternUnits="userSpaceOnUse"><path d="M40 0H0V40" fill="none" stroke="#dde3e9" strokeWidth=".7" /></pattern>
-          </defs>
-          <rect width="640" height="370" fill={`url(#${gridId})`} />
-          <g className="cvrp-regions">
-            {cvrpRoutes.map(route => <path key={route.id} d={`${pathFor(route)}Z`} fill={routeColors[route.id]} />)}
-          </g>
+        <svg className="cvrp-map" viewBox="0 0 610 355" role="img" aria-label={`Numbers at stops show parcel demand. ${steps[stage].caption}`}>
           <g fill="none" strokeLinejoin="round" strokeLinecap="round">
-            {cvrpCandidates.map((route, index) => {
-              const selected = route.id in routeColors;
-              return <path
-                key={route.id}
-                className={`cvrp-route ${selected ? "cvrp-selected-route" : "cvrp-alternative"}`}
-                data-route-id={selected ? route.id : undefined}
-                d={pathFor(route)} pathLength="100"
-                style={{ "--route-color": selected ? routeColors[route.id] : "#85919f", "--candidate-delay": `${-index * .46}s` } as CSSProperties}
-              />;
-            })}
-            {cvrpRoutes.map((route, index) => <path
-              key={route.id} className="cvrp-vehicle" d={pathFor(route)} pathLength="100"
-              style={{ "--route-color": routeColors[route.id], "--trip-duration": `${4.5 + index * .6}s` } as CSSProperties}
-            />)}
+            {exploring && cvrpCandidates.map(route => <path key={route.id} className="cvrp-candidate" d={pathFor(route)} />)}
+            {exploring && <path className="cvrp-highlight" d={pathFor(cvrpCandidates[candidate])} />}
+            {plan.map(route => <path key={route.id} className="cvrp-route" data-route-id={route.id}
+              d={pathFor(route)} pathLength="100" stroke={routeColors[route.id]} />)}
           </g>
-          {customers.map(node => <g key={node.id} className="cvrp-customer" data-customer-id={node.id} transform={`translate(${node.x} ${node.y})`} style={{ "--route-color": routeColors[customerRoutes.get(node.id)!] } as CSSProperties}>
-            <title>{`Customer ${node.id}: demand ${node.demand}`}</title>
-            <circle className="cvrp-node-halo" r="20" />
-            <circle className="cvrp-node" r="13" />
-            <text className="cvrp-demand" textAnchor="middle" dominantBaseline="central">{node.demand}</text>
+          {customers.map(node => {
+            const route = plan.find(r => r.stops.includes(node.id))!;
+            return <g key={node.id} className="cvrp-stop" data-customer-id={node.id} transform={`translate(${node.x} ${node.y})`}
+              data-included={exploring && cvrpCandidates[candidate].stops.includes(node.id)}
+              style={{ "--route-color": routeColors[route.id], "--arrival": `${arrivals.get(node.id)}ms` } as CSSProperties}>
+              <title>{`Stop ${node.id} · ${node.demand} parcel${node.demand === 1 ? "" : "s"}`}</title>
+              {node.id === 9 && <circle className="cvrp-transfer" r="31" />}
+              <circle className="cvrp-node" r="22" />
+              <text textAnchor="middle" dy=".35em">{node.demand}</text>
+              <path className="cvrp-delivered" d="M-10 0l7 7L11 -7" fill="none" stroke="white" strokeWidth="4" />
+            </g>;
+          })}
+          <g data-depot="" transform={`translate(${depot.x} ${depot.y})`}>
+            <title>Depot</title>
+            <circle r="31" fill="#20272b" />
+            <Warehouse x="-19" y="-20" width="38" height="38" color="white" strokeWidth="1.6" />
+          </g>
+          {cvrpRoutes.map(route => <g key={route.id} className="cvrp-vehicle"
+            style={{ offsetPath: `path("${pathFor(route)}")`, animationDuration: `${route.distance * msPerUnit}ms` }}>
+            <path d="M-14 -9H7L15 -4V5L7 10H-14Z" fill={routeColors[route.id]} stroke="white" strokeWidth="3" />
+            <path d="M6 -5V6" stroke="white" strokeWidth="3" />
           </g>)}
-          <g className="cvrp-depot" data-depot transform={`translate(${depot.x} ${depot.y})`}>
-            <rect x="-19" y="-19" width="38" height="38" rx="4" />
-            <text textAnchor="middle" dominantBaseline="central">D</text>
-            <text className="cvrp-depot-label" y="38" textAnchor="middle">Depot</text>
-          </g>
-          <text className="cvrp-map-note" x="24" y="350">Numbers show demand</text>
-          <text className="cvrp-map-status" x="616" y="350" textAnchor="end">{stage === 0 ? `${cvrpCandidates.length} candidate routes` : `${cvrpRoutes.length} selected routes`}</text>
         </svg>
-        <div className="cvrp-loads" aria-label="Route loads">
-          {cvrpRoutes.map(route => <div key={route.id} className="cvrp-load" data-route-load={route.load} data-route-capacity={cvrpCapacity} style={{ "--route-color": routeColors[route.id] } as CSSProperties}>
-            <div className="cvrp-load-label"><span>Route {route.id.toUpperCase()}</span><span><strong>{route.load}</strong> / {cvrpCapacity}</span></div>
-            <div className="cvrp-capacity-track" aria-hidden="true"><span style={{ width: `${route.load / cvrpCapacity * 100}%` }} /></div>
-          </div>)}
-        </div>
-        <div className="cvrp-provenance">Illustrative instance <span>Capacity-feasible routes</span></div>
-      </div>}
-    </AnimatedArtwork>
-  );
+        {exploring ?
+          <label className="cvrp-picker">
+            <span>Route {candidate + 1} / {cvrpCandidates.length}</span>
+            <input type="range" aria-label="Candidate route" min={1} max={cvrpCandidates.length}
+              value={candidate + 1} onFocus={pause} onChange={event => { pause(); setChoice(event.target.valueAsNumber - 1); }} />
+            <span>{cvrpCandidates[candidate].load} parcels</span>
+          </label>
+          : <div className="cvrp-fleet" aria-label="Route loads">
+            {plan.map(route => <Loads key={route.id} route={route} />)}
+          </div>}
+      </div>;
+    }}
+  </AnimatedArtwork>;
 }

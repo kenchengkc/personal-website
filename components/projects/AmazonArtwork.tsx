@@ -144,7 +144,7 @@ export function AmazonArtwork() {
 
   const message = frame?.caption ?? (draft === null ? "Enter a positive whole number."
     : draft === base.value ? "Edit the value before pushing."
-    : `Run ${lastRun} uses v${base.version}. This edit starts with run ${target}.`);
+    : `Run ${lastRun} uses v${base.version}. Push v${base.version + 1} for run ${target}.`);
   return <ArtworkWindow name="Amazon" title="Forecast configuration">
     <div className="amazon-artifact" ref={root} role="figure" aria-label="Amazon configuration infrastructure"
       data-phase={phase} data-running={running}>

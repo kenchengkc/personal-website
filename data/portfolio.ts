@@ -236,13 +236,13 @@ export const otherWork: OtherWork[] = [
     title: "Need for Speed",
     meta: "Formula 1 Aerodynamics · CFD & Neural Surrogates",
     award: { distinction: "Gold Medal", organization: "Canada-Wide Science Fair", year: "2022" },
-    detail: "Computational fluid dynamics and neural surrogate modeling for Formula 1 aerodynamics, achieving a 43% drag reduction.",
+    detail: "I used airflow simulations and a neural network to study how rear-wing shape affects drag on a Formula 1 model. At 33 m/s, the optimized wing reduced the simulated drag coefficient from 0.9865 to 0.5619 compared with the model without a rear wing.",
   },
   {
     title: "Capacitated Vehicle Routing Problem Solver",
     meta: "",
     award: { distinction: "Best Paper", organization: "University of Florida Student Science Training Program", year: "2023" },
-    detail: "Used machine learning to guide column generation in a C++ vehicle routing solver, cutting runtime by 15%. Ran benchmark cases as Slurm batch jobs and built a JavaFX viewer to inspect each vehicle’s route and debug solver output.",
+    detail: "Each customer needs one delivery, and every truck has a load limit. My C++ solver uses machine learning to guide column generation, choosing which routes to consider next. It cut runtime by 15% on benchmarks I ran with Slurm. I built a JavaFX viewer to inspect each route.",
   },
 ];
 

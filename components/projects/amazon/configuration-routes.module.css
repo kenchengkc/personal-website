@@ -6,9 +6,11 @@
   min-width: 0;
   color: #e9f1fa;
   background: var(--aws-canvas);
-  font: 400 12px/1.4 var(--font-amazon-ui), sans-serif;
+  font: 400 12px/1.4 var(--artwork-font);
 }
 .plot {
+  --primary: clamp(12px, 2.8cqi, 15px);
+  --secondary: clamp(11px, 2.5cqi, 13px);
   --inset: clamp(7px, 2.9cqi, 22px);
   position: relative;
   isolation: isolate;
@@ -75,7 +77,7 @@
   border: 0;
   background: transparent;
   color: #d1d5db;
-  font: 700 clamp(12px, 2.85cqi, 15px)/1.35 var(--font-amazon-ui), sans-serif;
+  font: 700 var(--primary)/1.35 var(--artwork-font);
   cursor: pointer;
   transition: color .2s ease;
 }
@@ -106,16 +108,16 @@
   overflow: hidden;
   background: var(--aws-surface);
   color: inherit;
-  font: 400 clamp(10.5px, 2.5cqi, 14px)/1.4 var(--font-mono), monospace;
+  font: 400 var(--secondary)/1.4 var(--artwork-font);
   text-align: left;
   cursor: pointer;
   transition: background-color .2s ease;
 }
 .origin:hover, .origin:focus-visible { background: #354457; }
-.origin > span { padding-inline: clamp(5px, 2cqi, 14px); }
+.origin > span { padding-inline: clamp(5px, 1.4cqi, 14px); }
 .header { display: flex; align-items: center; gap: 5px; color: var(--aws-orange); padding-top: 10px; }
 .header > svg:last-child { margin-left: auto; }
-.file { padding-block: 6px 10px; overflow-wrap: anywhere; }
+.file { letter-spacing: -.01em; padding-block: 6px 10px; overflow-wrap: anywhere; }
 .added, .removed, .description { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .added, .removed { padding-block: 5px; }
 .added { color: #8df3cc; background: #153e39; }
@@ -145,13 +147,13 @@
   transform: scale(1.12);
   box-shadow: 0 0 14px #75bcff66;
 }
-.service, .action { position: absolute; top: calc(100% + 5px); color: #f1f3f6; font: 400 clamp(10px, 2.4cqi, 14px)/1.25 var(--font-amazon-ui), sans-serif; }
+.service, .action { position: absolute; top: calc(100% + 4px); color: #f1f3f6; font: 400 var(--secondary)/1.25 var(--artwork-font); }
 .action { top: calc(100% + 23px); color: #b6bec9; font-size: 12px; }
 .destination {
   position: relative;
   display: grid;
   min-width: 0;
-  gap: 4px;
+  gap: 2px;
   padding-left: clamp(8px, 2.3cqi, 16px);
 }
 .destination::before {
@@ -163,8 +165,8 @@
   border: 4px solid transparent;
   border-left: 7px solid var(--route-line);
 }
-.repo { color: #fff; font: 700 clamp(11px, 2.85cqi, 16px)/1.25 var(--font-amazon-ui), sans-serif; }
-.description { color: #b6bec9; font: 400 clamp(10px, 2.45cqi, 13px)/1.4 var(--font-mono), monospace; }
+.repo { color: #fff; font: 700 var(--primary)/1.25 var(--artwork-font); }
+.description { color: #b6bec9; font: 400 var(--secondary)/1.4 var(--artwork-font); }
 .description svg { display: inline; margin-right: 4px; vertical-align: -2px; }
 .row:is([data-state="staged"], [data-state="applied"]) .destination::before { border-left-color: var(--aws-blue); }
 .row[data-state="delivering"] .description { color: var(--aws-blue); }
@@ -199,7 +201,7 @@
   .shortName { display: inline; }
   .stage { font-size: clamp(11px, 3.4cqi, 13px); padding-block: 10px; }
   .row { grid-template-columns: minmax(0, 1fr) 51%; min-height: 42px; }
-  .destination { gap: 2px; padding-left: 7px; }
+  .destination { padding-left: 7px; }
   .repo { font-size: clamp(10px, 3.3cqi, 13px); }
   .origin > span { padding-inline: 5px; }
   .header { padding-top: 7px; }
@@ -208,10 +210,9 @@
 }
 
 @container consumer-map (max-width: 325px) {
-  .plot { --inset: 7px; padding-bottom: 4px; row-gap: 12px; }
+  .plot { --inset: 7px; --secondary: 10.5px; padding-bottom: 4px; row-gap: 12px; }
   .row { grid-template-columns: minmax(0, 1fr) 53%; min-height: 36px; }
   .stage { padding-block: 8px; }
   .destination { padding-left: 5px; }
-  .origin { font-size: 10px; }
   .description svg { margin-right: 2px; }
 }

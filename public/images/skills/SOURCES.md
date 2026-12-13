@@ -35,3 +35,9 @@ Devicon is MIT licensed; the complete notice is included in `LICENSE-DEVICON.txt
 
 - `huggingface.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/huggingface/huggingface-original.svg — copied unchanged on October 27, 2026, under the Devicon license above.
 - SQL uses the `Database` icon from the existing `lucide-react` package, rendered inline in the site's text color.
+
+The three standalone marks below use original paths and colors from the MLflow documentation. The SVGs omit the wordmarks and editor metadata and fit the symbols to their view boxes. The Apache 2.0 notice is in `LICENSE-MLFLOW.txt`.
+
+- [MLflow](https://github.com/mlflow/mlflow/blob/eb8e05f26eb4f8fa9bca9046f59cbc80d2b3257a/docs/static/images/logos/mlflow-logo.svg) · `mlflow.svg`
+- [Apache Spark](https://github.com/mlflow/mlflow/blob/eb8e05f26eb4f8fa9bca9046f59cbc80d2b3257a/docs/static/images/logos/spark-logo.svg) · `apachespark.svg`
+- [Kubernetes](https://github.com/mlflow/mlflow/blob/eb8e05f26eb4f8fa9bca9046f59cbc80d2b3257a/docs/static/images/guides/introductory/deploy-model-to-kubernetes/k8s-logo.svg) · `kubernetes.svg`

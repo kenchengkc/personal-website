@@ -1,18 +1,25 @@
 "use client";
 
 import Image from "next/image";
-import { useId, type CSSProperties } from "react";
+import { useId, useState, type CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { AnimatedArtwork } from "./AnimatedArtwork";
 
+// Published 3D simulations, Figures 16 and 17. Each design has its own
+// camera angle and color scale, so switch views instead of blending fields.
+const designs = [
+  { name: "No rear wing", drag: .9865 },
+  { name: "Optimized wing", drag: .5619 },
+];
+const reduction = Math.round(100 * (1 - designs[1].drag / designs[0].drag));
+const caption = `The optimized wing cut simulated drag by ${reduction}%. Moving tracers illustrate airflow.`;
 const steps = [
-  { label: "Pressure", caption: "Original pressure contours on the optimized rear-wing model." },
-  { label: "Velocity", caption: "Original velocity contours on the same optimized rear-wing model." },
+  { label: "Pressure", caption, baselineY: 575, baselineHeight: 325, height: 327 },
+  { label: "Velocity", caption, baselineY: 277, baselineHeight: 298, height: 294 },
 ] as const;
+const comparison = "/media/research/f1-cfd-source-comparison.png";
 
-// Illustrative tracers follow the projected flow direction in Figure 17:
-// from the nose at lower right toward the rear wing at upper left. The source
-// images carry the measured fields and legends; these paths do not encode data.
+// Illustrative paths point from nose to rear. The two views face opposite directions.
 const streamlines = [
   "M539 285C487 264 449 221 409 195S314 128 265 104L92 0",
   "M535 296C482 275 444 233 401 204S312 141 260 114L70 0",
@@ -34,45 +41,67 @@ const streamlines = [
 
 export function SpeedArtwork() {
   const clipId = `speed-flow-${useId().replace(/:/g, "")}`;
+  const [selected, setSelected] = useState(1);
+  const optimized = selected === 1;
   return (
     <AnimatedArtwork label="Need for Speed published CFD with animated flow tracers" steps={steps} cycleSteps={false}>
-      {stage => <div className="speed-scene" data-field={stage === 0 ? "pressure" : "velocity"}>
-        <div className="speed-scene-heading">
-          <span>ANSYS Fluent · {steps[stage].label}</span>
-          <span>33 m/s inlet</span>
-        </div>
-        <div className="speed-viewport">
-          <Image
-            className="speed-field" data-cfd-field="pressure"
-            aria-hidden={stage !== 0}
-            src="/media/research/f1-optimized-pressure.png"
-            alt="Original ANSYS pressure contours and legend for the F1 car with its optimized rear wing, from Figure 17."
-            fill unoptimized sizes="(max-width: 700px) calc(100vw - 56px), 500px"
-          />
-          <Image
-            className="speed-field" data-cfd-field="velocity"
-            aria-hidden={stage !== 1}
-            src="/media/research/f1-optimized-velocity.png"
-            alt="Original ANSYS velocity contours, streamlines, and legend for the same optimized F1 car at a 33 metre-per-second inlet."
-            fill unoptimized sizes="(max-width: 700px) calc(100vw - 56px), 500px"
-          />
-          <svg className="speed-flow-overlay" viewBox="0 0 515 327" aria-hidden="true">
-            <defs>
-              <clipPath id={clipId}><path d="M94 0H515V327H0V214H94Z" /></clipPath>
-            </defs>
-            <g clipPath={`url(#${clipId})`} fill="none" transform="translate(0 7)">
-              {streamlines.map((path, index) => <path
-                key={path} className="speed-tracer" d={path} pathLength="100"
-                style={{ "--flow-delay": `${-index * .37}s`, "--flow-duration": `${3.7 + (index % 4) * .28}s` } as CSSProperties}
-              />)}
-            </g>
-          </svg>
-        </div>
-        <div className="speed-source">
-          <span>Illustrative flow tracers</span>
-          <a href="/media/research/f1-cfd-source-comparison.png" target="_blank" rel="noreferrer">Original CFD comparison <ArrowUpRight size={12} aria-hidden="true" /></a>
-        </div>
-      </div>}
+      {stage => {
+        const field = steps[stage];
+        const ratio = optimized ? field.height / 515 : field.baselineHeight / 539;
+        return <div className="speed-scene" data-field={field.label.toLowerCase()}>
+          <div className="speed-viewport">
+            <div className="speed-panel" style={{ height: `min(100%, ${100 * ratio}cqw)` }}>
+              <Image
+                className="speed-field" data-cfd-field="pressure"
+                aria-hidden={!optimized || stage !== 0}
+                src="/media/research/f1-optimized-pressure.png"
+                alt="Original ANSYS pressure contours and legend for the F1 car with its optimized rear wing, from Figure 17."
+                fill unoptimized
+              />
+              <Image
+                className="speed-field" data-cfd-field="velocity"
+                aria-hidden={!optimized || stage !== 1}
+                src="/media/research/f1-optimized-velocity.png"
+                alt="Original ANSYS velocity contours, streamlines, and legend for the same optimized F1 car at a 33 metre-per-second inlet."
+                fill unoptimized
+              />
+              {!optimized && <svg className="speed-field" viewBox={`0 0 539 ${field.baselineHeight}`}
+                role="img" aria-label={`Original ANSYS ${field.label.toLowerCase()} contours for the car without a rear wing at 33 metres per second.`}>
+                <svg width="539" height={field.baselineHeight} overflow="hidden" aria-hidden="true">
+                  <image href={comparison} y={-field.baselineY} width="1440" height="900" />
+                </svg>
+              </svg>}
+              <svg className="speed-flow-overlay" viewBox="0 0 515 327" aria-hidden="true">
+                <defs>
+                  <clipPath id={clipId}><path d="M94 0H515V327H0V214H94Z" /></clipPath>
+                </defs>
+                <g clipPath={`url(#${clipId})`} fill="none">
+                  <g transform={optimized ? "translate(0 7)" : "translate(515 7) scale(-1 1)"}>
+                    {streamlines.map((path, index) => <path
+                      key={path} className="speed-tracer" d={path} pathLength="100"
+                      style={{ "--flow-delay": `${-index * .37}s`, "--flow-duration": `${3.7 + (index % 4) * .28}s` } as CSSProperties}
+                    />)}
+                  </g>
+                </g>
+              </svg>
+            </div>
+          </div>
+          <div className="speed-comparison">
+            <div className="speed-legend">
+              <span>Drag coefficient at 33 m/s</span>
+              <a href={comparison} aria-label="Original CFD comparison" target="_blank" rel="noreferrer">Figure 17 <ArrowUpRight size={13} aria-hidden="true" /></a>
+            </div>
+            <div role="group" aria-label="Compare rear wing designs">
+              {designs.map(({ name, drag }, i) => <button type="button" key={name}
+                aria-pressed={selected === i} onClick={() => setSelected(i)}>
+                <span>{name}</span>
+                <span className="speed-drag" aria-hidden="true"><span style={{ width: `${drag * 100}%` }} /></span>
+                <span>{drag}</span>
+              </button>)}
+            </div>
+          </div>
+        </div>;
+      }}
     </AnimatedArtwork>
   );
 }

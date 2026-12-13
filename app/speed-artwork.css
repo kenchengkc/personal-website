@@ -1,25 +1,35 @@
-.project-artwork.artwork-speed { aspect-ratio: auto; background: #dce3ef; }
-.artwork-speed > .artwork-content { position: relative; inset: auto; }
-.artwork-speed .animated-artwork { position: relative; inset: auto; background: #e4e8ef; color: #29384b; }
-.speed-scene { position: relative; min-height: 0; color: #29384b; }
-.speed-scene-heading { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 13px; background: #e4e8ef; font-size: 11px; font-weight: 500; line-height: 1.3; }
-.speed-scene-heading > span:last-child { color: #586679; font-size: 10px; font-weight: 400; white-space: nowrap; }
-.speed-viewport { position: relative; width: 100%; aspect-ratio: 515 / 327; overflow: hidden; background: linear-gradient(#7c98db, #e8edf8); }
-.speed-field { object-fit: contain; opacity: 0; }
-.speed-scene[data-field="pressure"] [data-cfd-field="pressure"], .speed-scene[data-field="velocity"] [data-cfd-field="velocity"] { opacity: 1; }
-.speed-flow-overlay { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
-.speed-tracer { stroke: #ffffd8; stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 1.1 23.9; opacity: .8; animation: speed-advection var(--flow-duration) linear var(--flow-delay) infinite; }
-.speed-source { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 5px 12px; padding: 9px 13px; background: #e4e8ef; font-size: 10px; line-height: 1.4; }
-.speed-source > span { color: #586679; }
-.speed-source a { display: inline-flex; align-items: center; gap: 4px; color: #304c70; text-decoration: none; }
-.speed-source a:hover { text-decoration: underline; text-underline-offset: 3px; }
-.speed-source a:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-.artwork-speed .animated-artwork-footer { background: #d6deea; border-color: #a8b6c84d; }
-.artwork-speed .animated-artwork-controls button[aria-pressed="true"] { background: #b2c3dc73; }
-@keyframes speed-advection { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
-@container (max-width: 350px) {
-  .speed-scene-heading { padding: 9px 10px; font-size: 10px; }
-  .speed-scene-heading > span:last-child { font-size: 9px; }
-  .speed-source { padding: 8px 10px; font-size: 9px; }
+.speed-scene { display: grid; height: 100%; grid-template-rows: minmax(0, 1fr) auto; }
+.speed-viewport { display: grid; align-items: center; overflow: hidden; background: linear-gradient(#7c98db 50%, #e8edf8 50%); }
+.speed-panel { position: relative; background: linear-gradient(#7c98db, #e8edf8); }
+.speed-field, .speed-flow-overlay { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.speed-field[aria-hidden="true"] { visibility: hidden; }
+.speed-flow-overlay { pointer-events: none; }
+.speed-tracer { stroke: #ffffdd; stroke-width: 1.7; stroke-linecap: round; stroke-dasharray: 1.1 23.9; opacity: .9; animation: speed-advection var(--flow-duration) linear var(--flow-delay) infinite; }
+.speed-comparison { padding: 9px 4cqw 0; }
+.speed-legend, .speed-legend a { display: flex; align-items: center; justify-content: space-between; }
+.speed-legend { margin-bottom: 3px; }
+.speed-legend a { gap: 3px; color: var(--award-accent); }
+.speed-legend a:hover, .speed-comparison button:hover > span:first-child { text-decoration: underline; text-underline-offset: 3px; }
+.speed-comparison button {
+  display: grid;
+  align-items: center;
+  grid-template-columns: auto 8.1em 1fr 3.6em;
+  gap: 1.6cqw;
+  width: 100%;
+  min-height: 27px;
+  padding: 0;
+  text-align: left;
+  background: none;
+  color: #4a5260;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
 }
+.speed-comparison button::before { content: ""; width: 10px; height: 10px; border-radius: 50%; border: 1px solid; }
+.speed-comparison button[aria-pressed="true"] { color: var(--award-accent); font-weight: 600; }
+.speed-comparison button[aria-pressed="true"]::before { box-shadow: inset 0 0 0 2px white; background: currentColor; }
+.speed-comparison button > span:last-child { text-align: right; }
+.speed-drag { height: 7px; background: #eef0f4; }
+.speed-drag span { display: block; height: 100%; background: currentColor; }
+@keyframes speed-advection { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -100; } }
 @media (prefers-reduced-motion: reduce) { .speed-tracer { display: none; } }

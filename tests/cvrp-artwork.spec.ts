@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { cvrpNodes, cvrpCapacity, cvrpRoutes, cvrpCandidates } from "../data/cvrp-demo";
+import { cvrpNodes, cvrpCapacity, cvrpRoutes, cvrpCandidates, cvrpOverloaded } from "../data/cvrp-demo";
 
 async function openRouting(page: Page) {
   await page.goto("/#awards");
@@ -11,11 +11,11 @@ async function openRouting(page: Page) {
   return artwork;
 }
 
-test("the routing animation follows the same customers and routes through all three phases", async ({ page }) => {
+test("the routing animation follows the same customers and routes through all four phases", async ({ page }) => {
   const artwork = await openRouting(page);
   await expect(artwork).toHaveAccessibleName("Capacitated vehicle routing on an illustrative delivery network");
-  await expect(artwork).toContainText("Illustrative instance");
-  await expect(artwork).toContainText("Vehicle capacity");
+  await expect(artwork).toContainText("Example · 12 stops · 22 parcels");
+  await expect(artwork).toContainText("8 per van");
   await expect(artwork.locator('img[src*="cvrp-visualizer"]')).toHaveCount(0);
   await expect(artwork.getByRole("img")).toHaveAccessibleName(/\S/);
   const customers = artwork.locator("[data-customer-id]");
@@ -31,7 +31,7 @@ test("the routing animation follows the same customers and routes through all th
   const height = (await artwork.boundingBox())!.height;
   const controls = artwork.getByRole("group", { name: "Animation steps", exact: true });
 
-  for (const [index, phase] of ["Generate", "Select", "Dispatch"].entries()) {
+  for (const [index, phase] of ["Overload", "Generate", "Select", "Dispatch"].entries()) {
     const button = controls.getByRole("button", { name: phase, exact: true });
     await button.focus();
     await page.keyboard.press("Enter");
@@ -39,6 +39,18 @@ test("the routing animation follows the same customers and routes through all th
     await expect(artwork.locator(".cvrp-scene")).toHaveAttribute("data-phase", String(index));
     await expect(artwork).toHaveAttribute("data-running", "false");
     expect((await artwork.boundingBox())!.height).toBeCloseTo(height, 1);
+    if (phase === "Overload") {
+      await expect(artwork.locator("[data-route-load]").first()).toHaveAttribute("data-route-load", "10");
+    }
+    if (phase === "Generate") {
+      const slider = artwork.getByRole("slider", { name: "Candidate route" });
+      await slider.press("Home");
+      await expect(artwork.locator(".cvrp-picker")).toContainText("6 parcels");
+      await expect(artwork.locator('[data-included="true"]')).toHaveCount(3);
+      await slider.press("End");
+      await expect(artwork.locator(".cvrp-picker")).toContainText("8 parcels");
+      await expect(artwork.locator('[data-included="true"]')).toHaveCount(4);
+    }
     const current = await customers.evaluateAll(elements => elements.map(node => {
       const bounds = node.getBoundingClientRect();
       return { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
@@ -68,6 +80,10 @@ test("the illustrative fleet serves every customer once with valid capacity and 
   const customers = cvrpNodes.filter(node => node.id !== 0).map(node => node.id).sort((a, b) => a - b);
   const served = cvrpRoutes.flatMap(route => route.stops.slice(1, -1)).sort((a, b) => a - b);
   expect(served).toEqual(customers);
+  expect(cvrpOverloaded.flatMap(route => route.stops.slice(1, -1)).sort((a, b) => a - b)).toEqual(customers);
+  expect(cvrpOverloaded.map(route => route.load)).toEqual([10, 7, 5]);
+  expect(cvrpOverloaded.reduce((sum, route) => sum + route.distance, 0))
+    .toBeLessThan(cvrpRoutes.reduce((sum, route) => sum + route.distance, 0));
 
   for (const route of [...cvrpRoutes, ...cvrpCandidates]) {
     expect(route.stops[0]).toBe(0);
@@ -92,7 +108,7 @@ test("the illustrative fleet serves every customer once with valid capacity and 
 
 test("dispatch motion pauses and suspends outside the active gallery", async ({ page }) => {
   const artwork = await openRouting(page);
-  await artwork.getByRole("button", { name: "Dispatch", exact: true }).click();
+  await artwork.getByRole("button", { name: "Select", exact: true }).click();
   await artwork.getByRole("button", { name: "Play animation", exact: true }).click();
   await expect(artwork).toHaveAttribute("data-running", "true");
   const times = () => artwork.locator(".cvrp-vehicle").evaluateAll(markers => markers.flatMap(marker => marker.getAnimations().map(animation => Number(animation.currentTime))));
@@ -100,7 +116,9 @@ test("dispatch motion pauses and suspends outside the active gallery", async ({ 
   const initial = await times();
   await expect.poll(times).not.toEqual(initial);
   await artwork.getByRole("button", { name: "Pause animation", exact: true }).click();
-  await expect.poll(() => artwork.evaluate(node => node.getAnimations({ subtree: true }).filter(animation => animation.playState === "running").length)).toBe(0);
+  await expect.poll(() => artwork.evaluate(node =>
+    node.getAnimations({ subtree: true }).every(animation => !animation.pending && animation.playState !== "running")
+  )).toBe(true);
   const paused = await times();
   await page.waitForTimeout(200);
   expect(await times()).toEqual(paused);
@@ -120,7 +138,7 @@ test("routing controls and capacity labels fit mobile with reduced motion", asyn
   for (const width of [320, 390]) {
     await page.setViewportSize({ width, height: 844 });
     await artwork.scrollIntoViewIfNeeded();
-    for (const name of ["Generate", "Select", "Dispatch"]) {
+    for (const name of ["Overload", "Generate", "Select", "Dispatch"]) {
       await artwork.getByRole("button", { name, exact: true }).click();
       await expect(artwork).toHaveAttribute("data-running", "false");
       await expect(artwork.getByRole("button", { name: /^(Play|Pause) animation$/ })).toHaveCount(0);

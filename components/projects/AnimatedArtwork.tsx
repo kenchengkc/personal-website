@@ -32,7 +32,7 @@ export type ArtworkMotion = {
 
 export function AnimatedArtwork({ label, steps, duration = 3400, cycleSteps = true, timeline, playground, onReplay, children }: {
   label: string;
-  steps: readonly { label: string; caption: string }[];
+  steps: readonly { label: string; caption?: string }[];
   duration?: number;
   cycleSteps?: boolean;
   /** Frames start at zero and advance in milliseconds. Playback holds on the last frame. */
@@ -158,7 +158,7 @@ export function AnimatedArtwork({ label, steps, duration = 3400, cycleSteps = tr
     data-stage={stage} data-in-view={inView} data-running={running} data-motion-active={motionActive}>
     <div className="animated-artwork-scene">{children(stage, frames ? frame : stage, () => setPlaying(false), selectStep, motion)}</div>
     <div className="animated-artwork-footer">
-      <p>{steps[stage].caption}</p>
+      {steps[stage].caption && <p>{steps[stage].caption}</p>}
       {playground && <div className="animated-artwork-playground" onFocusCapture={inspect} onClickCapture={inspect} onChangeCapture={inspect}>{playground(stage)}</div>}
       <div className="animated-artwork-controls">
         <div role="group" aria-label="Animation steps">{steps.map((step, index) => <button key={step.label} type="button" aria-pressed={stage === index} onClick={() => selectStep(index)}>

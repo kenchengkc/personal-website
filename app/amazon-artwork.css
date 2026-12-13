@@ -1,6 +1,6 @@
+.artwork-amazon { --artwork-font: "Amazon Ember", "Helvetica Neue", Arial, sans-serif; }
 .artwork-amazon .artwork-window-dialog { grid-template-columns: minmax(0, 1fr); }
 .amazon-artifact {
-  --font-amazon-ui: "Amazon Ember", "Helvetica Neue", Arial;
   --font-mono: "Amazon Ember Mono", Menlo, Consolas, "Liberation Mono";
   --aws-orange: #ff9900;
   --aws-canvas: #161d26;
@@ -13,7 +13,8 @@
   background: var(--aws-canvas);
   color: #ecf3f4;
   color-scheme: dark;
-  font: 400 13px/1.45 var(--font-amazon-ui), sans-serif;
+  font: 400 13px/1.45 var(--artwork-font);
+  font-variant-numeric: tabular-nums;
   text-align: left;
   letter-spacing: normal;
 }
@@ -40,14 +41,14 @@
 }
 .amazon-footer { min-height: 69px; display: flex; align-items: center; gap: 5px 12px; padding: 8px 14px; background: var(--aws-surface); }
 .amazon-toolbar { display: flex; flex: 0 0 auto; align-items: center; justify-content: flex-end; gap: 6px; margin-inline-start: auto; }
-.amazon-toolbar button { border: 0; border-radius: 2px; background: #354457; color: #f1f3f6; padding: 6px 12px; font: 700 13px/1.4 var(--font-amazon-ui), sans-serif; cursor: pointer; transition: background-color .2s ease; }
+.amazon-toolbar button { border: 0; border-radius: 2px; background: #354457; color: #f1f3f6; padding: 6px 12px; font: 700 13px/1.4 var(--artwork-font); cursor: pointer; transition: background-color .2s ease; }
 .amazon-toolbar button:hover { background: #45566a; }
 .amazon-toolbar .amazon-primary { background: var(--aws-orange); color: #0f141a; }
 .amazon-toolbar .amazon-primary:hover { background: #ffb84d; }
 .amazon-toolbar .amazon-primary:disabled { background: #354457; color: #a4b1c1; cursor: default; }
 .amazon-readout { display: flex; flex: 1 1 0; min-width: 0; align-items: baseline; gap: 8px; font-size: 12px; }
-.amazon-readout > span { color: var(--aws-blue); font-family: var(--font-mono), monospace; font-variant-numeric: tabular-nums; }
-.amazon-readout p { margin: 0; text-wrap: pretty; min-width: 0; overflow-wrap: anywhere; color: #e9ebed; font: inherit; }
+.amazon-readout > span { color: var(--aws-blue); }
+.amazon-readout p { margin: 0; text-wrap: balance; min-width: 0; overflow-wrap: anywhere; color: #e9ebed; font: inherit; }
 @media (prefers-reduced-motion: no-preference) {
   .amazon-readout p { animation: amazon-caption-in .32s ease-out; }
   @keyframes amazon-caption-in { from { opacity: 0; transform: translateY(3px); } }
