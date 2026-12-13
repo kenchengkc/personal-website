@@ -71,9 +71,8 @@ const skillGroups = [
       "Supabase",
       "Git",
       "pytest",
-      "CI/CD (GitHub Actions)",
-      "Tool Calling",
-      "Model Context Protocol (MCP)",
+      "CI/CD Pipelines",
+      "MCP",
     ],
   },
 ] as const;
@@ -108,7 +107,7 @@ const skillLogos: Record<string, string> = {
   React: "react",
   "Next.js": "nextjs",
   Git: "git",
-  "CI/CD (GitHub Actions)": "githubactions",
+  "CI/CD Pipelines": "githubactions",
   pytest: "pytest",
 };
 
