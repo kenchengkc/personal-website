@@ -20,28 +20,28 @@ export const files: Record<FileId, ConfigFile> = {
 // Illustrative deployments. Each reader has its own interface for receiving a revision.
 export const routes = [
   {
-    name: "Ingestion", repo: "sales-ingest", need: "Read at batch start", minute: 0,
-    hops: [{ service: "S3", action: "Store manifest", detail: "S3 stores the versioned manifest for the next ingestion batch." }],
+    name: "Ingestion", repo: "sales-ingest", minute: 0,
+    hops: [{ service: "S3", action: "Store manifest", detail: "S3 saves the input list for the next batch." }],
   },
   {
-    name: "Preparation", repo: "feature-prep", need: "Batch-ready manifest", minute: 4,
+    name: "Preparation", repo: "feature-prep", minute: 4,
     hops: [
-      { service: "Lambda", action: "Build manifest", detail: "Lambda converts the changed JSON into the manifest this batch job reads." },
-      { service: "S3", action: "Store manifest", detail: "S3 stores the generated manifest under a key specific to this revision." },
+      { service: "Lambda", action: "Build manifest", detail: "Lambda turns the edit into a list of inputs for the batch job." },
+      { service: "S3", action: "Store manifest", detail: "S3 saves the input list under a new key for this version." },
     ],
   },
   {
-    name: "Forecasting", repo: "demand-model", need: "Event-driven update", minute: 12,
+    name: "Forecasting", repo: "demand-model", minute: 12,
     hops: [
-      { service: "SNS", action: "Notify subscriber", detail: "SNS sends the revision ID and effective run to the model service’s subscriber." },
-      { service: "Lambda", action: "Stage revision", detail: "The subscribed Lambda stages that revision in the model cache." },
+      { service: "SNS", action: "Notify subscriber", detail: "SNS tells the model which version to load and when." },
+      { service: "Lambda", action: "Stage revision", detail: "Lambda caches the new version for the next forecast." },
     ],
   },
   {
-    name: "Publishing", repo: "forecast-publisher", need: "Deploy with stack", minute: 20,
+    name: "Publishing", repo: "forecast-publisher", minute: 20,
     hops: [
-      { service: "S3", action: "Store JSON", detail: "S3 stores the publisher’s JSON at a new revision-specific key." },
-      { service: "CloudFormation", action: "Pin config key", detail: "CloudFormation pins that S3 key for the publisher’s next deployment." },
+      { service: "S3", action: "Store JSON", detail: "S3 saves a new copy of the file for the publisher." },
+      { service: "CloudFormation", action: "Pin config key", detail: "CloudFormation points the publisher to the new S3 key." },
     ],
   },
 ];
@@ -81,13 +81,13 @@ export function clock(run: number, minute: number) {
 }
 
 export function buildRelease(id: FileId, value: Value, author: number, run: number, base: number): Frame[] {
-  const { name, readers } = files[id];
+  const { readers } = files[id];
   const version = `v${base + 1}`;
   const target = run + 1;
   let minute = run === initialRun ? 18 : 21;
   const frames: Frame[] = [{
     phase: "push", clock: clock(run, minute), duration: 1000, staged: [],
-    caption: `${routes[author].name} pushes ${version}. ${readers.length} consumer repos read this file.`,
+    caption: `${routes[author].name} pushes ${version} to ${readers.length} services.`,
   }];
   const staged: number[] = [];
   for (const stage of readers) {
@@ -98,23 +98,23 @@ export function buildRelease(id: FileId, value: Value, author: number, run: numb
     staged.push(stage);
     frames.push({
       phase: "arrival", stage, clock: clock(run, minute), staged: [...staged], duration: 750,
-      caption: `${route.repo} has ${version} ready for run ${target}. Its current run stays on v${base}.`,
+      caption: `${route.repo} has ${version} ready for run ${target}.`,
     });
   }
   frames.push({
     phase: "queued", clock: clock(run, minute), staged, duration: 1400,
-    caption: `All ${readers.length} repos have ${version} ready. Run ${run} still uses v${base}.`,
+    caption: `All ${readers.length} services have ${version} ready. Run ${run} still uses v${base}.`,
   });
   routes.forEach((route, stage) => {
     const effect = effects[id][stage];
     frames.push({
       phase: "running", stage, clock: clock(target, route.minute), staged, duration: 1200,
-      caption: effect ? `${route.name} loads ${version} and ${effect(value)}.` : `${route.name} keeps its own configuration. It skips ${name}.`,
+      caption: effect ? `${route.name} loads ${version} and ${effect(value)}.` : `${route.name} skips this file. Its settings stay the same.`,
     });
   });
   frames.push({
     phase: "complete", clock: clock(target, routes[routes.length - 1].minute), staged, duration: 0,
-    caption: `Run ${target} published. ${readers.length} services used ${version} of ${name}.`,
+    caption: `Run ${target} published. All ${readers.length} services used ${version}.`,
   });
   return frames;
 }

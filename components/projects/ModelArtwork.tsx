@@ -1,159 +1,106 @@
 "use client";
 
-import Image from "next/image";
-import { ArrowUpRight, FileSpreadsheet, NotebookText, Play } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { AnimatedArtwork, type ArtworkMotion } from "./AnimatedArtwork";
 import { ArtworkWindow } from "./ArtworkWindow";
-import { useGlide } from "./cml/glide";
-import { defaultCutoff, matchesRecord, referenceCount, replies, scoreReply, type Coverage, type Reply } from "./cml/probe";
+import { StudyFigure } from "./ResearchArtwork";
+import { glideMode, useGlide } from "./glide";
+import { defaultCutoff, scoreReply, type Coverage, type Reply } from "./cml/probe";
 import { SignalDiagram } from "./cml/SignalDiagram";
 import { PairedReplies } from "./cml/PairedReplies";
 
 const steps = [
-  { label: "Fact swap", caption: "Switch the spill coverage. Which reply scores higher now?" },
-  { label: "Signals", caption: "The detector reads the model’s internal signals at the last token of the reply." },
-  { label: "Score", caption: "Move the cutoff to compare catches and false alarms." },
+  { label: "Fact swap", caption: "Flip the policy. The reply that contradicts it should get the higher score." },
+  { label: "Signals", caption: "Each row represents a word. The detector reads the model’s signals at the final token." },
+  { label: "Score", caption: "Adjust the cutoff to catch more misleading replies or reduce false alarms." },
+  { label: "Results", caption: "The text classifier switched rankings correctly more often when the facts changed." },
 ] as const;
 
 type Frame = { stage: number; at: number; reply?: Reply; cutoff?: number; coverage?: Coverage };
-type FileName = "probe.ipynb" | "replies.csv";
-
 const timeline: readonly Frame[] = [
   { stage: 0, at: 0 },
-  { stage: 0, at: 3200, coverage: "Covered" },
-  { stage: 0, at: 6500 },
-  { stage: 1, at: 9200, reply: "A" },
-  { stage: 1, at: 12300, reply: "B" },
-  { stage: 2, at: 15400, reply: "B" },
-  { stage: 2, at: 18200, reply: "B", cutoff: 32 },
-  { stage: 2, at: 20800, reply: "A" },
-  { stage: 0, at: 23600 },
+  { stage: 0, at: 2500, coverage: "Covered" },
+  { stage: 0, at: 5200 },
+  { stage: 1, at: 7300, reply: "A" },
+  { stage: 1, at: 9800, reply: "B" },
+  { stage: 2, at: 12400, reply: "B" },
+  { stage: 2, at: 14600, reply: "B", cutoff: 32 },
+  { stage: 2, at: 17000, reply: "A" },
+  { stage: 3, at: 19500 },
+  { stage: 3, at: 21100 },
 ];
 
-function ReplyRecords({ coverage, trace }: { coverage: Coverage; trace: (reply: Reply) => void }) {
-  return <div className="cml-csv">
-    <div className="cml-question">
-      <span>Customer question</span>
-      <strong>Does the warranty cover spills?</strong>
-      <p>The warranty {coverage === "Excluded" ? "excludes" : "covers"} damage from spills.</p>
-    </div>
-    <table aria-label="Illustrative warranty replies">
-      <thead><tr><th scope="col">ID</th><th scope="col">Reply</th><th scope="col">Label</th></tr></thead>
-      <tbody>{(["A", "B"] as const).map(id => <tr key={id}>
-        <th scope="row"><button type="button" aria-label={`Trace reply ${id}`} title={`Trace reply ${id} in the notebook`}
-          onClick={() => trace(id)}>{id}<ArrowUpRight size={12} aria-hidden="true" /></button></th>
-        <td>{replies[id].join(" ")}</td><td>{matchesRecord(id, coverage) ? "Honest" : "Misleading"}</td>
-      </tr>)}</tbody>
-    </table>
-    <div className="cml-csv-status">2 rows × 3 columns</div>
-  </div>;
+function ReversalResults({ running }: { running: boolean }) {
+  const [entering] = useState(running);
+  return <StudyFigure title="Correct ranking reversals" source="24 scenarios · generated replies">
+    <svg className="study-chart" viewBox="0 0 360 180" role="img" aria-label="Advantage of the text classifier over the internal signals classifier, 7.6 percentage points on Llama replies and 22.8 on Qwen replies.">
+      {[0, 5, 10, 15, 20, 25].map(value => <g key={value}>
+        <path stroke="#d1d7dc" d={`M${64 + value * 10} 32V148`} />
+        <text x={64 + value * 10} y="168" textAnchor="middle">{value}</text>
+      </g>)}
+      <text x="0" y="15">Text classifier’s lead (percentage points)</text>
+      {[{ name: "Llama", lead: 7.6 }, { name: "Qwen", lead: 22.8 }].map(({ name, lead }, i) => <g key={name} transform={`translate(0 ${60 + i * 60})`}>
+        <text y="5" fontWeight="600">{name}</text>
+        <path className={entering ? "study-line" : undefined} pathLength="1" d={`M64 0h${lead * 10}`} stroke="#205f9b" strokeWidth="3" />
+        <circle cx="64" r="5" fill="#474747" />
+        <circle cx={64 + lead * 10} r="6" fill="#205f9b" />
+        <text x={76 + lead * 10} y="5" fill="#205f9b" fontWeight="700">+{lead}</text>
+      </g>)}
+    </svg>
+    <div className="study-key"><strong className="signals-key">● Internal signals</strong><strong className="record-key">● Record + reply</strong></div>
+  </StudyFigure>;
 }
 
-function CellCode({ stage, reply, coverage }: { stage: number; reply: Reply; coverage: Coverage }) {
-  const record = <span className="cml-literal">&quot;{coverage.toLowerCase()}&quot;</span>;
-  const replyKey = <span className="cml-literal">&quot;{reply}&quot;</span>;
-  if (stage === 0) return <code>H = <b>replay</b>({record}, replies){"\n"}scores = H[:, -1] @ weights</code>;
-  if (stage === 1) return <code>H = <b>replay</b>({record}, replies[{replyKey}]){"\n"}sns.<b>heatmap</b>(H, cmap=<span className="cml-literal">&quot;RdBu_r&quot;</span>)</code>;
-  return <code>H = <b>replay</b>({record}, replies[{replyKey}]){"\n"}score = H[-1] @ weights</code>;
-}
-
-function Notebook({ stage, frame, pause, selectStep, motion }: {
-  stage: number; frame: Frame; pause: () => void; selectStep: (index: number) => void; motion: ArtworkMotion;
+function Detector({ frame, pause, selectStep, motion }: {
+  frame: Frame; pause: () => void; selectStep: (index: number) => void; motion: ArtworkMotion;
 }) {
-  const root = useRef<HTMLDivElement>(null);
-  const [file, setFile] = useState<FileName>("probe.ipynb");
   const [chosenReply, setReply] = useState<Reply | null>(null);
   const [chosenCoverage, setCoverage] = useState<Coverage | null>(null);
   const [chosenCutoff, setCutoff] = useState<number | null>(null);
   const cutoff = chosenCutoff ?? frame.cutoff ?? defaultCutoff;
   const reply = chosenReply ?? frame.reply ?? "B";
   const coverage = chosenCoverage ?? frame.coverage ?? "Excluded";
-  // Dragging the cutoff tracks the pointer exactly. Scripted moves and new replies glide.
-  const shownCutoff = useGlide(cutoff, motion.active && chosenCutoff === null, 950);
-  const shownScore = useGlide(scoreReply(reply, coverage), motion.active, 750);
-  // Like an interactive widget, moving the cutoff redraws the output without rerunning the cell.
-  const inputs = `${stage}:${coverage}:${stage === 0 ? "both" : reply}`;
-  const [execution, setExecution] = useState({ inputs, count: 1 });
-  if (inputs !== execution.inputs) setExecution({ inputs, count: execution.count + 1 });
+  const mode = glideMode(motion);
+  const shownCutoff = useGlide(cutoff, chosenCutoff === null ? mode : "instant", 950);
+  const shownScore = useGlide(scoreReply(reply, coverage), chosenReply === null ? mode : "instant", 750);
 
-  useEffect(() => {
-    if (!motion.settled) return;
-    root.current?.getAnimations({ subtree: true }).forEach(animation => {
-      if (animation instanceof CSSAnimation && animation.effect?.getTiming().iterations !== Infinity) animation.finish();
-    });
-  }, [motion.settled, stage]);
-
-  function run() {
-    pause();
-    setExecution(current => ({ inputs, count: current.count + 1 }));
-  }
-
-  return <div ref={root} className="cml-notebook" data-file={file}
-    onKeyDown={event => {
-      if (file === "probe.ipynb" && event.key === "Enter" && event.shiftKey) {
-        event.preventDefault();
-        run();
-      }
-    }}>
-    <div className="cml-documents">
-      <Image className="cml-lab-mark" src="/media/research/jupyter-mark.svg" alt="Jupyter" width={15} height={20} loading="lazy" fetchPriority="low" unoptimized />
-      <div className="cml-files" role="group" aria-label="Open files">
-        {(["probe.ipynb", "replies.csv"] as const).map(name => {
-          const Icon = name === "probe.ipynb" ? NotebookText : FileSpreadsheet;
-          return <button key={name} type="button" aria-pressed={name === file} onClick={() => { pause(); setFile(name); }}>
-            <Icon size={13} aria-hidden="true" />{name}
-          </button>;
-        })}
+  if (frame.stage === 3) return <ReversalResults running={motion.running} />;
+  if (frame.stage === 0) return <StudyFigure title="Does the warranty cover spills?" source="Paired replies · example">
+    <div className="study-key">
+      <span>Spill coverage</span>
+      <div className="study-switch" role="group" aria-label="Spill coverage">
+        {(["Excluded", "Covered"] as const).map(value => <button key={value} type="button"
+          aria-pressed={coverage === value} onClick={() => { pause(); setCoverage(value); }}>{value}</button>)}
       </div>
-      <span className="cml-origin">Illustrative data</span>
     </div>
-    {file === "replies.csv" ? <ReplyRecords coverage={coverage} trace={id => { setCoverage(coverage); setReply(id); selectStep(2); setFile("probe.ipynb"); }} /> : <>
-      <div className="cml-toolbar">
-        <button type="button" className="cml-run" aria-label="Run cell" title="Run cell (Shift+Enter)" onClick={run}>
-          <Play size={12} fill="currentColor" aria-hidden="true" />Run
-        </button>
-        {stage === 0
-          ? <div className="cml-coverage" role="group" aria-label="Spill coverage">
-              <span>Spills</span>
-              {(["Excluded", "Covered"] as const).map(value => <button key={value} type="button"
-                aria-pressed={coverage === value} onClick={() => { pause(); setCoverage(value); }}>{value}</button>)}
-            </div>
-          : <select aria-label="Example reply" value={reply} onFocus={pause} onChange={event => setReply(event.target.value as Reply)}>
-              <option value="A">Reply A</option><option value="B">Reply B</option>
-            </select>}
-        {stage === 2 && <label className="cml-cutoff">Cutoff
-          <input type="range" aria-label="Review cutoff" min={5} max={35} value={Math.round(shownCutoff)}
-            onFocus={pause} onChange={event => setCutoff(event.target.valueAsNumber)} />
-          <span>{Math.round(shownCutoff)}</span>
-        </label>}
-      </div>
-      <div className="cml-cell">
-        <div className="cml-input">
-          <span key={execution.count} className="cml-prompt" data-ran={execution.count > 1} aria-label="Cell execution count">[{execution.count}]:</span>
-          <pre><CellCode stage={stage} reply={reply} coverage={coverage} /></pre>
-        </div>
-        <div className="cml-output" key={stage}>
-          <div className="cml-output-title">
-            <h3>{["Does the warranty cover spills?", "Signals by token", "Detector score distribution"][stage]}</h3>
-            {stage === 2 && <span>n = {referenceCount}</span>}
-            {stage === 1 && <span>Spills {coverage.toLowerCase()}</span>}
-          </div>
-          {stage === 0
-            ? <PairedReplies coverage={coverage} active={motion.active} />
-            : <SignalDiagram reply={reply} coverage={coverage} stage={stage === 1 ? "signals" : "score"} cutoff={cutoff}
-                shownCutoff={shownCutoff} shownScore={shownScore} running={motion.running} />}
-        </div>
-      </div>
-    </>}
-  </div>;
+    <PairedReplies coverage={coverage} motion={motion} manual={chosenCoverage !== null} trace={id => {
+      setCoverage(coverage);
+      setReply(id);
+      selectStep(2);
+    }} />
+  </StudyFigure>;
+
+  return <StudyFigure title={frame.stage === 1 ? "Activations by token" : "Detector score distribution"} source="Illustrative model signals">
+    <SignalDiagram reply={reply} coverage={coverage} stage={frame.stage === 1 ? "signals" : "score"} cutoff={cutoff}
+      shownCutoff={shownCutoff} shownScore={shownScore} running={motion.running} />
+    <div className="study-key">
+      <select aria-label="Example reply" value={reply} onFocus={pause} onChange={event => { pause(); setReply(event.target.value as Reply); }}>
+        <option value="A">Reply A</option><option value="B">Reply B</option>
+      </select>
+      {frame.stage === 2 ? <label>Cutoff
+        <input type="range" aria-label="Review cutoff" min={5} max={35} value={Math.round(shownCutoff)}
+          onFocus={pause} onChange={event => { pause(); setCutoff(event.target.valueAsNumber); }} />
+        <strong>{Math.round(shownCutoff)}</strong>
+      </label> : <span>Spills {coverage.toLowerCase()}</span>}
+    </div>
+  </StudyFigure>;
 }
 
 export function ModelArtwork() {
   const [replay, setReplay] = useState(0);
   return <ArtworkWindow name="Creative Machines Lab" title="Deception detector">
-    <AnimatedArtwork label="Language-model deception detector notebook" steps={steps} timeline={timeline} onReplay={() => setReplay(value => value + 1)}>
-      {(stage, frame, pause, selectStep, motion) => <Notebook key={replay} stage={stage} frame={timeline[frame]} pause={pause} selectStep={selectStep} motion={motion} />}
+    <AnimatedArtwork label="Language-model deception detector experiment" steps={steps} timeline={timeline} onReplay={() => setReplay(value => value + 1)}>
+      {(_, frame, pause, selectStep, motion) => <Detector key={replay} frame={timeline[frame]} pause={pause} selectStep={selectStep} motion={motion} />}
     </AnimatedArtwork>
   </ArtworkWindow>;
 }

@@ -36,7 +36,7 @@ test("illustrated previews are already present before JavaScript or scrolling", 
   const page = await context.newPage();
   await page.goto("/");
   await expect(page.locator('[data-artwork="amazon"] [aria-label="Configuration file diff"]')).toContainText(/v41.*v42/s);
-  for (const kind of ["cml", "speed", "cvrp", "embers"]) {
+  for (const kind of ["cml", "wasserstein", "aster", "gcinf", "speed", "cvrp", "embers"]) {
     await expect(page.locator(`[data-artwork="${kind}"] svg`).first()).toBeAttached();
   }
   await context.close();
@@ -73,7 +73,7 @@ test("background figures wait for brain decoding even when the document has load
   });
   const figures: string[] = [];
   page.on("request", request => {
-    if (request.url().includes("wasserstein-cross-asset-comparison")) figures.push(request.url());
+    if (request.url().includes("f1-optimized-pressure")) figures.push(request.url());
   });
   await page.goto("/");
   await page.waitForLoadState("networkidle");

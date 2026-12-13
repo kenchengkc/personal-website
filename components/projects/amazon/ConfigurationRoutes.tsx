@@ -1,20 +1,20 @@
 "use client";
 
 import Image from "next/image";
-import { FileDiff, Pencil } from "lucide-react";
+import { ChartNoAxesCombined, Check, Database, FileDiff, FileJson, ListFilter, Pencil, Upload } from "lucide-react";
 import { useLayoutEffect, useRef, type CSSProperties } from "react";
-import { routes, type Phase, type StageState } from "./forecast";
+import { files, routes, type FileId, type Phase, type StageState, type Value } from "./forecast";
 import styles from "./configuration-routes.module.css";
 
 type Stage = { state: StageState; version: number | null; time: string };
 type Props = {
-  file: string;
+  id: FileId;
+  original: Value;
+  draft: Value | null;
   version: number;
   author: number;
-  readers: readonly number[];
   phase: Phase;
   stages: readonly Stage[];
-  run: number;
   activeStage: number | null;
   hopIndex: number | null;
   running: boolean;
@@ -23,14 +23,21 @@ type Props = {
 };
 
 const shortNames = ["Ingest", "Prepare", "Forecast", "Publish"];
+const stageIcons = [Database, ListFilter, ChartNoAxesCombined, Upload];
 
-function destination(stage: Stage, version: number, need: string) {
+function formatValue(id: FileId, value: Value | null) {
+  if (value === null) return "—";
+  if (typeof value === "string") return value.toUpperCase();
+  const unit = id === "input" ? "day" : "week";
+  return `${value} ${unit}${value === 1 ? "" : "s"}`;
+}
+
+function destination(stage: Stage, value: string, nextVersion: number) {
   switch (stage.state) {
-    case "applied": return `v${stage.version} active · ${stage.time}`;
-    case "staged": return `v${version} ready · use ${stage.time}`;
-    case "waiting": return `Due ${stage.time} · on v${stage.version}`;
-    case "delivering": return `Delivering v${version}`;
-    default: return need;
+    case "applied": return `v${stage.version} · ${stage.time}`;
+    case "staged": return `v${nextVersion} ready`;
+    case "delivering": return `Sending v${nextVersion}`;
+    default: return `v${stage.version} · ${value}`;
   }
 }
 
@@ -49,55 +56,35 @@ function placePaths(plot: HTMLDivElement, author: number) {
   const startY = button.y + button.h;
   const endX = origin.x + origin.w / 2;
   const endY = origin.y;
+  const bend = Math.min(26, endY - startY);
   graphic.querySelector("[data-push-path]")!.setAttribute("d",
-    `M ${startX} ${startY} C ${startX} ${startY + 18} ${endX} ${endY - 18} ${endX} ${endY}`);
-  const railX = origin.x + 7;
-  const railY = origin.y + origin.h;
+    `M ${startX} ${startY} C ${startX} ${startY + bend} ${endX} ${startY} ${endX} ${startY + bend} V ${endY}`);
   for (const row of plot.querySelectorAll<HTMLElement>("[data-consumer]")) {
-    const stops = Array.from(row.querySelectorAll("[data-service-stop]"), stop => {
-      const box = relative(stop);
-      return box.w ? box : relative(stop.querySelector("img")!);
-    });
     const paths = graphic.querySelectorAll(`[data-lane="${row.dataset.consumer}"] path`);
-    const target = relative(row.querySelector("[data-destination]")!);
-    stops.forEach((stop, i) => {
-      const y = stop.y + stop.h / 2;
-      const previous = stops[i - 1];
-      const bend = Math.max(0, Math.min(10, y - railY, stop.x - railX));
-      const d = previous
-        ? `M ${previous.x + previous.w} ${previous.y + previous.h / 2} C ${previous.x + previous.w + 10} ${previous.y + previous.h / 2} ${stop.x - 10} ${y} ${stop.x} ${y}`
-        : `M ${railX} ${railY} V ${y - bend} Q ${railX} ${y} ${railX + bend} ${y} H ${stop.x}`;
-      paths[i].setAttribute("d", d);
+    const stops = row.querySelectorAll("[data-service-stop], [data-destination]");
+    let x = origin.x + origin.w;
+    let y = origin.y + origin.h / 2;
+    stops.forEach((element, index) => {
+      const stop = relative(element);
+      const tip = stop.y + stop.h / 2;
+      const mid = (x + stop.x) / 2;
+      paths[index].setAttribute("d", `M ${x} ${y} C ${mid} ${y} ${mid} ${tip} ${stop.x} ${tip}`);
+      x = stop.x + stop.w;
+      y = tip;
     });
-    const last = stops[stops.length - 1];
-    const x = last.x + last.w;
-    const y = last.y + last.h / 2;
-    const tip = target.y + target.h / 2;
-    paths[stops.length].setAttribute("d", `M ${x} ${y} C ${x + 14} ${y} ${target.x - 10} ${tip} ${target.x} ${tip}`);
   }
 }
 
-function strokeReveal(path: SVGPathElement, reduced: boolean) {
-  const length = path.getTotalLength();
-  path.style.strokeDasharray = `${length}`;
-  if (reduced) {
-    path.style.strokeDashoffset = "0";
-    return;
-  }
-  path.style.strokeDashoffset = `${length}`;
-  path.getAnimations().forEach(animation => animation.cancel());
-  path.animate(
-    [{ strokeDashoffset: length }, { strokeDashoffset: 0 }],
-    { duration: 560, easing: "cubic-bezier(.22, .8, .28, 1)", fill: "forwards" },
-  );
-}
+const hopMotion = { duration: 680, easing: "cubic-bezier(.3, .15, .25, 1)", fill: "forwards" } as const;
 
-export function ConfigurationRoutes({ file, version, author, readers, phase, stages, run, activeStage, hopIndex, running, onSelect, onOpenFile }: Props) {
+export function ConfigurationRoutes({ id, original, draft, version, author, phase, stages, activeStage, hopIndex, running, onSelect, onOpenFile }: Props) {
+  const { name: file, readers } = files[id];
+  const changed = draft !== null && original !== draft;
+  const revision = version + Number(changed);
   const FileAction = phase === "draft" ? Pencil : FileDiff;
   const fileLabel = phase === "draft" ? `Edit ${file}` : `View diff for ${file}`;
   const plotRef = useRef<HTMLDivElement>(null);
-  const packetRef = useRef<Animation | undefined>(undefined);
-  const drawn = useRef(new WeakSet<SVGPathElement>());
+  const hopAnimations = useRef<Animation[]>([]);
   const playRef = useRef(running);
 
   useLayoutEffect(() => {
@@ -105,56 +92,46 @@ export function ConfigurationRoutes({ file, version, author, readers, phase, sta
   }, [running]);
 
   useLayoutEffect(() => {
-    if (phase === "draft" || phase === "push") drawn.current = new WeakSet();
-  }, [phase, version]);
-
-  useLayoutEffect(() => {
     const plot = plotRef.current!;
     const dot = plot.querySelector<SVGCircleElement>("[data-packet]")!;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let lastPath = "";
 
+    const cancel = () => {
+      for (const animation of hopAnimations.current) animation.cancel();
+      hopAnimations.current = [];
+    };
     const draw = () => {
       placePaths(plot, author);
-      for (const path of plot.querySelectorAll<SVGPathElement>("path[data-done=true], path[data-current=true]")) {
-        if (drawn.current.has(path) || !path.getAttribute("d")) continue;
-        drawn.current.add(path);
-        strokeReveal(path, motion.matches);
-      }
-      for (const path of plot.querySelectorAll<SVGPathElement>("path:not([data-done=true]):not([data-current=true])")) {
-        drawn.current.delete(path);
-        path.style.removeProperty("stroke-dasharray");
-        path.style.removeProperty("stroke-dashoffset");
-        path.getAnimations().forEach(animation => animation.cancel());
-      }
-
       const path = plot.querySelector<SVGPathElement>("path[data-current=true]");
       const d = path?.getAttribute("d");
       if (!path || !d) {
-        packetRef.current?.cancel();
-        packetRef.current = undefined;
-        lastPath = "";
         dot.style.visibility = "hidden";
         return;
       }
       if (d === lastPath) return;
       lastPath = d;
-      packetRef.current?.cancel();
+      // Resizing the window changes the path, but the packet stays at the same point in its journey.
+      const elapsed = hopAnimations.current[0]?.currentTime ?? 0;
+      cancel();
       const length = path.getTotalLength();
+      const end = path.getPointAtLength(length);
+      dot.style.visibility = "visible";
+      dot.style.transform = `translate(${end.x}px, ${end.y}px)`;
+      if (motion.matches) return;
+
       const samples = Math.max(36, Math.ceil(length / 4));
       const frames = Array.from({ length: samples + 1 }, (_, i) => {
         const point = path.getPointAtLength(i * length / samples);
         return { transform: `translate(${point.x}px, ${point.y}px)`, offset: i / samples };
       });
-      dot.style.visibility = "visible";
-      dot.style.transform = frames[frames.length - 1].transform;
-      if (!motion.matches) {
-        packetRef.current = dot.animate(frames, {
-          duration: 680,
-          easing: "cubic-bezier(.3, .15, .25, 1)",
-          fill: "forwards",
-        });
-        if (!playRef.current) packetRef.current.pause();
+      hopAnimations.current = [
+        path.animate({ strokeDasharray: [length, length], strokeDashoffset: [length, 0] }, hopMotion),
+        dot.animate(frames, hopMotion),
+      ];
+      for (const animation of hopAnimations.current) {
+        animation.currentTime = elapsed;
+        if (!playRef.current) animation.pause();
       }
     };
 
@@ -162,24 +139,22 @@ export function ConfigurationRoutes({ file, version, author, readers, phase, sta
     const observer = new ResizeObserver(draw);
     observer.observe(plot);
     for (const el of plot.querySelectorAll("[data-origin],[data-consumer],[data-service-stop]")) observer.observe(el);
-    const onMotionChange = () => { if (motion.matches) packetRef.current?.cancel(); };
+    const onMotionChange = () => { if (motion.matches) cancel(); };
     motion.addEventListener("change", onMotionChange);
     return () => {
       observer.disconnect();
       motion.removeEventListener("change", onMotionChange);
-      packetRef.current?.cancel();
+      cancel();
     };
   }, [author, file, phase, activeStage, hopIndex]);
 
   useLayoutEffect(() => {
     // Finished strokes and packets stay where they landed. play() would restart them.
-    const settle = (animation: Animation) => {
-      if (animation.playState === "finished" || animation.playState === "idle") return;
+    for (const animation of hopAnimations.current) {
+      if (animation.playState === "finished" || animation.playState === "idle") continue;
       if (running) animation.play();
       else animation.pause();
-    };
-    if (packetRef.current) settle(packetRef.current);
-    for (const path of plotRef.current?.querySelectorAll("path") ?? []) path.getAnimations().forEach(settle);
+    }
   }, [running]);
 
   // The forecast run visits every stage. Delivery state stays limited to the file's readers.
@@ -208,32 +183,34 @@ export function ConfigurationRoutes({ file, version, author, readers, phase, sta
         })}
         <path data-push-path="" data-current={phase === "push"} />
         <circle data-packet="" r="3.6" visibility="hidden" filter="url(#amazon-packet-glow)"
-          fill={phase === "push" ? "#ffca86" : "#a5fff0"} />
+          fill={phase === "push" ? "#ffaf32" : "#b9dcff"} />
       </svg>
       <div className={styles.rail} role="group" aria-label="Forecast data flow. Choose a stage to edit its configurations."
         data-running={phase === "running" || phase === "complete"}>
         {routes.map(({ name }, index) => {
-          const stage = stages[index];
-          const lit = stage.state === "applied" || (phase === "running" && activeStage === index);
+          const Icon = stageIcons[index];
+          const lit = (index + 1) / routes.length <= runReach;
           return <button key={name} type="button" className={styles.stage}
             data-stage-index={index} data-lit={lit} aria-pressed={index === author}
             aria-label={name + (index === author ? ", revision author" : "")}
             disabled={phase !== "draft" && phase !== "complete"} onClick={() => onSelect(index)}>
+            <Icon size={16} aria-hidden="true" />
             <span className={styles.fullName}>{name}</span><span className={styles.shortName}>{shortNames[index]}</span>
           </button>;
         })}
         {(phase === "running" || phase === "complete") && <div className={styles.railProgress} aria-hidden="true"
           data-run-progress={runReach} style={{ "--reach": runReach } as CSSProperties} />}
       </div>
-      <div className={styles.originRow}>
-        <button type="button" data-origin="" className={styles.origin} aria-label={fileLabel} title={fileLabel} onClick={onOpenFile}>
-          <span className={styles.originLabel}>Shared configuration</span>
-          <span className={styles.file}>{file}</span>
-          <span key={version} className={styles.version}>v{version}</span>
-          <FileAction size={12} aria-hidden="true" />
-        </button>
-        <span className={styles.run}>Run {run}<span className={styles.consumerCount}> · {readers.length} consumers</span></span>
-      </div>
+      <button type="button" data-origin="" className={styles.origin} aria-label={fileLabel} title={fileLabel} onClick={onOpenFile}>
+        <span className={styles.header}>
+          <FileJson size={16} aria-hidden="true" />
+          <span key={revision} className={styles.version}>v{revision}</span>
+          <FileAction size={13} aria-hidden="true" />
+        </span>
+        <span className={styles.file}>{file}</span>
+        {changed && <span className={styles.removed}>− {formatValue(id, original)}</span>}
+        <span className={styles.added}>{changed && "+ "}{formatValue(id, draft)}</span>
+      </button>
       <ul className={styles.rows} aria-label="Delivery routes by consuming repository">
         {readers.map(index => {
           const route = routes[index];
@@ -241,20 +218,20 @@ export function ConfigurationRoutes({ file, version, author, readers, phase, sta
           return <li key={index} className={styles.row} data-consumer={index} data-state={stage.state}>
             <div className={styles.waypoints}>
               {route.hops.map((hop, j) => <div key={hop.service} className={styles.hop}
+                title={`${hop.service} · ${hop.action}`}
                 data-active={activeStage === index && phase === "delivering" && j === hopIndex}>
-                <span data-service-stop="" className={styles.stop}>
-                  <span className={styles.iconWrap}>
-                    <Image data-service-icon="" className={styles.icon} src={`/images/amazon/${hop.service.toLowerCase()}.svg`}
-                      width={27} height={27} unoptimized alt="" />
-                  </span>
-                  <span className={styles.service}>{hop.service === "CloudFormation" ? <>Cloud<wbr />Formation</> : hop.service}</span>
-                </span>
+                <Image data-service-stop="" data-service-icon="" className={styles.icon} src={`/images/amazon/${hop.service.toLowerCase()}.svg`}
+                  width={32} height={32} unoptimized alt="" />
+                <span className={styles.service}>{hop.service}</span>
                 <span className={styles.action}>{hop.action}</span>
               </div>)}
             </div>
             <div className={styles.destination} data-destination="">
               <span className={styles.repo}>{route.repo}</span>
-              <span key={stage.state + String(stage.version)} className={styles.description}>{destination(stage, version, route.need)}</span>
+              <span key={stage.state + String(stage.version)} className={styles.description}>
+                {stage.state === "applied" && <Check size={13} aria-hidden="true" />}
+                {destination(stage, formatValue(id, original), revision)}
+              </span>
             </div>
           </li>;
         })}

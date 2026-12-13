@@ -10,28 +10,17 @@ for (const width of [320, 1440]) {
     await page.goto("/#research");
     const artwork = page.locator('[data-artwork="cml"] .animated-artwork');
     const steps = artwork.getByRole("group", { name: "Animation steps" });
-    const csv = artwork.getByRole("button", { name: /replies\.csv/i });
-    const notebook = artwork.getByRole("button", { name: /probe\.ipynb/i });
     const reply = artwork.getByRole("combobox", { name: "Example reply" });
     const cutoff = artwork.getByRole("slider", { name: "Review cutoff" });
-    const run = artwork.getByRole("button", { name: "Run cell" });
-    const count = artwork.getByLabel("Cell execution count");
-
-    await expect(steps.getByRole("button")).toHaveText(["Fact swap", "Signals", "Score"]);
-    await steps.getByRole("button", { name: "Score", exact: true }).press("Enter");
-    await csv.click();
-    await expect(notebook).toBeVisible();
-    await notebook.click();
-    await expect(run).toBeVisible();
+    await expect(steps.getByRole("button")).toHaveText(["Fact swap", "Signals", "Score", "Results"]);
+    await steps.getByRole("button", { name: "Results" }).click();
+    await expect(artwork.getByRole("img")).toHaveAccessibleName(/7.6 percentage points on Llama.*22.8 on Qwen/);
 
     for (const id of ["A", "B"]) {
-      await csv.click();
+      await steps.getByRole("button", { name: "Fact swap" }).press("Enter");
       await artwork.getByRole("button", { name: `Trace reply ${id}` }).click();
       await expect(artwork).toHaveAttribute("data-stage", "2");
       await expect(reply).toHaveValue(id);
-      const previous = Number((await count.innerText()).match(/\d+/)?.[0]);
-      await run.click();
-      await expect(count).toHaveText(`[${previous + 1}]:`);
       const score = artwork.getByRole("img", { name: new RegExp(`Probe score distribution for reply ${id}`, "i") });
       await expect(score).toHaveAccessibleName(id === "A" ? /10\.5, below.*cutoff of 20/i : /28\.5, above.*cutoff of 20/i);
     }
@@ -56,8 +45,6 @@ for (const width of [320, 1440]) {
     await artwork.getByRole("button", { name: "Covered", exact: true }).click();
     await expect(comparison.getByRole("img", { name: /Reply A.*27.*contradicts/i })).toBeVisible();
     await expect(comparison.getByRole("img", { name: /Reply B.*12.*matches/i })).toBeVisible();
-    await csv.click();
-    await expect(artwork.getByRole("row", { name: /Trace reply A/ })).toContainText("Misleading");
     await artwork.getByRole("button", { name: "Trace reply A" }).click();
     await expect(artwork.getByRole("img", { name: /Probe score distribution for reply A/i })).toHaveAccessibleName(/Score 27,/);
     expect(await artwork.evaluate(node => node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1)).toBe(true);

@@ -1,76 +1,87 @@
-import type { CSSProperties } from "react";
+import { memo } from "react";
 import { mlflowBenchmark } from "@/data/mlflow-benchmark";
 import styles from "./mlflow-scan.module.css";
 
-// The saved plan records operation totals. This split gives the first probe
-// enough screen time to read before illustrating the fallback.
+// The saved plan reports totals, not per-row timestamps. The probe and the
+// rows below are schematic, while the two timers use the benchmark medians.
 export const probeFraction = 0.32;
+const { probeMatches, probeHeaders } = mlflowBenchmark.fasterScan;
+const tables = ["traces", "spans", "tags"];
+const rows = [0, 1, 2, 3];
+const lookupCount = 16;
 
-const headers = Array.from({ length: 8 }, (_, i) => i);
-const pages = Array.from({ length: 7 }, (_, i) => i);
-const bulkTables = ["Traces", "Spans", "Tags"];
-const lookupTables = ["Spans", "Tags"];
-
-function HeaderQueue({ progress, probe }: { progress: number; probe: boolean }) {
-  const cursor = progress * (headers.length - 1);
-  const current = Math.floor(cursor);
-  return <svg viewBox="0 0 100 32" aria-hidden="true" className={styles.queue}>
-    {headers.map(i => {
-      const x = 2 + 12 * i;
-      const rejected = probe && (i < current || progress === 1);
-      return <g key={i} className={i === current && !rejected ? styles.current : i <= current ? styles.seen : styles.pending}>
-        <path d={`M${x} 8h6l4 4v12H${x}z`} />
-        {rejected ? <path className={styles.mark} d={`M${x + 2.5} 15l5 5m0-5l-5 5`} />
-          : <path className={styles.mark} d={`M${x + 2} 16h6m-6 3h4`} />}
-      </g>;
-    })}
-    <path className={styles.rail} d="M2 28h95" />
-    <path className={styles.cursor} transform={`translate(${7 + 12 * cursor} 0)`} d="M-3 1h6L0 6z" />
+function RecordGlyph({ column, row }: { column: number; row: number }) {
+  const offset = (row * 5 + column * 3) % 13;
+  return <svg viewBox="0 0 70 12" aria-hidden="true">
+    {column === 0 ? <g>
+      <path d="M3 1h5l3 3v7H3zM8 1v3h3" fill="none" stroke="currentColor" />
+      <rect x="16" y="4" width={19 + offset} height="3.5" rx="1" />
+      <path d="M50 6h15" stroke="currentColor" strokeDasharray="3 2" strokeWidth="3.5" />
+    </g> : column === 1 ? <>
+      <path d="M5 3h53M13 7h20" stroke="currentColor" strokeWidth="2.5" />
+      <rect x={36 + offset} y="6" width={24 - offset} height="2.5" rx="1" />
+    </> : <>
+      <path d="M3 2h6l4 4-4 4H3z" fill="none" stroke="currentColor" />
+      <circle cx="6" cy="6" r="1.1" />
+      <rect x="17" y="4" width={26 - offset} height="3.5" rx="1" />
+      <rect x="48" y="4" width={9 + offset} height="3.5" rx="1" />
+    </>}
   </svg>;
 }
 
-export function MlflowScan({ faster, progress }: { faster: boolean; progress: number }) {
-  const probeDone = faster && progress >= probeFraction;
-  const sweep = Math.max(0, (progress - probeFraction) / (1 - probeFraction));
-  // A moving dot follows each illustrated lookup out to a table and back.
-  const lookupStep = progress * headers.length * 2;
-  const lookup = Math.min(headers.length * 2 - 1, Math.floor(lookupStep));
-  const travel = 1 - Math.abs((lookupStep % 1) * 2 - 1);
-  const lookupPage = (lookup * 3) % pages.length;
-  const activeTable = lookup % 5 === 4 || progress === 1 ? "Tags" : "Spans";
-  const tables = faster ? bulkTables : lookupTables;
-  const { probeHeaders, probeMatches } = mlflowBenchmark.fasterScan;
-  const headerLabel = faster
-    ? probeDone ? `${probeMatches} of ${probeHeaders} pass` : `First ${probeHeaders} headers`
-    : "Oldest headers";
+// Each link spans one gap in the grid. Its endpoints sit on row centers.
+function Lookup({ from, to, travel }: { from: number; to: number; travel: number }) {
+  const start = (from + 0.5) * 100 / rows.length;
+  const end = (to + 0.5) * 100 / rows.length;
+  const path = `M0 ${start} C50 ${start}, 50 ${end}, 100 ${end}`;
+  const drawn = Math.min(1, Math.max(0, travel));
+  return <>
+    <path className={styles.link} d={path} />
+    <path className={styles.signal} d={path} pathLength="1" strokeDasharray={`${drawn} 1`} />
+  </>;
+}
+
+export const MlflowScan = memo(function MlflowScan({ phase, progress }: {
+  phase: "individual" | "probe" | "bulk"; progress: number;
+}) {
+  const probing = phase === "probe";
+  const bulk = phase === "bulk";
+  const faster = phase !== "individual";
+  const sweep = (progress - probeFraction) / (1 - probeFraction);
+  const step = probing ? progress / probeFraction * rows.length : progress * lookupCount;
+  const lookup = Math.min(lookupCount - 1, Math.floor(step));
+  const sweepIndex = Math.floor(lookup / rows.length);
+  const active = [lookup % rows.length, (lookup * 3 + sweepIndex + 2) % rows.length, (lookup + 2) % rows.length];
+  // A tag lookup is needed only for some traces. Leave time for both ends
+  // to light up together before tracing the lookup back to its header.
+  const lastColumn = bulk || active[0] === rows.length - 1 ? 2 : 1;
+  const roundTrip = 1 - Math.abs(step % 1 * 2 - 1);
+  const travel = probing || progress === 1 ? lastColumn : lastColumn * Math.min(1, roundTrip * 1.4);
+  const probeLabel = probing ? `probe ${probeHeaders}` : `${probeMatches} of ${probeHeaders} pass`;
+
   return <div className={styles.scan} role="img"
     aria-label={faster
-      ? "The first 200 matching headers yield no eligible traces. The search then scans trace records, spans and tags in bulk."
-      : "The original search walks trace headers from oldest to newest and makes individual lookups for spans and archive tags."}>
-    <div className={styles.node} aria-hidden="true">
-      <span className={styles.label}>{headerLabel}</span>
-      <HeaderQueue progress={faster ? Math.min(1, progress / probeFraction) : progress} probe={faster} />
-    </div>
-    <svg className={styles.arrow} viewBox="0 0 14 10" aria-hidden="true">
-      <path d="M1 5h11m-4-4 4 4-4 4" />
-      {!faster && progress < 1 && <circle className={styles.packet} cx={2 + 10 * travel} cy="5" r="2.4" />}
-    </svg>
-    <div className={styles.node} aria-hidden="true">
-      <span className={styles.label}>{faster ? "Scan tables in bulk" : "Per-trace checks"}</span>
-      <div className={styles.tables} style={{ "--sweep": `${sweep * 100}%` } as CSSProperties}>
-        {tables.map(table => (
-          <div className={styles.table} key={table}>
-            <span>{table}</span>
-            <div className={styles.pages}>
-              {pages.map(page => (
-                <i key={page} data-read={(probeDone && page + 1 <= sweep * pages.length) || undefined}
-                  className={!faster && table === activeTable && page === lookupPage ? styles.hit : undefined} />
-              ))}
-              {probeDone && progress < 1 && <b className={styles.sweep} />}
-            </div>
-          </div>
-        ))}
+      ? "Checking spans and tags for the first 200 matching headers yields no eligible traces. The search then scans all three tables in bulk."
+      : "The original search walks trace headers from oldest to newest and checks spans and archive tags individually."}>
+    {tables.map((table, column) => (
+      <div className={styles.table} key={table}>
+        <span>{faster && column === 0 && progress < 1 ? probeLabel : table}</span>
+        <div className={styles.records}>
+          {rows.map(row => {
+            const read = bulk ? row < sweep * rows.length
+              : row === active[column] && travel >= column;
+            return <div key={row} className={styles.row} data-read={read}>
+              <RecordGlyph column={column} row={row} />
+            </div>;
+          })}
+          {bulk && progress < 1 &&
+            <i className={styles.beam} style={{ top: `${sweep * 100}%` }} />}
+          {column < lastColumn && <svg className={styles.links} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+            {bulk ? rows.map(row => <Lookup key={row} from={row} to={row} travel={sweep * rows.length - row} />)
+              : <Lookup from={active[column]} to={active[column + 1]} travel={travel - column} />}
+          </svg>}
+        </div>
       </div>
-    </div>
+    ))}
   </div>;
-}
+});

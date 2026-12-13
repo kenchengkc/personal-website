@@ -448,35 +448,48 @@ test("an Amazon configuration push plays on demand and pauses in a hidden catego
   await expect(artwork).toHaveAttribute("data-running", "false");
 });
 
-test("research shows published results and keeps only the CML animation", async ({ page }) => {
+test("interactive research figures distinguish examples from measured results and link the originals", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/#research");
   const wasserstein = page.locator('[data-artwork="wasserstein"]');
-  await expect(wasserstein.getByRole('img')).toHaveAttribute('src', /wasserstein-cross-asset-comparison/);
-  await expect(wasserstein).toContainText('600 five-session forecasts');
-  await expect(wasserstein).toContainText('no advantage over four simpler baselines');
-  await expect(wasserstein.getByRole('link')).toHaveAttribute('href', '/media/research/wasserstein-cross-asset-comparison.png');
+  await expect(wasserstein.getByRole("link")).toHaveAttribute("href", "/media/research/wasserstein-cross-asset-comparison.png");
+  await expect(wasserstein).toContainText("600 five-session forecasts");
+  await expect(wasserstein).toContainText("no advantage over four simpler baselines");
+  await expect(wasserstein.getByRole("img")).toContainText("97.53%");
+  await wasserstein.getByRole("button", { name: "Returns", exact: true }).click();
+  const scale = wasserstein.getByRole("slider");
+  await expect(scale).toHaveValue("2");
+  await scale.press("Home");
+  await expect(wasserstein.getByRole("img")).toHaveAccessibleName(/1.0 times/);
+  await scale.press("End");
+  await wasserstein.getByRole("button", { name: "Rescale" }).click();
+  await expect(scale).toHaveValue("1");
 
   const aster = page.locator('[data-artwork="aster"]');
-  await expect(aster).toContainText('72');
-  await expect(aster).toContainText('432');
-  await expect(aster).toContainText('Same selected candidate');
-  await expect(aster).toContainText('100 independent audit evaluations');
-  await expect(aster).toContainText('One synthetic experiment');
-  await expect(aster.getByRole('img')).toHaveCount(2);
-  await expect(aster.getByRole('img').nth(0)).toHaveAttribute('src', /^\/media\/research\/aster-full-budget\.svg(?:\?|$)/);
-  await expect(aster.getByRole('img').nth(1)).toHaveAttribute('src', /^\/media\/research\/aster-replication-race\.svg(?:\?|$)/);
-  const gcinf = page.locator('[data-artwork="gcinf"]');
-  await expect(gcinf.getByRole('img')).toHaveAttribute('src', /^\/media\/research\/gcinf-model-architecture\.png(?:\?|$)/);
-  await expect(gcinf).toContainText('Figure 5');
-  for (const artwork of [wasserstein, aster, gcinf]) {
-    await expect(artwork.locator('.animated-artwork')).toHaveCount(0);
-    await expect(artwork.getByRole('figure').getByRole('button')).toHaveCount(0);
-    expect(await artwork.evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0);
-    for (const figure of await artwork.getByRole('img').all()) {
-      expect(await figure.evaluate(node => ({ blend: getComputedStyle(node).mixBlendMode, filter: getComputedStyle(node).filter }))).toEqual({ blend: 'normal', filter: 'none' });
-    }
-  }
+  await expect(aster).toContainText("100 independent audit evaluations");
+  await expect(aster.getByRole("link").first()).toHaveAttribute("href", "/media/research/aster-full-budget.svg");
+  await expect(aster.getByRole("link").last()).toHaveAttribute("href", "/media/research/aster-replication-race.svg");
+  await aster.getByRole("button", { name: "Screen", exact: true }).click();
+  await expect(aster.locator(".allocation span")).toHaveText(["48", "48"]);
+  await aster.getByRole("button", { name: "Compare", exact: true }).click();
+  await expect(aster.locator(".allocation span")).toHaveText(["432", "72"]);
+  await expect(aster.getByRole("img").last()).toHaveAccessibleName(/00 gets 27, the others get 3/);
 
+  const gcinf = page.locator('[data-artwork="gcinf"]');
+  await expect(gcinf.getByRole("link")).toHaveAttribute("href", "/media/research/gcinf-model-architecture.png");
+  await gcinf.getByRole("button", { name: "Traffic", exact: true }).click();
+  await expect(gcinf.locator(".traffic-car")).toHaveCount(10);
+  await gcinf.getByRole("button", { name: "Model", exact: true }).click();
+  await expect(gcinf.getByRole("img")).toHaveAttribute("src", "/media/research/gcinf-model-architecture.png");
+  await gcinf.getByRole("button", { name: "Results", exact: true }).click();
+  for (const [minutes, value] of [[15, "0.1219"], [30, "0.1464"], [45, "0.1844"]]) {
+    await gcinf.getByRole("button", { name: `${minutes} min` }).click();
+    await expect(gcinf.getByRole("img")).toHaveAccessibleName(new RegExp(`At ${minutes} minutes, GC-INF error ${value}`));
+  }
+  for (const artwork of [wasserstein, aster, gcinf]) {
+    await expect(artwork.locator(".animated-artwork")).toHaveAttribute("data-running", "false");
+    expect(await artwork.evaluate(node => node.getAnimations({ subtree: true }).length)).toBe(0);
+  }
   const cml = page.locator('.portfolio-entry[data-project="cml"]');
   await cml.locator('.portfolio-details > summary').click();
   const details = cml.locator(".portfolio-details");
@@ -484,7 +497,7 @@ test("research shows published results and keeps only the CML animation", async 
   await expect(details).toContainText(/final token/i);
   await expect(details).toContainText(/Llama and Qwen/i);
   await expect(cml.locator('.animated-artwork')).toBeVisible();
-  await expect(page.locator('#research .animated-artwork')).toHaveCount(1);
+  await expect(page.locator('#research .animated-artwork')).toHaveCount(4);
 
   await page.getByRole("tab", { name: "Awards", exact: true }).click();
   await expect(page.locator('#awards .portfolio-entry')).toHaveCount(3);
@@ -506,7 +519,7 @@ test("research previews share the window frame and align each row in two columns
     await page.evaluate(() => document.fonts.ready);
     const layout = await page.locator("#research").evaluate(panel => ({
       overflow: document.documentElement.scrollWidth > innerWidth,
-      pairedPlots: [...panel.querySelectorAll(".research-original-plots > div")].map(plot => plot.getBoundingClientRect().top),
+      pairedPlots: [...panel.querySelectorAll(".allocations > .allocation")].map(plot => plot.getBoundingClientRect().top),
       entries: [...panel.querySelectorAll<HTMLElement>(".portfolio-entry")].map(entry => {
         const artwork = entry.querySelector(".project-artwork")!.getBoundingClientRect();
         const frame = entry.querySelector(".artwork-window-dialog")!;
@@ -515,7 +528,7 @@ test("research previews share the window frame and align each row in two columns
           project: entry.dataset.project,
           lights: frame.querySelectorAll(".product-browser-titlebar .product-browser-light").length,
           titleFits: title.textContent !== "" && title.scrollWidth <= title.clientWidth,
-          figureFits: [...frame.querySelectorAll(".research-figure-link > span")].every(label => label.getBoundingClientRect().right <= frame.getBoundingClientRect().right),
+          figureFits: [...frame.querySelectorAll(".research-figure-link")].every(label => label.getBoundingClientRect().right <= frame.getBoundingClientRect().right),
           top: artwork.top, bottom: artwork.bottom, frameBottom: frame.getBoundingClientRect().bottom,
           heading: entry.querySelector(".portfolio-details h3")!.getBoundingClientRect().top,
         };

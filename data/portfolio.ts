@@ -136,8 +136,8 @@ export const featuredProjects: FeaturedProject[] = [
     summary:
       "A trace records the steps an AI application took to handle a request. I tested how MLflow finds traces to archive and recovers them when a file is damaged.",
     details: [
-      "The original search made 853,678 individual lookups. When none of the first 200 candidates qualified, my query matched records across three tables in bulk. Both found the same 100 oldest eligible traces in order. Median search time fell from 1.32 seconds to 285 milliseconds.",
-      "Search illustrates the query plans at one-eighth speed using median times from six runs. Drag the slider to compare IDs.",
+      "With the oldest 95% of eligible traces already archived, the original search made 853,678 individual span lookups. When none of the first 200 candidates qualified, my query matched records across three tables in bulk. Both found the same 100 oldest eligible traces in order. Median search time fell from 1.32 seconds to 285 milliseconds.",
+      "The animation runs at one-eighth speed using median times from six runs. The lookup paths and timing of the initial check are illustrative. Drag the slider to compare trace IDs.",
       "In Retries, one unreadable file blocked a batch of ten. MLflow downloaded the entire batch eight times and returned nothing. My prototype returned nine traces immediately and retried just the damaged file, cutting downloads from 80 to 17.",
       "I also proposed saving both archive tags together. That cut median time to archive a batch by 4.7–11.5% across four PostgreSQL test systems.",
     ],
@@ -206,7 +206,7 @@ export const otherWork: OtherWork[] = [
   {
     title: "Creative Machines Lab",
     meta: "Columbia · Undergraduate Deep Learning Researcher · Sep 2026 – Present",
-    detail: "I’m building a deception detector for language models. I replay the same two replies through Llama and Qwen, changing one fact in the record. The detector reads the model’s internal signals at the final token. If it follows the evidence, it should switch which reply it flags. I also test whether it can tell an unsupported claim from an honest “I don’t know” when the record leaves out a detail.",
+    detail: "I’m building a deception detector for language models. I replay the same two replies through Llama and Qwen, changing one fact in the record. The detector reads the model’s internal signals at the final token. If it follows the evidence, it should switch which reply it flags. Across 24 scenarios, a classifier that read the record and reply switched correctly more often. It led by 7.6 percentage points on Llama replies and 22.8 points on Qwen replies.",
   },
   {
     title: "Wasserstein Regimes",

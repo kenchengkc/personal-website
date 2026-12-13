@@ -1,16 +1,22 @@
 import { useEffect, useRef, useState } from "react";
+import type { ArtworkMotion } from "./AnimatedArtwork";
+
+export function glideMode(motion: ArtworkMotion) {
+  return motion.settled ? "instant" : motion.running ? "animate" : "pause";
+}
 
 const easeInOut = (t: number) => t < .5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
 
 /** Follows a numeric target. While motion is allowed, changes glide from the value on screen. */
-export function useGlide(target: number, animate: boolean, duration = 700) {
+export function useGlide(target: number, mode: "instant" | "animate" | "pause", duration: number) {
   const [value, setValue] = useState(target);
   const shown = useRef(target);
 
   useEffect(() => {
+    if (mode === "pause") return;
     const from = shown.current;
     let frame = 0;
-    if (!animate || from === target) {
+    if (mode === "instant" || from === target) {
       shown.current = target;
       frame = requestAnimationFrame(() => setValue(target));
       return () => cancelAnimationFrame(frame);
@@ -24,7 +30,7 @@ export function useGlide(target: number, animate: boolean, duration = 700) {
     };
     frame = requestAnimationFrame(step);
     return () => cancelAnimationFrame(frame);
-  }, [target, animate, duration]);
+  }, [target, mode, duration]);
 
-  return animate ? value : target;
+  return mode === "instant" ? target : value;
 }

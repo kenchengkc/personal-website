@@ -6,7 +6,6 @@ import { ArtworkWindow } from "./ArtworkWindow";
 import { ConfigurationDiff } from "./amazon/ConfigurationDiff";
 import { ConfigurationRoutes } from "./amazon/ConfigurationRoutes";
 import { buildRelease, clock, files, initialRun, routes, stageState, type FileId, type Frame, type Value } from "./amazon/forecast";
-import { poppins } from "./amazon/poppins";
 
 const preferredFiles: FileId[] = ["input", "input", "window", "delivery"];
 const configIds = Object.keys(files) as FileId[];
@@ -25,7 +24,6 @@ export function AmazonArtwork() {
   const root = useRef<HTMLDivElement>(null);
   const pane = useRef<HTMLDivElement>(null);
   const diffStart = useRef<HTMLDivElement>(null);
-  const [nearby, setNearby] = useState(false);
   const [inView, setInView] = useState(false);
   const [showDiffArrow, setShowDiffArrow] = useState(false);
   const [author, setAuthor] = useState(2);
@@ -58,10 +56,7 @@ export function AmazonArtwork() {
   });
 
   useEffect(() => {
-    const viewport = new IntersectionObserver(([entry]) => {
-      setInView(entry.isIntersecting);
-      if (entry.isIntersecting) setNearby(true);
-    });
+    const viewport = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
     viewport.observe(root.current!);
     return () => viewport.disconnect();
   }, []);
@@ -149,15 +144,14 @@ export function AmazonArtwork() {
 
   const message = frame?.caption ?? (draft === null ? "Enter a positive whole number."
     : draft === base.value ? "Edit the value before pushing."
-    : `Run ${lastRun} uses v${base.version}. This edit applies to run ${target}.`);
+    : `Run ${lastRun} uses v${base.version}. This edit starts with run ${target}.`);
   return <ArtworkWindow name="Amazon" title="Forecast configuration">
-    <div className={`amazon-artifact ${poppins.variable}`} ref={root} role="figure" aria-label="Amazon configuration infrastructure"
-      data-nearby={nearby} data-phase={phase} data-running={running}>
+    <div className="amazon-artifact" ref={root} role="figure" aria-label="Amazon configuration infrastructure"
+      data-phase={phase} data-running={running}>
       <div className="amazon-pane" ref={pane}>
         <div className="amazon-overview">
-          <h3 className="amazon-heading">Forecasting pipeline</h3>
-          <ConfigurationRoutes file={config.name} version={base.version + Number(Boolean(frame))} author={author}
-            readers={config.readers} phase={phase} stages={stages} run={target} activeStage={frame?.stage ?? null}
+          <ConfigurationRoutes id={id} original={base.value} draft={draft} version={base.version} author={author}
+            phase={phase} stages={stages} activeStage={frame?.stage ?? null}
             hopIndex={frame?.hop ?? null} running={running} onSelect={edit} onOpenFile={() => { setPlay(false); showDiff(); }} />
           {phase === "complete" && <div className="amazon-diff-shortcut">
             {showDiffArrow && <button type="button" className="amazon-diff-arrow" aria-label="View configuration diff" onClick={showDiff}>

@@ -13,12 +13,8 @@ const playbackRate = 1 / 8;
 const attemptMs = 1250;
 const attempts = 8;
 const batchSize = 10;
+const speedup = (originalMs / fasterMs).toFixed(2);
 const measuredTime = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const scanTotals = {
-  individual: `${originalScan.spanLookups.toLocaleString("en-US")} span lookups`,
-  probe: `Checking ${fasterScan.probeHeaders} headers`,
-  bulk: `${fasterScan.eligibleRows.toLocaleString("en-US")} eligible traces`,
-};
 
 const ResultGrid = memo(function ResultGrid({ complete, selected }: { complete: boolean; selected: number }) {
   return <div className="mlflow-matrix" aria-hidden="true">
@@ -45,17 +41,25 @@ function SearchLane({ faster = false, elapsed, selected }: {
   return <section className="mlflow-lane" role="group" aria-label={name}
     data-state={complete ? "complete" : "searching"} data-scan-phase={complete ? "done" : scanPhase}>
     <header className="mlflow-lane-heading">
-      <h4 className="mlflow-label">{name}</h4>
+      <h4 className="mlflow-label">{faster ? <><span>Probe → </span>Bulk search</> : "Row-by-row search"}</h4>
+      {faster && complete && <strong className="mlflow-speedup">{speedup}× faster</strong>}
       <div className="mlflow-time">{complete ? measuredTime.format(duration) : Math.floor(time)} <small>ms</small></div>
     </header>
-    <div className="mlflow-plan"><MlflowScan faster={faster} progress={progress} /></div>
+    <div className="mlflow-timing" aria-hidden="true">
+      <i style={{ transform: `scaleX(${time / originalMs})` }} />
+    </div>
+    <div className="mlflow-plan"><MlflowScan phase={scanPhase} progress={progress} /></div>
     <div className="mlflow-output">
       <span>{complete ? `${traceIds.length} found` : "Results"}</span>
-      <ResultGrid complete={complete} selected={selected} />
+      <div className="mlflow-grid-frame"><ResultGrid complete={complete} selected={selected} /></div>
     </div>
     <div className="mlflow-scan-total">
-      <span>{scanTotals[scanPhase]}</span>
-      <span className="mlflow-page-count">{pageVisits.toLocaleString("en-US")} page visits</span>
+      {complete ? <>
+        <span>{faster
+          ? <>{fasterScan.eligibleRows.toLocaleString("en-US")} eligible<span> traces</span></>
+          : <>{originalScan.spanLookups.toLocaleString("en-US")} <span>span </span>lookups</>}</span>
+        <span className="mlflow-page-count">{pageVisits.toLocaleString("en-US")} <span>page </span>visits</span>
+      </> : probing ? "Checking the oldest headers" : faster ? "Scanning all three tables" : "Checking one trace at a time"}
     </div>
     <div className="mlflow-id">{complete ? <code title={id}>…{id.slice(-5)}</code> : "Waiting"}</div>
   </section>;
@@ -77,7 +81,9 @@ function RetryLane({ partial = false, attempt }: { partial?: boolean; attempt: n
         const Icon = damaged ? FileX2 : partial ? FileCheck2 : FileMinus2;
         return <div className="mlflow-file" data-damaged={damaged} key={index}>
           <Icon key={reads} strokeWidth={1.65} />
-          <span>×{reads}</span>
+          <div className="mlflow-reads">
+            {Array.from({ length: attempts }, (_, i) => <i key={i} data-read={i < reads} />)}
+          </div>
         </div>;
       })}
     </div>
@@ -141,7 +147,7 @@ export function MlflowArtwork() {
 
   const ControlIcon = finished ? RotateCcw : paused ? Play : Pause;
   const controlLabel = finished ? "Replay benchmark" : paused ? "Resume benchmark" : "Pause benchmark";
-  return <ArtworkWindow name="MLflow" title="MLflow · Trace archival">
+  return <ArtworkWindow name="MLflow" title="MLflow · Benchmark">
     <figure ref={figure} className="mlflow-preview" aria-label="MLflow trace search and archive retries">
       <div className="mlflow-lanes">
         {retries ? <>

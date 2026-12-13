@@ -11,7 +11,7 @@ const colormap = ["#053061", "#2166ac", "#4393c3", "#92c5de", "#d1e5f0", "#f7f7f
 const channels = colormap.map(hex => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16)));
 const limit = 6;
 
-function activationColor(value: number) {
+export function activationColor(value: number) {
   const position = (Math.max(-limit, Math.min(limit, value)) + limit) / (2 * limit) * (channels.length - 1);
   const i = Math.min(channels.length - 2, Math.floor(position));
   const mix = position - i;

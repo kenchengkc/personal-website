@@ -25,7 +25,12 @@ for (const width of [320, 1440]) {
     const diff = artwork.getByRole("region", { name: "Configuration file diff" });
     const horizon = diff.getByRole("spinbutton", { name: "New value for horizon_weeks" });
     const push = artwork.getByRole("button", { name: "Click to push version 42", exact: true });
-    await artwork.getByRole("button", { name: "Edit forecast-window.json", exact: true }).press("Enter");
+    const file = artwork.getByRole("button", { name: "Edit forecast-window.json", exact: true });
+    await expect(file).toContainText(/v42.*− 12 weeks.*\+ 16 weeks/s);
+    await expect(artwork.locator("[data-destination]")).toHaveText([
+      /feature-prep.*v41 · 12 weeks/s, /demand-model.*v41 · 12 weeks/s, /forecast-publisher.*v41 · 12 weeks/s,
+    ]);
+    await file.press("Enter");
     await expect(horizon).toBeInViewport();
     await horizon.fill("12");
     await expect(diff.getByText("No changes", { exact: true })).toBeVisible();
@@ -33,6 +38,7 @@ for (const width of [320, 1440]) {
     await horizon.fill("1.5");
     await expect(push).toBeDisabled();
     await horizon.fill("104");
+    await expect(file).toContainText("+ 104 weeks");
     await expect(diff.locator('[data-kind="delete"][data-old-line="3"]')).toContainText("12");
     await expect(diff.locator('[data-kind="add"][data-new-line="3"]')).toContainText('"horizon_weeks"');
     await expect(diff).toContainText("@@ -1,5 +1,5 @@");
@@ -44,7 +50,10 @@ for (const width of [320, 1440]) {
     await expect(artwork.getByRole("button", { name: "Pause", exact: true })).toHaveCount(0);
     await advanceTo(artwork, "queued");
     const readers = artwork.locator("[data-consumer]");
-    for (const row of await readers.all()) await expect(row).toHaveAttribute("data-state", "staged");
+    for (const row of await readers.all()) {
+      await expect(row).toHaveAttribute("data-state", "staged");
+      await expect(row).toContainText("v42 ready");
+    }
     await expect(artwork.getByRole("status")).toContainText(/184.*v41/);
 
     // Ingestion does not read forecast-window.json. It starts without activating any delivery.

@@ -155,7 +155,7 @@ export function AnimatedArtwork({ label, steps, duration = 3400, cycleSteps = tr
   const showProgress = frames !== undefined && selected === null && !reducedMotion && !finished;
 
   return <div ref={root} className={`animated-artwork${playground ? " has-playground" : ""}`} role="figure" aria-label={label}
-    data-stage={stage} data-running={running} data-motion-active={motionActive}>
+    data-stage={stage} data-in-view={inView} data-running={running} data-motion-active={motionActive}>
     <div className="animated-artwork-scene">{children(stage, frames ? frame : stage, () => setPlaying(false), selectStep, motion)}</div>
     <div className="animated-artwork-footer">
       <p>{steps[stage].caption}</p>
