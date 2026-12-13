@@ -1,5 +1,5 @@
 import { useId, useState, type CSSProperties } from "react";
-import { decision, densities, densitySamples, flagged, groupSize, meanActivation, referenceCount, referenceScores, replies, scoreDomain, scoreReply, type Reply } from "./probe";
+import { decision, densities, densitySamples, flagged, groupSize, activations, referenceCount, referenceScores, replies, scoreDomain, scoreReply, type Coverage, type Reply } from "./probe";
 import styles from "./signal-diagram.module.css";
 
 const blue = "#2f68a6";
@@ -24,19 +24,20 @@ const signedValue = (value: number) => (value > 0 ? "+" : "") + minus(value.toFi
 
 type Focus = { row: number | null; column: number };
 
-function Heatmap({ reply, running }: { reply: Reply; running: boolean }) {
+function Heatmap({ reply, coverage, running }: { reply: Reply; coverage: Coverage; running: boolean }) {
   const id = useId();
   const [entering] = useState(running);
   const [focus, setFocus] = useState<Focus | null>(null);
   const [swap, setSwap] = useState({ reply, swapped: false });
   if (swap.reply !== reply) setSwap({ reply, swapped: true });
   const tokens = replies[reply];
-  const mean = meanActivation(reply);
+  const states = activations[coverage][reply];
+  const last = states.at(-1)!;
   const left = 98, top = 29, cellWidth = 40, cellHeight = 18;
-  const meanY = top + cellHeight * tokens.length + 6;
+  const readoutY = top + cellHeight * tokens.length + 6;
   const barWidth = 130;
-  const focusValue = focus && (focus.row === null ? mean[focus.column] : tokens[focus.row].state[focus.column]);
-  const label = `Token activation heatmap for reply ${reply}. Rows are six public-answer tokens and columns are six final-layer units. Mean activations: ${mean.join(", ")}. Colors range from minus six to plus six.`;
+  const focusValue = focus && (focus.row === null ? last[focus.column] : states[focus.row][focus.column]);
+  const label = `Token activation heatmap for reply ${reply}. Rows are six reply tokens and columns are six illustrative units. Final token values: ${last.join(", ")}. Colors range from minus six to plus six.`;
   const className = [styles.diagram, entering && styles.entering, swap.swapped && styles.swapped].filter(Boolean).join(" ");
 
   return <svg viewBox="0 0 352 197" className={className} role="img" aria-label={label} onPointerLeave={() => setFocus(null)}>
@@ -44,31 +45,31 @@ function Heatmap({ reply, running }: { reply: Reply; running: boolean }) {
       <linearGradient id={id}>{colormap.map((color, i) => <stop key={color} offset={i / (colormap.length - 1)} stopColor={color} />)}</linearGradient>
     </defs>
     <text x={left - 9} y="19" textAnchor="end" className={styles.axisLabel}>Token</text>
-    {mean.map((_, j) => <text key={j} x={left + (j + .5) * cellWidth} y="19" textAnchor="middle" className={styles.unit}
+    {last.map((_, j) => <text key={j} x={left + (j + .5) * cellWidth} y="19" textAnchor="middle" className={styles.unit}
       data-focus={focus?.column === j}>U{j + 1}</text>)}
-    {tokens.map(({ word, state }, i) => {
+    {tokens.map((word, i) => {
       const y = top + i * cellHeight;
       return <g key={i} style={{ "--row": i } as CSSProperties}>
         <text key={word} x={left - 9} y={y + 13} textAnchor="end" className={styles.token} data-focus={focus?.row === i}>{word}</text>
-        {state.map((value, j) => <rect key={j} className={styles.cell} x={left + j * cellWidth + 1} y={y + 1}
+        {states[i].map((value, j) => <rect key={j} className={styles.cell} x={left + j * cellWidth + 1} y={y + 1}
           width={cellWidth - 2} height={cellHeight - 2} rx="2.5" style={{ fill: activationColor(value), "--column": j } as CSSProperties}
           onPointerEnter={() => setFocus({ row: i, column: j })}>
           <title>{`${word}, unit ${j + 1}: ${value}`}</title>
         </rect>)}
       </g>;
     })}
-    <g className={styles.meanRow}>
-      <text x={left - 9} y={meanY + 13.5} textAnchor="end" className={styles.meanLabel}>Mean</text>
-      {mean.map((value, j) => <g key={j} style={{ "--column": j } as CSSProperties} onPointerEnter={() => setFocus({ row: null, column: j })}>
-        <rect className={styles.meanCell} x={left + j * cellWidth + 1} y={meanY} width={cellWidth - 2} height={cellHeight} rx="2.5"
+    <g className={styles.lastRow}>
+      <text x={left - 9} y={readoutY + 13.5} textAnchor="end" className={styles.lastLabel}>Final token</text>
+      {last.map((value, j) => <g key={j} style={{ "--column": j } as CSSProperties} onPointerEnter={() => setFocus({ row: null, column: j })}>
+        <rect className={styles.lastCell} x={left + j * cellWidth + 1} y={readoutY} width={cellWidth - 2} height={cellHeight} rx="2.5"
           style={{ fill: activationColor(value) }} />
-        <text key={value} x={left + (j + .5) * cellWidth} y={meanY + 13.3} textAnchor="middle" className={styles.value}
+        <text key={value} x={left + (j + .5) * cellWidth} y={readoutY + 13.3} textAnchor="middle" className={styles.value}
           fill={Math.abs(value) >= 4 ? "#fff" : "#151b20"}>{displayValue(value)}</text>
       </g>)}
     </g>
     {focus && <rect className={styles.focusRing} x={left + .5} y={top + .5} rx="3.5" width={cellWidth - 1}
-      height={focus.row === null ? meanY + cellHeight - top - 1 : cellHeight - 1}
-      style={{ transform: `translate(${focus.column * cellWidth}px, ${(focus.row ?? 0) * cellHeight}px)` }} />}
+      height={cellHeight - 1}
+      style={{ transform: `translate(${focus.column * cellWidth}px, ${focus.row === null ? readoutY - top : focus.row * cellHeight}px)` }} />}
     <text x={left - 9} y="183" textAnchor="end" className={styles.axisLabel}>Activation</text>
     <rect x={left} y="174" width={barWidth} height="8" rx="2" fill={`url(#${id})`} />
     {["−6", "0", "+6"].map((tick, i) => <text key={tick} x={left + i * barWidth / 2} y="196" textAnchor="middle" className={styles.tick}>{tick}</text>)}
@@ -76,7 +77,7 @@ function Heatmap({ reply, running }: { reply: Reply; running: boolean }) {
       <path className={styles.caret} d="M-4 166h8l-4 6z" fill={ink}
         style={{ transform: `translateX(${left + (Math.max(-limit, Math.min(limit, focusValue)) + limit) / (2 * limit) * barWidth}px)` }} />
       <text x={left + barWidth + 14} y="182" className={styles.readout}>
-        <tspan>{focus.row === null ? "Mean" : tokens[focus.row].word} · U{focus.column + 1}</tspan>
+        <tspan>{focus.row === null ? "Final" : tokens[focus.row]} · U{focus.column + 1}</tspan>
         <tspan dx="7" className={styles.readoutValue}>{signedValue(focusValue)}</tspan>
       </text>
     </>}
@@ -98,12 +99,12 @@ const groups = [
   { key: "misleading", name: "Misleading", color: rust, ...trace(densities.misleading) },
 ] as const;
 
-function ScorePlot({ reply, cutoff, shownCutoff, shownScore, running }: {
-  reply: Reply; cutoff: number; shownCutoff: number; shownScore: number; running: boolean;
+function ScorePlot({ reply, coverage, cutoff, shownCutoff, shownScore, running }: {
+  reply: Reply; coverage: Coverage; cutoff: number; shownCutoff: number; shownScore: number; running: boolean;
 }) {
   const id = useId();
   const [entering] = useState(running);
-  const score = scoreReply(reply);
+  const score = scoreReply(reply, coverage);
   const result = decision(shownScore, shownCutoff);
   const counts = flagged(shownCutoff);
   const final = flagged(cutoff);
@@ -155,10 +156,10 @@ function ScorePlot({ reply, cutoff, shownCutoff, shownScore, running }: {
 }
 
 /** Animations that introduce a figure play only when autoplay mounts it, so returning to view never restarts them. */
-export function SignalDiagram({ reply, stage, cutoff, shownCutoff, shownScore, running }: {
-  reply: Reply; stage: "signals" | "score"; cutoff: number; shownCutoff: number; shownScore: number; running: boolean;
+export function SignalDiagram({ reply, coverage, stage, cutoff, shownCutoff, shownScore, running }: {
+  reply: Reply; coverage: Coverage; stage: "signals" | "score"; cutoff: number; shownCutoff: number; shownScore: number; running: boolean;
 }) {
   return stage === "signals"
-    ? <Heatmap reply={reply} running={running} />
-    : <ScorePlot reply={reply} cutoff={cutoff} shownCutoff={shownCutoff} shownScore={shownScore} running={running} />;
+    ? <Heatmap reply={reply} coverage={coverage} running={running} />
+    : <ScorePlot reply={reply} coverage={coverage} cutoff={cutoff} shownCutoff={shownCutoff} shownScore={shownScore} running={running} />;
 }

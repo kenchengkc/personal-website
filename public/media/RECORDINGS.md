@@ -1,8 +1,8 @@
 # Product preview recordings
 
-Captured from the public products on October 26, 2026. These are dated demonstrations, not live market or research feeds.
+Captured from the public products on December 13, 2026. The recordings include pointer movements, zooms and highlights to make the details easier to read.
 
-- `quantiv-preview.mp4` and `quantiv-preview-poster.jpg`: https://usequantiv.com — earnings calendar, Verizon earnings detail, forecast bands, historical event study with Up/All filters, then return to the calendar. 20.5 seconds at 1000 × 680.
-- `fdre-preview.mp4` and `fdre-preview-poster.jpg`: https://thefdre.com — AAPL supply-chain question, cited answer, ranked sources, and opening/closing the source passage from the October 31, 2025 Form 10-K. 12.4 seconds at 1000 × 680. The poster shows the settled answer and source.
+- [Quantiv](https://usequantiv.com) opens Broadcom from the December 7–11 earnings calendar. The event history compares the forecast saved on December 8, the move implied by options and the actual price change. `quantiv-preview.mp4` runs for 16.1 seconds and opens on `quantiv-preview-poster.jpg`.
+- [FDRE](https://thefdre.com) compares Apple’s 2024 and 2025 annual reports using a November 1, 2025 cutoff. The recording highlights the changes to the iPhone lineup. `fdre-preview.mp4` runs for 14 seconds and opens on `fdre-preview-poster.jpg`.
 
-Both recordings are silent H.264 videos. The portfolio supplies playback controls and pauses videos outside the viewport or when the tab is hidden; reduced-motion visitors see a poster until they choose Play.
+Both recordings are silent 1000 × 680 H.264 videos. Playback pauses outside the viewport or when the tab is hidden. Visitors who prefer reduced motion see a poster until they choose Play.

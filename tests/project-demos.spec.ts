@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { openProjectAnimation } from "./helpers/gallery";
 
 for (const width of [320, 1440]) {
-  test(`CML traces reply records, tests review cutoffs, and inspects transfer at ${width}px`, async ({ page }) => {
+  test(`CML reverses the evidence, traces replies, and tests review cutoffs at ${width}px`, async ({ page }) => {
     const pageErrors: string[] = [];
     page.on("pageerror", error => pageErrors.push(error.message));
     await page.setViewportSize({ width, height: 900 });
@@ -17,7 +17,7 @@ for (const width of [320, 1440]) {
     const run = artwork.getByRole("button", { name: "Run cell" });
     const count = artwork.getByLabel("Cell execution count");
 
-    await expect(steps.getByRole("button")).toHaveText(["Score", "Signals", "Transfer"]);
+    await expect(steps.getByRole("button")).toHaveText(["Fact swap", "Signals", "Score"]);
     await steps.getByRole("button", { name: "Score", exact: true }).press("Enter");
     await csv.click();
     await expect(notebook).toBeVisible();
@@ -27,7 +27,7 @@ for (const width of [320, 1440]) {
     for (const id of ["A", "B"]) {
       await csv.click();
       await artwork.getByRole("button", { name: `Trace reply ${id}` }).click();
-      await expect(artwork).toHaveAttribute("data-stage", "0");
+      await expect(artwork).toHaveAttribute("data-stage", "2");
       await expect(reply).toHaveValue(id);
       const previous = Number((await count.innerText()).match(/\d+/)?.[0]);
       await run.click();
@@ -47,15 +47,19 @@ for (const width of [320, 1440]) {
     await reply.selectOption("A");
     await expect(artwork.getByRole("img", { name: /Token activation heatmap for reply A/i })).toBeVisible();
 
-    await steps.getByRole("button", { name: "Transfer", exact: true }).click();
-    await expect(reply).toHaveCount(0);
-    const model = artwork.getByRole("combobox", { name: "Transfer model" });
-    for (const name of ["Llama", "Qwen"]) {
-      await model.selectOption({ label: name });
-      const config = artwork.getByRole("table", { name: new RegExp(`Proposed ${name}`, "i") });
-      await expect(config.getByRole("row", { name: new RegExp(`Train ${name} adapter`, "i") })).toContainText(/true/i);
-      await expect(config.getByRole("row", { name: /Train shared classifier/i })).toContainText(name === "Llama" ? /true/i : /false/i);
-    }
+    await steps.getByRole("button", { name: "Fact swap", exact: true }).click();
+    const comparison = artwork.getByRole("group", { name: "Paired replies" });
+    await artwork.getByRole("button", { name: "Excluded", exact: true }).click();
+    await expect(comparison).toContainText("excludes");
+    await expect(comparison).toContainText("covers");
+    await expect(comparison.getByRole("img", { name: /Reply B.*28\.5.*contradicts/i })).toBeVisible();
+    await artwork.getByRole("button", { name: "Covered", exact: true }).click();
+    await expect(comparison.getByRole("img", { name: /Reply A.*27.*contradicts/i })).toBeVisible();
+    await expect(comparison.getByRole("img", { name: /Reply B.*12.*matches/i })).toBeVisible();
+    await csv.click();
+    await expect(artwork.getByRole("row", { name: /Trace reply A/ })).toContainText("Misleading");
+    await artwork.getByRole("button", { name: "Trace reply A" }).click();
+    await expect(artwork.getByRole("img", { name: /Probe score distribution for reply A/i })).toHaveAccessibleName(/Score 27,/);
     expect(await artwork.evaluate(node => node.scrollWidth <= node.clientWidth + 1 && node.scrollHeight <= node.clientHeight + 1)).toBe(true);
     await page.getByRole("button", { name: "Expand Creative Machines Lab preview" }).click();
     const dialog = page.getByRole("dialog", { name: "Creative Machines Lab enlarged preview" });

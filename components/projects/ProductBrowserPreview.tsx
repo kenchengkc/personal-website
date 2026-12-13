@@ -6,8 +6,14 @@ import { ArrowUpRight, Pause, Play, RotateCcw } from "lucide-react";
 import { usePageVisible, useReducedMotion } from "./playback-preferences";
 
 const products = {
-  quantiv: { name: "Quantiv", domain: "usequantiv.com", url: "https://usequantiv.com" },
-  fdre: { name: "FDRE", domain: "thefdre.com", url: "https://thefdre.com" },
+  quantiv: {
+    name: "Quantiv", domain: "usequantiv.com", url: "https://usequantiv.com",
+    description: "Quantiv compares Broadcom’s 7.2% forecast, the 12.8% move implied by options and the actual 2.0% rise.",
+  },
+  fdre: {
+    name: "FDRE", domain: "thefdre.com", url: "https://thefdre.com",
+    description: "FDRE highlights changes to the iPhone lineup in Apple’s 2024 and 2025 annual reports.",
+  },
 } as const;
 
 function revealPresentedFrame(player: HTMLVideoElement) {
@@ -157,7 +163,7 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
           muted
           playsInline
           loop
-          aria-label={`Silent recording of ${product.name} in use`}
+          aria-label={product.description}
           onLoadStart={event => { delete event.currentTarget.dataset.frameReady; }}
           onLoadedMetadata={event => {
             if (event.currentTarget === activeVideo()) event.currentTarget.currentTime = resumeTime.current;

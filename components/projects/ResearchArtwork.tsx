@@ -36,8 +36,8 @@ export function WassersteinArtwork() {
         width={1800} height={720} label="Wasserstein cross-asset results figure"
       />
       <figcaption>
-        <p className="research-result-finding">Scale dominated raw-regime differences; shape-only stability varied across assets.</p>
-        <p className="research-result-note"><strong>Forecasting study:</strong> 600 five-session forecasts showed no advantage over four simpler baselines.</p>
+        <p className="research-result-finding">The size of price swings explained most of the differences between market periods.</p>
+        <p className="research-result-note">In the forecasting study, 600 five-session forecasts showed no advantage over four simpler baselines.</p>
       </figcaption>
     </FigureWindow>
   );
@@ -59,7 +59,7 @@ export function AsterArtwork() {
           />
         </div>
         <div>
-          <h3>Replication race <span>{race} evaluations</span></h3>
+          <h3>Early stopping <span>{race} evaluations</span></h3>
           <OriginalFigure
             src="/media/research/aster-replication-race.svg"
             alt="Original replication-race allocation: candidate 00 receives 27 evaluations; the other 15 candidates receive 3 each, totaling 72."
@@ -68,7 +68,7 @@ export function AsterArtwork() {
         </div>
       </div>
       <figcaption>
-        <p className="research-result-finding"><strong>Same selected candidate.</strong> Each filled square is one search evaluation. One synthetic experiment, seed 17; 16 configurations.</p>
+        <p className="research-result-finding"><strong>Same selected candidate.</strong> Each filled square is one evaluation. One synthetic experiment tested 16 configurations.</p>
         <p className="research-result-note">Search totals exclude 100 independent audit evaluations per selected candidate.</p>
       </figcaption>
     </FigureWindow>

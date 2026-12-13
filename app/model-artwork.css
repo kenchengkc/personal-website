@@ -65,6 +65,10 @@
 }
 .cml-toolbar .cml-run { padding: 3px 7px 3px 2px; border: 0; border-right: 1px solid #d3d9dd; background: transparent; font-weight: 550; }
 .cml-run svg { color: #347451; }
+.cml-coverage { display: flex; align-items: center; gap: 2px; }
+.cml-coverage span { color: #48535e; margin-right: 4px; }
+.cml-coverage button { border: 1px solid transparent; border-radius: 3px; padding: 3px 7px; }
+.cml-coverage button[aria-pressed="true"] { color: #214f76; border-color: #9db8ce; background: #e2eff9; }
 .cml-toolbar select {
   max-width: 100%;
   border: 1px solid #c6cdd2;
@@ -110,7 +114,6 @@
   @keyframes cml-prompt-busy { to { visibility: hidden; } }
 }
 .cml-input code b { color: #315e91; font-weight: 550; }
-.cml-input code i { color: #516b2c; font-style: normal; }
 .cml-literal { color: #a44034; }
 .cml-output {
   display: grid;
@@ -145,7 +148,7 @@
 .cml-notebook :focus-visible { outline: 2px solid #357cb2; outline-offset: -2px; }
 
 .artwork-cml .animated-artwork-footer { padding: 7px 11px; border-top: 1px solid #d5dbe0; background: #f4f6f7; }
-.artwork-cml .animated-artwork-footer p { min-height: 0; margin: 0 0 5px; color: #48535e; font: 400 12px/1.35 var(--font-sans), sans-serif; }
+.artwork-cml .animated-artwork-footer p { min-height: 2lh; margin: 0 0 5px; color: #48535e; font: 400 12px/1.35 var(--font-sans), sans-serif; }
 .artwork-cml .animated-artwork-controls > div { gap: 2px; }
 .artwork-cml .animated-artwork-controls button { min-height: 26px; padding: 3px 9px; border-radius: 3px; color: #4b5660; font-size: 11px; }
 .artwork-cml .animated-artwork-controls button[aria-pressed="true"] { color: #224b6e; background: #dce9f2; font-weight: 600; }

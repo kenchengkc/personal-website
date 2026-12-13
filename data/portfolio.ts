@@ -63,11 +63,11 @@ export const featuredProjects: FeaturedProject[] = [
     eyebrow: "Founder & Lead Engineer · Earnings Forecasting",
     date: "Jul 2025 – Present",
     summary:
-      "Launched an open-source earnings platform used by 250+ people each month. Investors can track upcoming reports and compare the price move options markets expect with what actually happened after past earnings.",
+      "I built Quantiv to estimate how far a stock might move after earnings. It saves each forecast before the announcement so readers can check it against what happened.",
     details: [
-      "Computed forecasts nightly with DuckDB and Parquet so published results stay available when the prediction service is offline. Release checks keep the calendar and ticker pages on the last consistent version if an update fails.",
-      "Coordinated live quote updates with Redis leases. Tested that a worker that lost its lease could neither publish prices nor advance the ingestion checkpoint during failover.",
-      "Trained six LightGBM models to forecast price moves and their ranges. On chronological development holdouts, weighted mean absolute error was 31% lower than the options-implied baseline.",
+      "Before Broadcom reported on December 9, 2026, Quantiv estimated a 7.2% move in either direction. Options prices implied 12.8%. The stock rose 2.0%.",
+      "I trained LightGBM models for 25 lead times. Across 130,236 comparisons on held-out data, they cut weighted mean absolute error by 17.7% relative to forecasts based on options prices or past earnings moves.",
+      "A nightly job checks that the calendar and company pages show the same forecasts before publishing them together. If a check fails, readers keep seeing the last verified release.",
     ],
     metrics: [
       {
@@ -77,7 +77,7 @@ export const featuredProjects: FeaturedProject[] = [
       },
       {
         value: "10k+",
-        label: "ticker identities",
+        label: "searchable tickers",
         count: { from: 0, to: 10, suffix: "k+", durationMs: 1800 },
       },
       {
@@ -87,29 +87,34 @@ export const featuredProjects: FeaturedProject[] = [
       },
     ],
     stack: "Next.js, TypeScript, Python, LightGBM, DuckDB, Parquet, PostgreSQL, Redis, FastAPI",
-    links: [{ href: "https://usequantiv.com", label: "Open Quantiv" }],
+    links: [
+      { href: "https://usequantiv.com", label: "Open Quantiv" },
+      { href: "https://usequantiv.com/validation", label: "Check past forecasts" },
+      { href: "https://github.com/kenchengkc/quantiv", label: "Source" },
+    ],
     demo: "quantiv",
   },
   {
     name: "Financial Document Retrieval Engine",
-    eyebrow: "SEC Filing Search · Vector Databases & Citation Verification",
+    eyebrow: "SEC Filing Search & Comparison",
     date: "Jun 2026 – Present",
     summary:
-      "Built an open-source search engine that answers questions with passages from SEC filings. Its 75+ monthly active users can inspect each citation and limit results to filings available on a given date. The engine withholds answers when it cannot find supporting evidence.",
+      "I built a search engine for comparing SEC filings and checking answers against the original text. Pick a date to see only reports the SEC had accepted by then.",
     details: [
-      "Stored 3.04 million passage embeddings at half precision in PostgreSQL, reducing storage by 27%, from 15 GB to 11 GB. On 10 company-filtered benchmark queries, the pgvector index returned the same top 10 results as exact search.",
-      "Searching multiple versions of each question raised Recall@5 from 0.152 to 0.212 on a 33-query benchmark. In a separate cross-company retrieval benchmark, batching embeddings and limiting the candidate pool cut 95th-percentile latency from about 59 seconds to 1.74 seconds.",
+      "The engine identified 277 rewritten passages between Apple’s 2024 and 2025 annual reports. The demo highlights one change to the iPhone lineup.",
+      "Company searches match both keywords and meaning. The engine checks every quote against the filing and withholds answers it can’t support.",
+      "I switched to half-precision search vectors, shrinking the database from 15 GB to 11 GB. On ten company-specific queries, the index returned the same top ten passages as an exhaustive search.",
     ],
     metrics: [
       {
-        value: "3.04M",
-        label: "embedded passages",
-        count: { from: 0, to: 3.04, decimals: 2, suffix: "M", durationMs: 2000 },
+        value: "3.24M",
+        label: "searchable passages",
+        count: { from: 0, to: 3.24, decimals: 2, suffix: "M", durationMs: 2000 },
       },
       {
-        value: "3,204",
+        value: "13,525",
         label: "SEC filings",
-        count: { from: 0, to: 3204, thousands: true, durationMs: 2000 },
+        count: { from: 0, to: 13525, thousands: true, durationMs: 2000 },
       },
       {
         value: "75+",
@@ -119,7 +124,7 @@ export const featuredProjects: FeaturedProject[] = [
     ],
     stack: "Python, FastAPI, PostgreSQL, pgvector, Next.js",
     links: [
-      { href: "https://thefdre.com", label: "Open Financial Document Retrieval Engine" },
+      { href: "https://thefdre.com", label: "Search filings" },
       { href: "https://github.com/kenchengkc/the-financial-document-retrieval-engine", label: "Source" },
     ],
     demo: "fdre",
@@ -129,21 +134,23 @@ export const featuredProjects: FeaturedProject[] = [
     eyebrow: "Open-source database benchmark",
     date: "Nov 2026 – Present",
     summary:
-      "A trace records the steps an AI application takes to handle a request. Both searches need the oldest 100 traces ready to archive. The clocks replay the median times from six PostgreSQL runs at one-eighth speed. The moving marks illustrate how each search worked. PostgreSQL recorded totals for each step.",
+      "A trace records the steps an AI application took to handle a request. I tested how MLflow finds traces to archive and recovers them when a file is damaged.",
     details: [
-      "The original search read trace headers from oldest to newest. For each header, it looked up the trace’s saved steps, called spans. With the oldest 95% of eligible traces already archived, it made 853,678 span lookups. Only 43,081 traces reached the archive tag checks.",
-      "My search tried the oldest 200 matching headers first. None qualified. PostgreSQL then scanned the trace, span, and tag tables in bulk, matched their rows by trace ID, and picked the oldest 100 of the 36,191 eligible traces. That cut database page visits from 4,578,536 to 61,117, counting repeat visits. Median search time fell from 1.32 seconds to 285 milliseconds. Use the slider to compare the 100 returned IDs in order.",
-      "I proposed saving the archive location and the trace’s archive status together. With MLflow’s default tags, the median time to archive a batch fell by 4.7–11.5% across four PostgreSQL test systems. When I forced a write to fail, the original trace stayed intact and the next attempt succeeded.",
+      "The original search made 853,678 individual lookups. When none of the first 200 candidates qualified, my query matched records across three tables in bulk. Both found the same 100 oldest eligible traces in order. Median search time fell from 1.32 seconds to 285 milliseconds.",
+      "Search illustrates the query plans at one-eighth speed using median times from six runs. Drag the slider to compare IDs.",
+      "In Retries, one unreadable file blocked a batch of ten. MLflow downloaded the entire batch eight times and returned nothing. My prototype returned nine traces immediately and retried just the damaged file, cutting downloads from 80 to 17.",
+      "I also proposed saving both archive tags together. That cut median time to archive a batch by 4.7–11.5% across four PostgreSQL test systems.",
     ],
     metrics: [
       { value: "1M", label: "traces tested" },
       { value: "95%", label: "of eligible traces already archived" },
       { value: "100", label: "traces per batch" },
     ],
-    stack: "Python, PostgreSQL",
+    stack: "Python, PostgreSQL, MLflow, S3",
     links: [
       { href: "/media/research/mlflow-query-latency.png", label: "View timing chart" },
       { href: "https://kenchengkc.github.io/mlflow-trace-archive-bench/guides/strategy-study/#what-changed-at-one-million-traces", label: "Compare query plans" },
+      { href: "https://kenchengkc.github.io/mlflow-trace-archive-bench/guides/archive-read-outcomes/#returning-healthy-traces-from-a-failed-batch", label: "Read the retry study" },
       { href: "https://github.com/kenchengkc/mlflow-trace-archive-bench", label: "Benchmark code" },
       { href: "https://github.com/mlflow/mlflow/pull/28241", label: "Proposed MLflow change" },
     ],
@@ -156,7 +163,7 @@ export const featuredProjects: FeaturedProject[] = [
     summary:
       "Co-led a four-person team at LA Hacks that turned 30-second home videos into photo inventories for insurance claims. Each entry includes an item image and an estimated replacement cost.",
     details: [
-      "YOLOv11 tracks items across frames so a chair seen from several angles gets one inventory entry. The app saves item snapshots in Supabase, uses Gemini to estimate replacement costs, and lets homeowners search their inventory by voice with Whisper.",
+      "The camera sees the same fridge in dozens of frames. YOLO tracks it under one ID, and Embers saves the clearest snapshot to Supabase. Gemini estimates the replacement cost, and Whisper lets homeowners search the inventory by voice.",
       "Placed Top 5 of 172 teams and won the Google Gemini and Financial Tech prizes at LA Hacks 2025.",
     ],
     metrics: [
@@ -199,18 +206,18 @@ export const otherWork: OtherWork[] = [
   {
     title: "Creative Machines Lab",
     meta: "Columbia · Undergraduate Deep Learning Researcher · Sep 2026 – Present",
-    detail: "I’m training a deception detector for language models. Using PyTorch and Hugging Face Transformers, I paired Llama and Qwen runs with independent factual checks to test whether the models could recall facts they had omitted. I indexed where honest and misleading replies to the same prompt first diverged, token by token. That lets us test how early the detector can flag a partial answer. I’m using principal component analysis to study the models’ internal signals and investigating whether a shared classifier can detect misleading replies in new scenarios across models.",
+    detail: "I’m building a deception detector for language models. I replay the same two replies through Llama and Qwen, changing one fact in the record. The detector reads the model’s internal signals at the final token. If it follows the evidence, it should switch which reply it flags. I also test whether it can tell an unsupported claim from an honest “I don’t know” when the record leaves out a detail.",
   },
   {
     title: "Wasserstein Regimes",
     meta: "Optimal Transport for Market Regime Clustering & Risk Forecasting · Sep 2026 – Present",
-    detail: "Built a NumPy research platform for Wasserstein and joint sliced-Wasserstein clustering across five exchange-traded funds, with chronological validation, robustness controls, frozen-model scoring, and resumable parallel experiments. An exploratory study of 600 five-session risk forecasts did not demonstrate an advantage over four simpler baselines.",
+    detail: "Two periods can have similar volatility and very different losses. I used Wasserstein distance to compare distributions of returns across five exchange-traded funds. The scenario report finds similar historical periods and shows which holdings drove a portfolio’s losses. An exploratory study of 600 five-session forecasts did not demonstrate an advantage over four simpler baselines.",
     href: "https://wasserstein-regimes.vercel.app",
   },
   {
     title: "Aster",
     meta: "Parallel Hyperparameter Tuning for Noisy Simulations · Sep 2026 – Present",
-    detail: "Built an open-source Python prototype for tuning noisy simulations through parallel evaluation, adaptive replication, early stopping, and independent audits. In one 16-configuration synthetic experiment, it selected the same candidate as full-budget search using 72 rather than 432 search evaluations.",
+    detail: "A simulation can look promising by chance. I built Aster to test settings in parallel on the same random samples, drop weaker candidates early and check the winner on fresh samples. In one synthetic experiment with 16 candidates, Aster picked the same winner as a full search in 72 evaluations, down from 432.",
     href: "https://aster-hpo.vercel.app",
   },
   {

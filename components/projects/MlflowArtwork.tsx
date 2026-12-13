@@ -1,7 +1,7 @@
 "use client";
 
 import { memo, useEffect, useRef, useState } from "react";
-import { Pause, Play, RotateCcw } from "lucide-react";
+import { FileCheck2, FileMinus2, FileX2, Pause, Play, RotateCcw } from "lucide-react";
 import { mlflowBenchmark } from "@/data/mlflow-benchmark";
 import { ArtworkWindow } from "./ArtworkWindow";
 import { MlflowScan, probeFraction } from "./MlflowScan";
@@ -9,6 +9,10 @@ import { usePageVisible, useReducedMotion } from "./playback-preferences";
 
 const { originalMs, fasterMs, originalScan, fasterScan, traceIds } = mlflowBenchmark;
 const playbackRate = 1 / 8;
+// Each attempt gets equal screen time. The study used variable retry delays.
+const attemptMs = 1250;
+const attempts = 8;
+const batchSize = 10;
 const measuredTime = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const scanTotals = {
   individual: `${originalScan.spanLookups.toLocaleString("en-US")} span lookups`,
@@ -57,6 +61,32 @@ function SearchLane({ faster = false, elapsed, selected }: {
   </section>;
 }
 
+function RetryLane({ partial = false, attempt }: { partial?: boolean; attempt: number }) {
+  const name = partial ? "Retry failed trace" : "Retry whole batch";
+  const returned = partial ? batchSize - 1 : 0;
+  const downloads = batchSize + (attempt - 1) * (partial ? 1 : batchSize);
+  return <section className="mlflow-lane mlflow-retry" role="group" aria-label={name}>
+    <header className="mlflow-lane-heading">
+      <h4 className="mlflow-label">{name}</h4>
+      <span className="mlflow-downloads">{downloads} downloads</span>
+    </header>
+    <div className="mlflow-files" aria-hidden="true">
+      {Array.from({ length: batchSize }, (_, index) => {
+        const damaged = index === batchSize - 1;
+        const reads = partial && !damaged ? 1 : attempt;
+        const Icon = damaged ? FileX2 : partial ? FileCheck2 : FileMinus2;
+        return <div className="mlflow-file" data-damaged={damaged} key={index}>
+          <Icon key={reads} strokeWidth={1.65} />
+          <span>×{reads}</span>
+        </div>;
+      })}
+    </div>
+    <div className="mlflow-retry-result">
+      <span>Trace {batchSize} unreadable</span><strong>{returned} returned</strong>
+    </div>
+  </section>;
+}
+
 export function MlflowArtwork() {
   const figure = useRef<HTMLElement>(null);
   const savedTime = useRef(0);
@@ -64,10 +94,14 @@ export function MlflowArtwork() {
   const [inView, setInView] = useState(false);
   const [paused, setPaused] = useState(false);
   const [selected, setSelected] = useState(0);
+  const [retries, setRetries] = useState(false);
   const reduceMotion = useReducedMotion();
   const visible = usePageVisible();
-  const time = reduceMotion ? originalMs : elapsed;
-  const finished = time >= originalMs;
+  const duration = retries ? attemptMs * (attempts - 1) : originalMs / playbackRate;
+  const time = reduceMotion && !(retries && paused) ? duration : elapsed;
+  const attempt = Math.floor(time / attemptMs) + 1;
+  const searchMs = time * playbackRate;
+  const finished = time >= duration;
   const running = inView && visible && !paused && !finished;
 
   useEffect(() => {
@@ -81,46 +115,64 @@ export function MlflowArtwork() {
     const start = performance.now();
     const offset = savedTime.current;
     function advance() {
-      const next = Math.min(originalMs, offset + (performance.now() - start) * playbackRate);
+      const next = Math.min(duration, offset + performance.now() - start);
       savedTime.current = next;
       setElapsed(next);
-      if (next < originalMs) timer = window.setTimeout(advance, 32);
+      const delay = retries ? Math.ceil(attemptMs - next % attemptMs) : 32;
+      if (next < duration) timer = window.setTimeout(advance, delay);
     }
     let timer = window.setTimeout(advance, 0);
     return () => window.clearTimeout(timer);
-  }, [running]);
+  }, [running, duration, retries]);
 
-  function togglePlayback() {
-    if (finished) {
-      savedTime.current = 0;
-      setElapsed(0);
-      setSelected(0);
-      setPaused(false);
-    } else {
-      setPaused(value => !value);
-    }
+  function restart(showRetries: boolean) {
+    setRetries(showRetries);
+    savedTime.current = 0;
+    setElapsed(0);
+    setSelected(0);
+    setPaused(false);
+  }
+
+  function inspectAttempt(value: number) {
+    setPaused(true);
+    savedTime.current = (value - 1) * attemptMs;
+    setElapsed(savedTime.current);
   }
 
   const ControlIcon = finished ? RotateCcw : paused ? Play : Pause;
   const controlLabel = finished ? "Replay benchmark" : paused ? "Resume benchmark" : "Pause benchmark";
-  return <ArtworkWindow name="MLflow" title="MLflow · Trace search">
-    <figure ref={figure} className="mlflow-preview" aria-label="How the two MLflow searches scan for the same 100 traces">
+  return <ArtworkWindow name="MLflow" title="MLflow · Trace archival">
+    <figure ref={figure} className="mlflow-preview" aria-label="MLflow trace search and archive retries">
       <div className="mlflow-lanes">
-        <SearchLane elapsed={time} selected={selected} />
-        <SearchLane faster elapsed={time} selected={selected} />
+        {retries ? <>
+          <RetryLane attempt={attempt} />
+          <RetryLane partial attempt={attempt} />
+        </> : <>
+          <SearchLane elapsed={searchMs} selected={selected} />
+          <SearchLane faster elapsed={searchMs} selected={selected} />
+        </>}
       </div>
       <footer className="mlflow-tools">
-        <label className="mlflow-inspect">
-          <span>Trace {selected + 1} / {traceIds.length}</span>
+        <div className="mlflow-modes" role="group" aria-label="Benchmark">
+          <button type="button" aria-pressed={!retries} onClick={() => retries && restart(false)}>Search</button>
+          <button type="button" aria-pressed={retries} onClick={() => !retries && restart(true)}>Retries</button>
+        </div>
+        {retries ? <label className="mlflow-inspect">
+          <span>Try {attempt} / {attempts}</span>
+          <input type="range" aria-label="Download attempt" min={1} max={attempts} value={attempt}
+            onChange={event => inspectAttempt(event.currentTarget.valueAsNumber)} />
+        </label> : <label className="mlflow-inspect">
+          <span><span className="mlflow-trace-label">Trace </span>{selected + 1} / {traceIds.length}</span>
           <input type="range" aria-label="Compare trace IDs" min={1} max={traceIds.length} value={selected + 1}
-            disabled={time < fasterMs} aria-valuetext={`Trace ${selected + 1} of ${traceIds.length}, ID ending in ${traceIds[selected].slice(-5)}`}
+            disabled={searchMs < fasterMs} aria-valuetext={`Trace ${selected + 1} of ${traceIds.length}, ID ending in ${traceIds[selected].slice(-5)}`}
             onChange={event => setSelected(event.currentTarget.valueAsNumber - 1)} />
-        </label>
-        {!reduceMotion && <button type="button" className="mlflow-play" aria-label={controlLabel} title={controlLabel} onClick={togglePlayback}>
+        </label>}
+        {!reduceMotion && <button type="button" className="mlflow-play" aria-label={controlLabel} title={controlLabel}
+          onClick={() => finished ? restart(retries) : setPaused(value => !value)}>
           <ControlIcon size={16} aria-hidden="true" />
         </button>}
       </footer>
-      <span className="mlflow-sr" role="status">{finished ? "Both searches returned the same 100 traces in the same order." : time >= fasterMs ? "The faster search returned its 100 traces." : ""}</span>
+      {!retries && <span className="mlflow-sr" role="status">{finished ? "Both searches returned the same 100 traces in the same order." : searchMs >= fasterMs ? "The faster search returned its 100 traces." : ""}</span>}
     </figure>
   </ArtworkWindow>;
 }

@@ -16,9 +16,9 @@
 .token { font-size: 13px; fill: #2f363c; }
 .unit[data-focus="true"], .token[data-focus="true"] { fill: #111619; font-weight: 600; }
 .value { font-size: 13px; font-weight: 600; pointer-events: none; }
-.meanLabel { font-size: 14px; font-weight: 600; }
+.lastLabel { font-size: 14px; font-weight: 600; }
 .tick { font-size: 12px; fill: #59626a; }
-.cell, .meanCell { cursor: crosshair; }
+.cell, .lastCell { cursor: crosshair; }
 .focusRing { fill: none; stroke: #1b2126; stroke-width: 1.5; pointer-events: none; transition: transform 140ms cubic-bezier(.3, .7, .3, 1), height 140ms ease; }
 .caret { transition: transform 160ms cubic-bezier(.3, .7, .3, 1); }
 .readout { font-size: 12.5px; fill: #4a535a; }
@@ -34,7 +34,7 @@
 @media (prefers-reduced-motion: no-preference) {
   /* Changing replies recolors the matrix in a diagonal wave instead of redrawing it. */
   .cell { transition: fill 520ms cubic-bezier(.4, 0, .2, 1) calc((var(--row) + var(--column)) * 28ms); }
-  .meanCell { transition: fill 520ms cubic-bezier(.4, 0, .2, 1) calc(200ms + var(--column) * 28ms); }
+  .lastCell { transition: fill 520ms cubic-bezier(.4, 0, .2, 1) calc(200ms + var(--column) * 28ms); }
   .swapped :is(.token, .value), .result {
     --artwork-play-state: running;
     animation: fadeIn 360ms ease-out backwards;
@@ -49,8 +49,8 @@
     transform-origin: center;
     animation: cellIn 460ms cubic-bezier(.2, .75, .25, 1) calc(var(--row) * 70ms + var(--column) * 40ms) backwards;
   }
-  .entering .meanLabel { animation: fadeIn 300ms ease-out 640ms backwards; }
-  .entering .meanRow > g { animation: settle 420ms cubic-bezier(.2, .75, .25, 1) calc(700ms + var(--column) * 50ms) backwards; }
+  .entering .lastLabel { animation: fadeIn 300ms ease-out 640ms backwards; }
+  .entering .lastRow > g { animation: settle 420ms cubic-bezier(.2, .75, .25, 1) calc(700ms + var(--column) * 50ms) backwards; }
 
   .entering .legend { animation: fadeIn 420ms ease-out 900ms backwards; }
   .entering .rug line { animation: fadeIn 260ms ease-out calc(var(--at) * 650ms) backwards; }

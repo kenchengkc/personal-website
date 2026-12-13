@@ -406,6 +406,28 @@ test("MLflow scans individual traces or filters in bulk before returning the sam
   await expect(replay.locator("[data-trace-id]")).toHaveCount(0);
 });
 
+test("MLflow compares the same failed archive across eight download attempts", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await openReadyGallery(page);
+  const replay = page.locator(".mlflow-preview");
+  await replay.getByRole("button", { name: "Retries", exact: true }).click();
+  const whole = replay.getByRole("group", { name: "Retry whole batch" });
+  const single = replay.getByRole("group", { name: "Retry failed trace" });
+  await expect(whole).toContainText("80 downloads");
+  await expect(whole).toContainText("0 returned");
+  await expect(single).toContainText("17 downloads");
+  await expect(single).toContainText("9 returned");
+  const attempt = replay.getByRole("slider", { name: "Download attempt" });
+  await attempt.press("Home");
+  await expect(whole).toContainText("10 downloads");
+  await expect(single).toContainText("10 downloads");
+  await attempt.press("ArrowRight");
+  await expect(whole).toContainText("20 downloads");
+  await expect(single).toContainText("11 downloads");
+  await replay.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(replay.getByRole("slider", { name: "Compare trace IDs" })).toBeVisible();
+});
+
 test("an Amazon configuration push plays on demand and pauses in a hidden category", async ({ page }) => {
   await page.goto("/#work");
   await page.locator('[data-artwork="amazon"]').scrollIntoViewIfNeeded();
@@ -459,8 +481,8 @@ test("research shows published results and keeps only the CML animation", async 
   await cml.locator('.portfolio-details > summary').click();
   const details = cml.locator(".portfolio-details");
   await expect(details).toContainText(/deception detector/i);
-  await expect(details).toContainText(/shared classifier/i);
-  await expect(details).toContainText(/new scenarios/i);
+  await expect(details).toContainText(/final token/i);
+  await expect(details).toContainText(/Llama and Qwen/i);
   await expect(cml.locator('.animated-artwork')).toBeVisible();
   await expect(page.locator('#research .animated-artwork')).toHaveCount(1);
 
@@ -550,6 +572,8 @@ test("the gallery content and native disclosures remain available without JavaSc
   }
   await page.getByRole("navigation", { name: "Portfolio categories", exact: true }).getByRole("link", { name: "Research", exact: true }).click();
   await expect(page).toHaveURL(/#research$/);
+  // The URL changes before the browser finishes scrolling to the native anchor.
+  await expect.poll(() => page.locator("#research").evaluate(panel => Math.abs(panel.getBoundingClientRect().top))).toBeLessThanOrEqual(1);
   const details = page.locator('#research .portfolio-details').filter({ hasText: "Wasserstein Regimes" });
   await details.locator(":scope > summary").click();
   await expect(details).toContainText("did not demonstrate an advantage over four simpler baselines");
