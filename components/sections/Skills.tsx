@@ -108,6 +108,7 @@ const skillLogos: Record<string, string> = {
   "Next.js": "nextjs",
   Git: "git",
   "CI/CD Pipelines": "githubactions",
+  MCP: "mcp",
   pytest: "pytest",
 };
 
