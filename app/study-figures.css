@@ -5,9 +5,10 @@
 #research .artwork-window-content { container-type: inline-size; }
 #research .artwork-window-dialog:modal .animated-artwork-scene { aspect-ratio: 480 / 244; min-height: 315px; width: 100%; }
 .artwork-cml { --study-ink: #205f9b; --artwork-font: "Helvetica Neue", Arial, sans-serif; }
-.artwork-wasserstein { --study-ink: #a3490c; --artwork-font: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
+.artwork-wasserstein { --study-ink: #a3490c; }
 .artwork-aster { --study-ink: #166b43; --artwork-font: system-ui, sans-serif; }
-.artwork-gcinf { --study-ink: #144d9b; --artwork-font: "Times New Roman", Times, serif; }
+.artwork-gcinf { --study-ink: #144d9b; }
+.artwork-wasserstein, .artwork-gcinf { --artwork-font: "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; }
 
 #research .animated-artwork {
   --study-heading: clamp(16px, 4.25cqw, 25px);
@@ -70,7 +71,6 @@
 .research-figure-link svg { width: 1em; height: 1em; }
 .study > svg { width: 100%; flex: 1; min-height: 0; }
 .study-chart { font-size: 13px; fill: currentColor; }
-.artwork-gcinf .study-chart { font-size: 14px; }
 .study-key, .study-key label { display: flex; align-items: center; gap: 3cqw; }
 .study-key, .forecast-readout { color: #323236; min-height: 24px; font-size: var(--study-small); }
 .study-key label { flex: 1; }
