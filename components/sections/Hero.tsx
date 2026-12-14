@@ -30,12 +30,12 @@ export function Hero() {
       </div>
 
       <div className="hero-copy">
-        <h1>Software engineering and machine learning research.</h1>
+        <h1>{site.tagline}</h1>
         <p className="hero-education">Columbia Computer Science · Class of 2028</p>
         <p>
-          I build earnings forecasts and financial search systems, and study
-          deceptive communication in language models at Columbia’s Creative
-          Machines Lab.
+          I build forecasting pipelines and tools to search SEC filings.
+          At Columbia’s Creative Machines Lab, I also study how to detect
+          misleading answers from language models.
         </p>
         <ul className="hero-proof" aria-label="Selected credentials">
           <li>Former Amazon Software Development Engineer Intern</li>

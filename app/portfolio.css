@@ -17,8 +17,8 @@
 .hero-top-links .hero-resume { min-height: 40px; padding-inline: 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); }
 .hero-top-links .hero-resume:hover { border-color: var(--ink-2); background: var(--surface); color: var(--ink); text-decoration: none; }
 .hero-copy { margin-top: 46px; }
-.hero h1 { max-width: 25ch; font-size: clamp(34px, 4vw, 52px); line-height: 1.12; letter-spacing: -.05em; text-wrap: initial; }
-.hero-copy p { max-width: 60ch; margin-top: 12px; font-size: 16px; line-height: 1.65; }
+.hero h1 { max-width: 25ch; font-size: clamp(34px, 4vw, 52px); line-height: 1.12; letter-spacing: -.05em; }
+.hero-copy p { max-width: 60ch; margin-top: 12px; font-size: 16px; line-height: 1.65; text-wrap: balance; }
 .hero-copy .hero-education { margin-top: 24px; color: var(--ink); font-weight: 500; }
 /* Credentials are the strongest evidence in the introduction, so they read as labels rather than fine print. */
 .hero-proof { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; color: var(--ink); font-size: 13px; font-weight: 500; line-height: 1.45; }
@@ -197,7 +197,6 @@
 .publication-row h3 { max-width: 48ch; font-size: 21px; line-height: 1.4; }
 .publication-meta, .citation-tag { font-size: 13px; font-family: var(--font-sans), sans-serif; }
 .contact-section { display: block; min-height: 0; }
-.contact-interest { max-width: 40ch; font-size: 26px; line-height: 1.4; margin-bottom: 24px; }
 .contact-email-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .contact-email { font-size: 20px; }
 .contact-copy {
@@ -260,7 +259,6 @@
   .coursework-block { grid-row: 4; grid-column: 1; }
   .coursework-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .skill-row { grid-template-columns: 1fr; gap: 5px; padding-block: 10px; }
-  .contact-interest { font-size: 24px; }
   .site-main + .site-footer { width: calc(100% - 40px); }
 }
 /* Three tabs no longer fit count pills on the narrowest phones, so the counts return to plain figures. */

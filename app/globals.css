@@ -186,7 +186,6 @@ a:hover .link-arrow, a:focus-visible .link-arrow { opacity: 1; }
 .publication-arrow { margin-top: 32px; }
 .publication-row:hover h3, .publication-row:focus-visible h3 { color: var(--ink); }
 .contact-section { display: grid; min-height: 54svh; align-items: center; padding-block: 100px; border-top: 1px solid var(--line); background: var(--paper); }
-.contact-interest { max-width: 22ch; margin: 0 0 32px; color: var(--ink); font-size: clamp(30px, 3.5vw, 48px); line-height: 1.2; letter-spacing: -.045em; }
 .contact-email { display: inline-block; color: var(--gold); font-size: clamp(17px, 1.7vw, 23px); }
 .contact-links { display: flex; flex-wrap: wrap; gap: 20px 26px; margin-top: 34px; color: var(--ink-2); font-size: 11px; }
 .site-footer { display: flex; width: min(calc(100% - 48px), 1120px); justify-content: space-between; gap: 24px; margin-inline: auto; padding: 28px 0 36px; color: var(--ink-3); font-family: var(--font-mono), monospace; font-size: 9px; }

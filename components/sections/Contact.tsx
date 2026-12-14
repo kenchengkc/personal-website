@@ -27,11 +27,6 @@ export function Contact() {
       <div className="reading-column">
         <h2 className="section-kicker">Contact</h2>
 
-        <p className="contact-interest">
-          Seeking software engineering, quantitative development, and machine
-          learning research internships.
-        </p>
-
         <div className="contact-email-row">
           <a className="contact-email" href={`mailto:${site.email}`}>
             {site.email}<ArrowUpRight />

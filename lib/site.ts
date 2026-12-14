@@ -1,8 +1,8 @@
 export const site = {
   name: "Ken Cheng",
   url: "https://kencheng.me",
-  tagline: "Columbia CS · Software Engineering · Machine Learning Research",
-  description: "Ken Cheng: Columbia Computer Science, Class of 2028. Former Amazon software engineering intern, Creative Machines Lab researcher, and Quantiv founder building financial forecasting and retrieval systems.",
+  tagline: "Software engineering and AI/ML infrastructure.",
+  description: "Ken Cheng studies computer science at Columbia and focuses on software engineering and AI/ML infrastructure. He also researches deception in language models.",
   email: "kc3843@columbia.edu",
   phone: "(917) 431-3478",
   location: "New York, NY",
