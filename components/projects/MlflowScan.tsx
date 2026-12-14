@@ -41,8 +41,8 @@ function Lookup({ from, to, travel }: { from: number; to: number; travel: number
   </>;
 }
 
-export const MlflowScan = memo(function MlflowScan({ phase, progress }: {
-  phase: "individual" | "probe" | "bulk"; progress: number;
+export const MlflowScan = memo(function MlflowScan({ phase, progress, showProbeLabel = true }: {
+  phase: "individual" | "probe" | "bulk"; progress: number; showProbeLabel?: boolean;
 }) {
   const probing = phase === "probe";
   const bulk = phase === "bulk";
@@ -65,7 +65,7 @@ export const MlflowScan = memo(function MlflowScan({ phase, progress }: {
       : "The original search walks trace headers from oldest to newest and checks spans and archive tags individually."}>
     {tables.map((table, column) => (
       <div className={styles.table} key={table}>
-        <span>{faster && column === 0 && progress < 1 ? probeLabel : table}</span>
+        <span>{showProbeLabel && faster && column === 0 && progress < 1 ? probeLabel : table}</span>
         <div className={styles.records}>
           {rows.map(row => {
             const read = bulk ? row < sweep * rows.length

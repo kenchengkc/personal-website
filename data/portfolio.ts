@@ -1,3 +1,5 @@
+import { site } from "@/lib/site";
+
 export type MetricCount = {
   from: number;
   to: number;
@@ -88,9 +90,10 @@ export const featuredProjects: FeaturedProject[] = [
     ],
     stack: "Next.js, TypeScript, Python, LightGBM, DuckDB, Parquet, PostgreSQL, Redis, FastAPI",
     links: [
-      { href: "https://usequantiv.com", label: "Open Quantiv" },
-      { href: "https://usequantiv.com/validation", label: "Check past forecasts" },
-      { href: "https://github.com/kenchengkc/quantiv", label: "Source" },
+      { href: "/projects/quantiv", label: "Compare forecast errors" },
+      { href: site.links.quantiv, label: "Open Quantiv" },
+      { href: site.links.quantivValidation, label: "Check past forecasts" },
+      { href: site.links.quantivRepo, label: "Source" },
     ],
     demo: "quantiv",
   },
@@ -148,10 +151,11 @@ export const featuredProjects: FeaturedProject[] = [
     ],
     stack: "Python, PostgreSQL, MLflow, S3",
     links: [
+      { href: "/projects/mlflow", label: "Run the comparison" },
       { href: "/media/research/mlflow-query-latency.png", label: "View timing chart" },
-      { href: "https://kenchengkc.github.io/mlflow-trace-archive-bench/guides/strategy-study/#what-changed-at-one-million-traces", label: "Compare query plans" },
-      { href: "https://kenchengkc.github.io/mlflow-trace-archive-bench/guides/archive-read-outcomes/#returning-healthy-traces-from-a-failed-batch", label: "Read the retry study" },
-      { href: "https://github.com/kenchengkc/mlflow-trace-archive-bench", label: "Benchmark code" },
+      { href: site.links.mlflowPlans, label: "Compare query plans" },
+      { href: site.links.mlflowRetries, label: "Read the retry study" },
+      { href: site.links.mlflowRepo, label: "Benchmark code" },
       { href: "https://github.com/mlflow/mlflow/pull/28241", label: "Proposed MLflow change" },
     ],
     demo: "mlflow",
@@ -218,7 +222,7 @@ export const otherWork: OtherWork[] = [
     title: "Aster",
     meta: "Parallel Hyperparameter Tuning for Noisy Simulations · Sep 2026 – Present",
     detail: "A simulation can look promising by chance. I built Aster to test settings in parallel on the same random samples, drop weaker candidates early and check the winner on fresh samples. In one synthetic experiment with 16 candidates, Aster picked the same winner as a full search in 72 evaluations, down from 432.",
-    href: "https://aster-hpo.vercel.app",
+    href: site.links.aster,
   },
   {
     title: "GC-INF Traffic Forecasting",

@@ -71,7 +71,14 @@ function ResearchEntry({ item, artwork }: { item: typeof otherWork[number]; artw
         </summary>
         <div className="portfolio-description">
           <p>{item.detail}</p>
-          {item.href && <div className="portfolio-links"><a href={item.href} target="_blank" rel="noopener noreferrer">{artwork === "gcinf" ? "Read the paper" : "Explore the project"}<ArrowUpRight /></a></div>}
+          {item.href && (
+            <div className="portfolio-links">
+              {artwork === "aster" && (
+                <a href="/projects/aster" target="_blank" rel="noopener noreferrer">Compare CPU and GPU<ArrowUpRight /></a>
+              )}
+              <a href={item.href} target="_blank" rel="noopener noreferrer">{artwork === "gcinf" ? "Read the paper" : "Explore the project"}<ArrowUpRight /></a>
+            </div>
+          )}
         </div>
       </details>
     </article>

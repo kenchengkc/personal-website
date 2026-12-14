@@ -1,0 +1,102 @@
+.panel {
+  --toggle-ink: #d9e3e7;
+  --toggle-selected-ink: #0b2b26;
+  --toggle-selected-bg: #c4e7da;
+  --model: #71e0bf;
+  --baseline: #f0bd74;
+  margin-top: 25px;
+  overflow: hidden;
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px #94a5b340;
+  background: #0c1a22;
+  color: #f2f5f6;
+}
+
+.panel :focus-visible { outline-color: #98e1d1; }
+
+.header, .legend, .results {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.header {
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 26px;
+  border-bottom: 1px solid #33414b;
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.plot { padding: 19px 33px 12px; }
+.legend { flex-wrap: wrap; justify-content: flex-start; gap: 9px 22px; font-size: 14px; }
+.legend span { display: inline-flex; align-items: center; gap: 8px; }
+.legend small { margin-left: auto; color: #c0cdd5; font-size: 13px; }
+.legend span::before { content: ""; width: 18px; height: 3px; background: var(--model); }
+.legend span + span::before { background: var(--baseline); }
+
+.plot svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 290px;
+  overflow: visible;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  cursor: crosshair;
+  touch-action: pan-y;
+  user-select: none;
+}
+
+.plot text { fill: #b7c4ca; }
+.axis { font-size: 12px; color: #c5d2d9; margin-top: 16px; }
+.plot svg + .axis { margin-top: 8px; text-align: center; }
+.plot input { display: block; width: 94%; margin: 10px auto 0; accent-color: #77d8bf; cursor: pointer; }
+
+.results {
+  gap: 10px;
+  padding: 16px 32px;
+  border-top: 1px solid #33414b;
+  font-size: 13px;
+  color: #c2d2d8;
+}
+
+.results strong {
+  display: block;
+  font-size: 21px;
+  letter-spacing: -.025em;
+  font-weight: 550;
+  font-variant-numeric: tabular-nums;
+  color: #f5fafc;
+}
+
+.panel .model { color: var(--model); }
+.panel .baseline { color: var(--baseline); }
+.date { margin-top: 12px; color: #516474; font-size: 12px; }
+
+@media (max-width: 720px) {
+  .header { padding: 12px 14px; gap: 8px; }
+  .plot { padding: 13px 16px; }
+  .legend { gap: 7px 15px; font-size: 13px; }
+  .legend small { display: none; }
+  .plot svg { font-size: 22px; margin: 6px 0; max-height: none; }
+  .axis { font-size: 11px; }
+  .results {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    font-size: 12px;
+    padding: 15px 17px;
+    gap: 14px 8px;
+  }
+  .results strong { font-size: 18px; }
+}
+
+@media (max-width: 580px) {
+  .plot svg { aspect-ratio: 700 / 418; font-size: 27px; }
+}
+
+@media (max-width: 380px) {
+  .legend { font-size: 12px; }
+  .results { padding-inline: 13px; }
+}

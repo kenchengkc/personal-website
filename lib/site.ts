@@ -16,6 +16,12 @@ export const site = {
   },
   links: {
     quantiv: "https://usequantiv.com",
+    quantivValidation: "https://usequantiv.com/validation",
+    quantivRepo: "https://github.com/kenchengkc/quantiv",
+    aster: "https://aster-hpo.vercel.app",
+    mlflowPlans: "https://kenchengkc.github.io/mlflow-trace-archive-bench/guides/strategy-study/#what-changed-at-one-million-traces",
+    mlflowRetries: "https://kenchengkc.github.io/mlflow-trace-archive-bench/guides/archive-read-outcomes/#returning-healthy-traces-from-a-failed-batch",
+    mlflowRepo: "https://github.com/kenchengkc/mlflow-trace-archive-bench",
     fdre: "https://thefdre.com",
     fdreRepo: "https://github.com/kenchengkc/the-financial-document-retrieval-engine",
     gcinf:

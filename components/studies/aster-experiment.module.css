@@ -1,0 +1,83 @@
+.panel {
+  margin-top: 25px;
+  overflow: hidden;
+  border-radius: 9px;
+  box-shadow: 0 0 0 1px #94a5b340;
+  background: #fcfbf7;
+  color: #222d32;
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 13px 22px;
+  border-bottom: 1px solid #dcded7;
+}
+
+.workload { --toggle-selected-bg: #195e51; }
+.figure { margin: 0; padding: 22px 30px 12px; }
+.paths { margin-bottom: 13px; font-size: 15px; font-weight: 500; }
+.plot, .plot dd { margin: 0; }
+
+.row, .ticks {
+  --series: #37567b;
+  display: grid;
+  grid-template-columns: 144px 1fr 94px;
+  gap: 15px;
+  align-items: center;
+  min-height: 48px;
+  line-height: 1.2;
+  font-size: 15px;
+}
+
+.row[data-gpu="true"] { --series: #166753; }
+.result { font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; color: var(--series); }
+.grid {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  background: linear-gradient(to right, #d6dcd8 1px, transparent 1px) 0 0 / 20% 100%;
+  border-right: 1px solid #d6dcd8;
+}
+
+.grid span { position: relative; background: var(--series); height: 2px; }
+.grid span::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 0;
+  transform: translate(50%, -50%);
+  width: 12px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--series);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .grid span { transition: width 550ms cubic-bezier(.2, .8, .3, 1); }
+}
+
+.ticks { font-size: 12px; min-height: 26px; color: #4e5b58; }
+.ticks div { grid-column: 2; display: flex; justify-content: space-between; }
+.ticks span { width: 0; display: flex; justify-content: center; }
+.figure figcaption { text-align: center; font-size: 13px; margin-top: 6px; color: #39443f; }
+.note { padding: 12px 25px; background: #f0f1eb; color: #475651; text-align: center; font-size: 12px; }
+
+@media (max-width: 720px) {
+  .controls { padding: 12px 14px; gap: 8px; }
+  .figure { padding: 17px 15px; }
+  .paths { font-size: 13px; text-wrap: balance; }
+  .row, .ticks { grid-template-columns: 85px 1fr 61px; font-size: 12px; gap: 8px; }
+  .row { min-height: 43px; }
+  .grid span::after { width: 9px; }
+  .ticks { font-size: 10px; }
+  .figure figcaption, .note { font-size: 12px; text-wrap: balance; }
+  .note { padding: 11px; }
+}
+@media (max-width: 380px) {
+  .row, .ticks { grid-template-columns: 66px 1fr 54px; }
+  .ticks div span:nth-child(even) { visibility: hidden; }
+}
