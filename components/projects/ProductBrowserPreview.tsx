@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Pause, Play, RotateCcw } from "lucide-react";
+import { WindowStudyLink } from "./ArtworkWindow";
 import { usePageVisible, useReducedMotion } from "./playback-preferences";
 
 const products = {
@@ -154,6 +155,7 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
           ><span className="product-browser-light is-green" /></button>
         </div>
         <span className="product-browser-domain">{product.domain}</span>
+        {kind === "quantiv" && <WindowStudyLink study={kind} name={product.name} />}
       </div>
       <div className="product-browser-screen">
         <video

@@ -89,7 +89,7 @@ function Allocation({ early, round, stage }: { early: boolean; round: number; st
 }
 
 export function AsterArtwork() {
-  return <ArtworkWindow name="Aster">
+  return <ArtworkWindow name="Aster" study="aster">
     <AnimatedArtwork label="One synthetic experiment comparing search budgets" steps={raceSteps} timeline={raceTimeline}>
       {(stage, frame) => <StudyFigure {...raceSteps[stage]}>
         <div className="allocations">

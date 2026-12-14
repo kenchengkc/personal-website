@@ -147,7 +147,7 @@ export function MlflowArtwork() {
 
   const ControlIcon = finished ? RotateCcw : paused ? Play : Pause;
   const controlLabel = finished ? "Replay benchmark" : paused ? "Resume benchmark" : "Pause benchmark";
-  return <ArtworkWindow name="MLflow" title="MLflow benchmark">
+  return <ArtworkWindow name="MLflow" study="mlflow">
     <figure ref={figure} className="mlflow-preview" aria-label="MLflow trace search and archive retries">
       <div className="mlflow-lanes">
         {retries ? <>

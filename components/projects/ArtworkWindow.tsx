@@ -1,11 +1,26 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ArrowUpRight } from "lucide-react";
+import { studyLinks } from "@/data/portfolio";
+
+type Study = keyof typeof studyLinks;
+
+export function WindowStudyLink({ study, name }: { study: Study; name: string }) {
+  const { href, label } = studyLinks[study];
+  return (
+    <a className="window-study-link" href={href} target="_blank" rel="noopener noreferrer"
+      title={label} aria-label={`Interactive study for ${name} (opens in a new tab)`}>
+      Interactive study<ArrowUpRight size={14} aria-hidden />
+    </a>
+  );
+}
 
 /** One persistent scene moves into the browser's modal layer without restarting. */
-export function ArtworkWindow({ name, title = name, className, children }: {
+export function ArtworkWindow({ name, title = name, study, className, children }: {
   name: string;
   title?: string;
+  study?: Study;
   className?: string;
   children: ReactNode;
 }) {
@@ -82,6 +97,7 @@ export function ArtworkWindow({ name, title = name, className, children }: {
           ><span className="product-browser-light is-green" /></button>
         </div>
         <span className="product-browser-domain">{title}</span>
+        {study && <WindowStudyLink study={study} name={name} />}
       </div>
       <div className="artwork-window-content">{children}</div>
     </dialog>

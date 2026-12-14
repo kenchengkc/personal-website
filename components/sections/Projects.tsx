@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import Image from "next/image";
 import { Arrow, ArrowUpRight } from "@/components/icons/Icons";
 import { ProjectArtwork, type ArtworkKind } from "@/components/projects/ProjectArtwork";
-import { featuredProjects, otherWork, type FeaturedProject } from "@/data/portfolio";
+import { featuredProjects, otherWork, studyLinks, type FeaturedProject } from "@/data/portfolio";
 import { site } from "@/lib/site";
 
 const categories = ["work", "research", "awards"] as const;
@@ -74,7 +74,7 @@ function ResearchEntry({ item, artwork }: { item: typeof otherWork[number]; artw
           {item.href && (
             <div className="portfolio-links">
               {artwork === "aster" && (
-                <a href="/projects/aster" target="_blank" rel="noopener noreferrer">Compare CPU and GPU<ArrowUpRight /></a>
+                <a href={studyLinks.aster.href} target="_blank" rel="noopener noreferrer">{studyLinks.aster.label}<ArrowUpRight /></a>
               )}
               <a href={item.href} target="_blank" rel="noopener noreferrer">{artwork === "gcinf" ? "Read the paper" : "Explore the project"}<ArrowUpRight /></a>
             </div>

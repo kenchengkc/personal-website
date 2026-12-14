@@ -467,8 +467,8 @@ test("interactive research figures distinguish examples from measured results an
 
   const aster = page.locator('[data-artwork="aster"]');
   await expect(aster).toContainText("100 independent audit evaluations");
-  await expect(aster.getByRole("link").first()).toHaveAttribute("href", "/media/research/aster-full-budget.svg");
-  await expect(aster.getByRole("link").last()).toHaveAttribute("href", "/media/research/aster-replication-race.svg");
+  await expect(aster.getByRole("link", { name: /full-budget allocation/ })).toHaveAttribute("href", "/media/research/aster-full-budget.svg");
+  await expect(aster.getByRole("link", { name: /replication-race allocation/ })).toHaveAttribute("href", "/media/research/aster-replication-race.svg");
   await aster.getByRole("button", { name: "Screen", exact: true }).click();
   await expect(aster.locator(".allocation span")).toHaveText(["48", "48"]);
   await aster.getByRole("button", { name: "Compare", exact: true }).click();

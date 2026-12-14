@@ -29,6 +29,12 @@ export type FeaturedProject = {
   demo: "amazon" | "quantiv" | "fdre" | "mlflow" | "embers";
 };
 
+export const studyLinks = {
+  mlflow: { href: "/projects/mlflow", label: "Run the comparison" },
+  aster: { href: "/projects/aster", label: "Compare CPU and GPU" },
+  quantiv: { href: "/projects/quantiv", label: "Compare forecast errors" },
+};
+
 export const featuredProjects: FeaturedProject[] = [
   {
     name: "Amazon",
@@ -90,7 +96,7 @@ export const featuredProjects: FeaturedProject[] = [
     ],
     stack: "Next.js, TypeScript, Python, LightGBM, DuckDB, Parquet, PostgreSQL, Redis, FastAPI",
     links: [
-      { href: "/projects/quantiv", label: "Compare forecast errors" },
+      studyLinks.quantiv,
       { href: site.links.quantiv, label: "Open Quantiv" },
       { href: site.links.quantivValidation, label: "Check past forecasts" },
       { href: site.links.quantivRepo, label: "Source" },
@@ -151,7 +157,7 @@ export const featuredProjects: FeaturedProject[] = [
     ],
     stack: "Python, PostgreSQL, MLflow, S3",
     links: [
-      { href: "/projects/mlflow", label: "Run the comparison" },
+      studyLinks.mlflow,
       { href: "/media/research/mlflow-query-latency.png", label: "View timing chart" },
       { href: site.links.mlflowPlans, label: "Compare query plans" },
       { href: site.links.mlflowRetries, label: "Read the retry study" },
