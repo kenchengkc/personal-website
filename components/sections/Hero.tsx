@@ -33,9 +33,9 @@ export function Hero() {
         <h1>{site.tagline}</h1>
         <p className="hero-education">Columbia Computer Science · Class of 2028</p>
         <p>
-          At Amazon, I built a service to track model dependencies and
-          standardized configuration across 20+ forecasting pipelines. I also
-          benchmark faster ways to search and archive traces in MLflow.
+          I like building tools that help engineers run models at scale and
+          trace a single prediction back to the data and code behind it.
+          At Columbia, I also study how to detect deception in language models.
         </p>
         <ul className="hero-proof" aria-label="Selected credentials">
           <li>Former Amazon Software Development Engineer Intern</li>
