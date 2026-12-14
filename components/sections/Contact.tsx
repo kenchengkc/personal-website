@@ -27,6 +27,11 @@ export function Contact() {
       <div className="reading-column">
         <h2 className="section-kicker">Contact</h2>
 
+        <p className="contact-intro">
+          I’m always open to new projects and opportunities. If you think I’d be
+          a good fit, I’d love to hear from you.
+        </p>
+
         <div className="contact-email-row">
           <a className="contact-email" href={`mailto:${site.email}`}>
             {site.email}<ArrowUpRight />

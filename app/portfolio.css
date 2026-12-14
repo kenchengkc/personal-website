@@ -197,6 +197,7 @@
 .publication-row h3 { max-width: 48ch; font-size: 21px; line-height: 1.4; }
 .publication-meta, .citation-tag { font-size: 13px; font-family: var(--font-sans), sans-serif; }
 .contact-section { display: block; min-height: 0; }
+.contact-intro { max-width: 54ch; margin: 0 0 16px; color: var(--ink-2); line-height: 1.65; text-wrap: balance; }
 .contact-email-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .contact-email { font-size: 20px; }
 .contact-copy {
