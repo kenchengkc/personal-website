@@ -48,6 +48,7 @@ export function BinaryRainArtwork() {
     let rainLeadIn = 0;
     let lastTime = 0;
     let visible = false;
+    let heroBottom = 0;
     let lastScrollX = window.scrollX;
     let lastScrollY = window.scrollY;
     // Preserve a scroll that happened before this component hydrated.
@@ -105,7 +106,7 @@ export function BinaryRainArtwork() {
           complete = true;
           elapsed = ASSEMBLY_DURATION;
           node!.dataset.phase = "complete";
-          renderer?.draw(elapsed, rainLeadIn);
+          if (canvas!.width) renderer?.draw(elapsed, rainLeadIn);
         }
       } else {
         prepareRenderer();
@@ -121,8 +122,18 @@ export function BinaryRainArtwork() {
       lastTime = 0;
     }
 
-    function updateVisibility() {
+    function updateVisibility(resized = false) {
       const bounds = canvas!.getBoundingClientRect();
+      heroBottom = bounds.bottom + window.scrollY;
+      // Keep the digit sheet but release the canvas buffers past the intro.
+      // CSS sizes the window independently of the drawing surface.
+      if (bounds.bottom <= 0) {
+        if (canvas!.width) canvas!.width = 0;
+      } else if (renderer && (resized || !canvas!.width)) {
+        renderer.resize(stage!.getBoundingClientRect().width);
+        renderer.draw(elapsed, rainLeadIn);
+        node!.dataset.ready = "true";
+      }
       const nextVisible = bounds.bottom > 0 && bounds.top < window.innerHeight;
       if (visible === nextVisible) return;
       visible = nextVisible;
@@ -130,7 +141,11 @@ export function BinaryRainArtwork() {
     }
 
     function handleScroll() {
-      if (complete) return;
+      if (complete) {
+        // A jump back to the intro can paint before the intersection callback.
+        if (!canvas!.width && window.scrollY < heroBottom) updateVisibility();
+        return;
+      }
       const moved = window.scrollX !== lastScrollX || window.scrollY !== lastScrollY;
       lastScrollX = window.scrollX;
       lastScrollY = window.scrollY;
@@ -142,12 +157,7 @@ export function BinaryRainArtwork() {
     }
 
     function resize() {
-      if (renderer) {
-        renderer.resize(stage!.getBoundingClientRect().width);
-        renderer.draw(elapsed, rainLeadIn);
-        node!.dataset.ready = "true";
-      }
-      updateVisibility();
+      updateVisibility(true);
       prepareRenderer();
     }
 
@@ -155,7 +165,7 @@ export function BinaryRainArtwork() {
     // resolution. The 2x desktop atlas is never requested by a small phone.
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
-    const observer = new IntersectionObserver(updateVisibility, { threshold: [0, 1] });
+    const observer = new IntersectionObserver(() => updateVisibility(), { threshold: [0, 1] });
     observer.observe(canvas);
     window.addEventListener("scroll", handleScroll, { passive: true });
     reducedMotion.addEventListener("change", syncAnimation);

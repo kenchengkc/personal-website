@@ -18,9 +18,14 @@ const products = {
   },
 } as const;
 
-function revealPresentedFrame(player: HTMLVideoElement) {
+// Keep decoders warm through quick scrolls and category switches.
+const releaseAfterMs = 10_000;
+
+function revealPresentedFrame(player: HTMLVideoElement, savedFrame: HTMLCanvasElement | null) {
   const reveal = () => {
-    if (player.readyState >= 2 && !player.seeking) player.dataset.frameReady = "true";
+    if (player.readyState < 2 || player.seeking) return;
+    player.dataset.frameReady = "true";
+    if (savedFrame?.width) savedFrame.width = 0;
   };
   const afterPaint = () => requestAnimationFrame(() => requestAnimationFrame(reveal));
   // A loaded/playing event can precede the first presented frame. Keep the
@@ -34,8 +39,10 @@ function revealPresentedFrame(player: HTMLVideoElement) {
 
 export function ProductBrowserPreview({ kind }: { kind: keyof typeof products }) {
   const product = products[kind];
+  const source = `/media/${kind}-preview.mp4`;
   const root = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  const savedFrame = useRef<HTMLCanvasElement>(null);
   const dialog = useRef<HTMLDialogElement>(null);
   const enlargedVideo = useRef<HTMLVideoElement>(null);
   const expandButton = useRef<HTMLButtonElement>(null);
@@ -77,18 +84,46 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
   }, [expanded]);
 
   useEffect(() => {
+    let releaseTimer: number | undefined;
+    function releaseRecording() {
+      const player = video.current;
+      const still = savedFrame.current;
+      if (!player?.paused || !still || dialog.current?.open) return;
+      if (player.readyState >= 1) resumeTime.current = player.currentTime;
+      // Keep one full-resolution frame, or leave the existing poster in place
+      // if the recording is still loading.
+      if (player.readyState >= 2 && !player.seeking) {
+        const context = still.getContext("2d");
+        if (!context) return;
+        still.width = player.videoWidth;
+        still.height = player.videoHeight;
+        context.drawImage(player, 0, 0);
+      }
+      delete player.dataset.frameReady;
+      // A browser may ignore preload="none" and refill the decoder on load().
+      player.preload = "none";
+      player.removeAttribute("src");
+      player.load();
+    }
     const observer = new IntersectionObserver(([entry]) => {
+      window.clearTimeout(releaseTimer);
       // Start buffering as the edge appears. Playback still waits for a
       // quarter of the window, and an offscreen page load fetches no video.
       const player = video.current;
-      if (entry.intersectionRatio > 0 && visible && !reducedMotion && player?.preload === "none") {
-        player.preload = "metadata";
+      if (entry.intersectionRatio > 0 && visible && player) {
+        if (!reducedMotion && player.preload === "none") player.preload = "metadata";
+        if (!player.hasAttribute("src")) player.src = source;
+      } else if (player && (player.readyState > 0 || player.networkState === HTMLMediaElement.NETWORK_LOADING || player.preload !== "none")) {
+        releaseTimer = window.setTimeout(releaseRecording, releaseAfterMs);
       }
-      setInView(entry.isIntersecting && entry.intersectionRatio >= .25);
+      setInView(visible && entry.intersectionRatio >= .25);
     }, { threshold: [.001, .25] });
     if (root.current) observer.observe(root.current);
-    return () => observer.disconnect();
-  }, [visible, reducedMotion]);
+    return () => {
+      window.clearTimeout(releaseTimer);
+      observer.disconnect();
+    };
+  }, [visible, reducedMotion, source]);
 
   useEffect(() => {
     const player = expanded ? enlargedVideo.current : video.current;
@@ -124,6 +159,11 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
 
   function updatePlaying(event: SyntheticEvent<HTMLVideoElement>, value: boolean) {
     if (event.currentTarget === activeVideo()) setPlaying(value);
+  }
+
+  function showFrame(event: SyntheticEvent<HTMLVideoElement>) {
+    const player = event.currentTarget;
+    revealPresentedFrame(player, player === video.current ? savedFrame.current : null);
   }
 
   function pause() {
@@ -170,7 +210,7 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
       <div className="product-browser-screen">
         <video
           ref={enlarged ? enlargedVideo : video}
-          src={`/media/${kind}-preview.mp4`}
+          src={source}
           preload="none"
           muted
           playsInline
@@ -179,10 +219,10 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
           onLoadStart={event => { delete event.currentTarget.dataset.frameReady; }}
           onLoadedMetadata={event => {
             if (event.currentTarget === activeVideo() && resumeTime.current > 0) event.currentTarget.currentTime = resumeTime.current;
-            revealPresentedFrame(event.currentTarget);
+            showFrame(event);
           }}
-          onLoadedData={event => revealPresentedFrame(event.currentTarget)}
-          onSeeked={event => revealPresentedFrame(event.currentTarget)}
+          onLoadedData={showFrame}
+          onSeeked={showFrame}
           onPlay={event => updatePlaying(event, true)}
           onPause={event => updatePlaying(event, false)}
         />
@@ -194,6 +234,7 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
           width={1000} height={680} alt=""
           decoding={upgrade ? "async" : "sync"}
         />
+        {!enlarged && <canvas ref={savedFrame} width={0} height={0} aria-hidden="true" />}
       </div>
       <div className="product-browser-footer">
         <div className="product-browser-controls">

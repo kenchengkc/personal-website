@@ -2,6 +2,25 @@ import { expect, test } from "@playwright/test";
 
 test.use({ deviceScaleFactor: 2, launchOptions: { args: ["--enable-low-end-device-mode"] } });
 
+test("the offscreen hero releases its drawing surface and restores the exact finished frame", async ({ page }) => {
+  await page.goto("/");
+  const hero = page.locator(".hero-binary-art");
+  await expect(hero).toHaveAttribute("data-ready", "true");
+  await page.evaluate(() => scrollTo({ top: 1, behavior: "instant" }));
+  await expect(hero).toHaveAttribute("data-phase", "complete");
+  const canvas = hero.locator("canvas");
+  const before = await canvas.evaluateHandle((node: HTMLCanvasElement) => node.toDataURL());
+  await page.locator("#work").evaluate(node => node.scrollIntoView({ behavior: "instant" }));
+  await expect(canvas).toHaveJSProperty("width", 0);
+  const restored = await canvas.evaluate(async (node: HTMLCanvasElement, pixels) => {
+    scrollTo({ top: 0, behavior: "instant" });
+    await new Promise(requestAnimationFrame);
+    return node.toDataURL() === pixels;
+  }, before);
+  expect(restored).toBe(true);
+  await before.dispose();
+});
+
 test("Retina rain starts from one sheet under 16 MiB without per-strand copies", async ({ page }) => {
   await page.addInitScript(() => {
     const sources = new Set<CanvasImageSource>();
