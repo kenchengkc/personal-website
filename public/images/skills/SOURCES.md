@@ -1,5 +1,7 @@
 # Skill logo sources
 
+Run `node scripts/generate-skill-icons.mjs` after changing a logo to rebuild the shared `public/images/skills.svg` file.
+
 SVG artwork copied unchanged from [Devicon](https://github.com/devicons/devicon) at commit `4fbcc685c9a85434bc01b1c236c9076f54806236` on October 26, 2026. Original paths and colors are preserved. Display size is controlled by CSS.
 
 Devicon is MIT licensed; the complete notice is included in `LICENSE-DEVICON.txt`. Product names and marks belong to their respective owners and identify the technologies listed.

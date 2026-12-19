@@ -56,42 +56,42 @@ export function BinaryRainArtwork() {
     let started = lastScrollX !== 0 || lastScrollY !== 0;
     let complete = false;
     let disposed = false;
-    let atlasScale: AtlasScale | undefined;
+    let activeAtlas: Awaited<ReturnType<typeof loadBrainAtlas>> | undefined;
     let requestedScale: AtlasScale | undefined;
-    let stillFrame: { url?: string; image?: HTMLImageElement } | undefined;
+    let stillFrame: HTMLImageElement | undefined;
 
     function discardFrame() {
       if (!stillFrame) return;
-      if (stillFrame.url) URL.revokeObjectURL(stillFrame.url);
+      if (stillFrame.src) URL.revokeObjectURL(stillFrame.src);
       stillFrame = undefined;
       canvas!.style.removeProperty("background");
     }
 
-    // Keep only the compressed final frame while the gallery is on screen.
-    function saveFrame() {
-      const saved = {};
-      stillFrame = saved;
-      canvas!.toBlob(blob => {
-        if (stillFrame !== saved) return;
-        if (!blob) return discardFrame();
-        stillFrame.url = URL.createObjectURL(blob);
-        if (window.scrollY < heroBottom + RETURN_MARGIN) void prepareFrame();
-      });
+    function showFrame() {
+      if (renderer || !stillFrame?.naturalWidth) return;
+      canvas!.style.background = `url("${stillFrame.src}") center / 100% 100% no-repeat`;
     }
 
-    async function prepareFrame() {
-      const saved = stillFrame;
-      if (!saved?.url || saved.image) return;
+    // Keep the renderer for instant returns until the compressed image has
+    // loaded. Leave decoding to the browser when the frame approaches view.
+    function saveFrame() {
       const image = new Image();
-      saved.image = image;
-      image.src = saved.url;
-      try {
-        await image.decode();
-      } catch {
-        if (stillFrame?.image === image) discardFrame();
-        return;
-      }
-      if (stillFrame?.image === image) canvas!.style.background = `url("${image.src}") center / 100% 100% no-repeat`;
+      stillFrame = image;
+      canvas!.toBlob(blob => {
+        if (stillFrame !== image) return;
+        if (!blob) return discardFrame();
+        image.onerror = () => {
+          if (stillFrame === image) discardFrame();
+        };
+        image.onload = () => {
+          if (stillFrame !== image) return;
+          activeAtlas?.image.close();
+          activeAtlas = undefined;
+          renderer = undefined;
+          if (window.scrollY < heroBottom + RETURN_MARGIN) showFrame();
+        };
+        image.src = URL.createObjectURL(blob);
+      });
     }
 
     function prepareRenderer() {
@@ -99,19 +99,26 @@ export function BinaryRainArtwork() {
       const { width, height, bottom } = canvas!.getBoundingClientRect();
       if (bottom <= 0) return;
       const rainWidth = Math.max(width, height * BRAIN_WIDTH / BRAIN_HEIGHT);
-      const pixels = rainWidth * Math.min(window.devicePixelRatio || 1, 2);
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      // Retain the saved frame during a resize until its replacement is ready.
+      if (stillFrame?.naturalWidth === Math.round(width * ratio) && stillFrame.naturalHeight === Math.round(height * ratio)) {
+        requestedScale = undefined;
+        return;
+      }
+      const pixels = rainWidth * ratio;
       const scale: AtlasScale = pixels > BRAIN_WIDTH ? 2 : 1;
-      if (atlasScale === scale) {
+      if (activeAtlas?.scale === scale) {
         requestedScale = undefined;
         return;
       }
       if (requestedScale === scale) return;
       requestedScale = scale;
       loadBrainAtlas(scale).then(atlas => {
-        if (disposed || requestedScale !== scale) return;
+        if (disposed || requestedScale !== scale) return atlas.image.close();
         requestedScale = undefined;
-        if (reducedMotion.matches) return;
-        atlasScale = scale;
+        if (reducedMotion.matches) return atlas.image.close();
+        activeAtlas?.image.close();
+        activeAtlas = atlas;
         renderer = createBrainRenderer(canvas!, context!, atlas);
         node!.dataset.atlasScale = String(scale);
         resize();
@@ -162,16 +169,17 @@ export function BinaryRainArtwork() {
       const bounds = canvas!.getBoundingClientRect();
       heroBottom = bounds.bottom + window.scrollY;
       if (bounds.bottom <= 0) {
-        if (resized) discardFrame();
         // Redrawing the small sheet costs less memory than encoding a snapshot.
-        if (renderer && atlasScale === 2 && canvas!.width) {
+        if (renderer && activeAtlas?.scale === 2 && canvas!.width) {
           if (!complete) renderer.draw(ASSEMBLY_DURATION);
           saveFrame();
         }
         if (canvas!.width) canvas!.width = 0;
-      } else if (renderer && (resized || (!canvas!.width && !canvas!.style.backgroundImage))) {
-        // A rapid return can beat PNG encoding. Cancel that handoff so the
-        // translucent digits cannot be painted twice.
+      } else if (!renderer && stillFrame?.naturalWidth) {
+        showFrame();
+      } else if (renderer && (resized || !canvas!.width)) {
+        // The user may beat PNG encoding, or a resize may finish offscreen.
+        // Never layer the translucent digits over an earlier snapshot.
         discardFrame();
         renderer.resize(stage!.getBoundingClientRect().width);
         renderer.draw(elapsed, rainLeadIn);
@@ -187,13 +195,10 @@ export function BinaryRainArtwork() {
       if (complete) {
         // A jump back to the intro can paint before the intersection callback.
         if (window.scrollY >= heroBottom + RETURN_MARGIN) {
-          if (stillFrame?.image) {
-            stillFrame.image = undefined;
-            canvas!.style.removeProperty("background");
-          }
+          if (canvas!.style.backgroundImage) canvas!.style.removeProperty("background");
         } else if (!canvas!.width && !canvas!.style.backgroundImage) {
           if (window.scrollY < heroBottom) updateVisibility();
-          else void prepareFrame();
+          else showFrame();
         }
         return;
       }
@@ -228,6 +233,7 @@ export function BinaryRainArtwork() {
 
     return () => {
       disposed = true;
+      activeAtlas?.image.close();
       discardFrame();
       cancelAnimationFrame(frame);
       observer.disconnect();

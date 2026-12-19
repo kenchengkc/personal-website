@@ -39,6 +39,7 @@
   border-top: 1px solid #dfe1e5;
 }
 .mlflow-lane-heading {
+  position: relative;
   display: flex;
   align-items: baseline;
   grid-column: 1 / -1;
@@ -48,6 +49,8 @@
 }
 .mlflow-label, .mlflow-time, .mlflow-downloads { font-size: clamp(11px, 2.85cqw, 20px); font-weight: 600; }
 .mlflow-label { margin: 0 auto 0 0; }
+/* Keep the ticking timer out of grid sizing. The final time shares the row with the speedup. */
+.mlflow-lane[data-state="searching"] .mlflow-time { position: absolute; right: 0; }
 .mlflow-time, .mlflow-downloads, .mlflow-speedup { color: var(--lane-ink); }
 .mlflow-speedup { font-weight: 400; }
 .mlflow-timing {

@@ -75,6 +75,41 @@ test("small screens can restore the brain without allocating a snapshot", async 
   await expect(canvas).toHaveJSProperty("width", 700);
 });
 
+test("a resize that finishes offscreen replaces the previous saved frame on return", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/atlas-1x.webp", async route => {
+    await gate;
+    await route.continue();
+  });
+  const hero = page.locator(".hero-binary-art");
+  const canvas = hero.locator("canvas");
+  const leave = () => hero.evaluate(node => scrollBy({ top: node.getBoundingClientRect().bottom + 100, behavior: "instant" }));
+  const approach = () => hero.evaluate(node => scrollBy({ top: node.getBoundingClientRect().bottom + 16, behavior: "instant" }));
+  try {
+    await page.goto("/");
+    await expect(hero).toHaveAttribute("data-ready", "true");
+    await leave();
+    await expect(canvas).toHaveJSProperty("width", 0);
+    await approach();
+    await expect(canvas).toHaveCSS("background-image", /^url\("blob:/);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    const requested = page.waitForRequest("**/atlas-1x.webp");
+    await page.setViewportSize({ width: 390, height: 844 });
+    await requested;
+    await leave();
+    await expect(canvas).toHaveCSS("background-image", "none");
+    release();
+    await expect(hero).toHaveAttribute("data-atlas-scale", "1");
+    await approach();
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    await expect(canvas).toHaveJSProperty("width", 700);
+    await expect(canvas).toHaveCSS("background-image", "none");
+  } finally {
+    release();
+  }
+});
+
 test("Retina rain starts from one sheet under 16 MiB without per-strand copies", async ({ page }) => {
   await page.addInitScript(() => {
     const sources = new Set<CanvasImageSource>();
@@ -90,10 +125,20 @@ test("Retina rain starts from one sheet under 16 MiB without per-strand copies",
   await expect(artwork).toHaveAttribute("data-ready", "true");
   await expect(artwork).toHaveAttribute("data-atlas-scale", "2");
   const sizes = await page.evaluate(() => {
-    const { rainSources } = window as unknown as { rainSources: Set<HTMLImageElement> };
-    return Array.from(rainSources, source => source.naturalWidth * source.naturalHeight * 4);
+    const { rainSources } = window as unknown as { rainSources: Set<ImageBitmap> };
+    return Array.from(rainSources, source => source.width * source.height * 4);
   });
   expect(sizes).toHaveLength(1);
   expect(sizes[0]).toBeGreaterThan(0);
   expect(sizes[0]).toBeLessThan(16 * 1024 * 1024);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(artwork).toHaveAttribute("data-atlas-scale", "1");
+  const widths = await page.evaluate(() => {
+    const { rainSources } = window as unknown as { rainSources: Set<ImageBitmap> };
+    return Array.from(rainSources, source => source.width);
+  });
+  expect(widths).toHaveLength(2);
+  expect(widths[0]).toBe(0);
+  expect(widths[1]).toBeGreaterThan(0);
 });

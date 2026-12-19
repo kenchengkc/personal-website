@@ -20,7 +20,8 @@
   aspect-ratio: var(--work-window-ratio);
   grid-template-rows: 32px minmax(0, 1fr);
 }
-.artwork-window-dialog:not(:modal) .artwork-window-content { position: relative; min-height: 0; }
+/* The grid sizes the inline viewport. Keep frame updates from recalculating the surrounding layout. */
+.artwork-window-dialog:not(:modal) .artwork-window-content { position: relative; min-height: 0; contain: size layout; }
 .artwork-window-dialog:not(:modal) .artwork-window-content > div { position: absolute; inset: 0; }
 .artwork-window-dialog:not(:modal) .animated-artwork { position: absolute; inset: 0; grid-template-rows: minmax(0, 1fr) auto; }
 .artwork-window-dialog:not(:modal) .artwork-window-content .animated-artwork > .animated-artwork-scene { aspect-ratio: auto; }

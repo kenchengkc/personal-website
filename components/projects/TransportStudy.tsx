@@ -52,14 +52,23 @@ const links = Array.from({ length: 25 }, (_, i) => {
   const offset = (i - 12) * 4.8;
   const start = 210 + offset;
   return {
-    offset, curve: `M${start} 70C${start} 120 `,
+    offset, start, curve: `M${start} 70C${start} 120 `,
     delay: { animationDelay: `${-i * .04}s` },
-    point: <circle cx={start} cy="70" r="1.9" fill="#2863a5" />,
   };
 });
+const startPoints = links.map(({ start }) => `M${start} 70h0`).join("");
 
 // Two centered normal distributions. Equal standard scores identify equal percentiles.
 const Percentiles = memo(function Percentiles({ ratio }: { ratio: number }) {
+  // Only the traveling dots need separate paths. A round cap on a zero-length
+  // segment paints each endpoint without a separate circle to update.
+  let endPoints = "";
+  const paths = [];
+  for (const { curve, offset } of links) {
+    const end = (210 + offset * ratio).toFixed(2);
+    endPoints += `M${end} 183h0`;
+    paths.push(`${curve}${end} 107 ${end} 183`);
+  }
   return (
     <svg className="study-chart" viewBox="0 0 360 208" role="img" aria-label={`Matching percentiles across two distributions. The second has ${ratio.toFixed(1)} times the volatility of the first.`}>
       {[90, 150, 210, 270, 330].map(x => <path key={x} d={`M${x} 2V191`} stroke="#dce0e1" strokeDasharray="3 4" />)}
@@ -69,16 +78,14 @@ const Percentiles = memo(function Percentiles({ ratio }: { ratio: number }) {
         <text x="0" y="187" stroke="none">Period B</text>
         <path d="M56 183H354" opacity=".65" />
       </g>
-      {links.map(({ offset, curve, delay, point }, i) => {
-        const end = 210 + offset * ratio;
-        const path = `${curve}${end} 107 ${end} 183`;
-        return <g key={i}>
-          <path d={path} fill="none" stroke="#686058" opacity=".35" />
-          <path className="transport-dot" d={path} pathLength="100" strokeLinecap="round" strokeWidth="3.5" stroke="#b35415" strokeDasharray=".1 100" fill="none" style={delay} />
-          {point}
-          <circle cx={end} cy="183" r="1.9" fill="#b35415" />
-        </g>;
-      })}
+      <path d={paths.join("")} fill="none" stroke="#686058" opacity=".35" />
+      <g strokeLinecap="round" stroke="#b35415" fill="none">
+        {paths.map((path, i) => (
+          <path key={i} className="transport-dot" d={path} pathLength="100" strokeWidth="3.5" strokeDasharray=".1 100" style={links[i].delay} />
+        ))}
+        <path d={startPoints} strokeWidth="3.8" stroke="#2863a5" />
+        <path d={endPoints} strokeWidth="3.8" />
+      </g>
       <text x="66" y="204">Loss</text>
       <text x="210" y="204" textAnchor="middle">Zero return</text>
       <text x="354" y="204" textAnchor="end">Gain</text>

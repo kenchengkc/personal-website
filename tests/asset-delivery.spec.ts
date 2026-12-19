@@ -1,5 +1,20 @@
 import { expect, test } from "@playwright/test";
 
+test("the skill logos render from one shared SVG", async ({ page }) => {
+  const requests: string[] = [];
+  page.on("request", request => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/images/skills")) requests.push(pathname);
+  });
+  await page.goto("/#skills");
+  const logos = page.locator("#skills .skill-logo use");
+  expect(await logos.count()).toBeGreaterThan(0);
+  await expect.poll(() => logos.evaluateAll(elements =>
+    elements.filter(element => !(element as SVGUseElement).getBBox().width).map(element => element.getAttribute("href")),
+  )).toEqual([]);
+  expect(requests).toEqual(["/images/skills.svg"]);
+});
+
 for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
   test(`font files download once at ${viewport.width}px`, async ({ browser }) => {
     const context = await browser.newContext({ viewport });

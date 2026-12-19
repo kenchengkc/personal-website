@@ -1,4 +1,3 @@
-import Image from "next/image";
 import { Database } from "lucide-react";
 
 const skillGroups = [
@@ -130,14 +129,11 @@ export function Skills() {
                 {group.skills.map((skill) => (
                   <span className="skill-item" key={skill}>
                     {skill === "SQL" && <Database className="skill-logo" size={20} strokeWidth={1.75} aria-hidden="true" />}
-                    {skillLogos[skill] && <Image
-                      className="skill-logo"
-                      src={`/images/skills/${skillLogos[skill]}.svg`}
-                      alt=""
-                      aria-hidden="true"
-                      width={20}
-                      height={20}
-                    />}
+                    {skillLogos[skill] && (
+                      <svg className="skill-logo" width="20" height="20" aria-hidden="true">
+                        <use href={`/images/skills.svg#${skillLogos[skill]}`} />
+                      </svg>
+                    )}
                     <span>{skill}</span>
                   </span>
                 ))}
