@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type SyntheticEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Pause, Play, RotateCcw } from "lucide-react";
 import { galleryPreviews } from "@/data/gallery-previews";
 import { ArtworkWindow } from "./ArtworkWindow";
@@ -17,23 +17,36 @@ const products = {
   },
 } as const;
 
-// Keep decoders warm through quick scrolls and category switches.
-const releaseAfterMs = 10_000;
+// Ignore a quick reversal or a brief tab switch. Otherwise keep just the last frame.
+const releaseAfterMs = 800;
 
-function revealPresentedFrame(player: HTMLVideoElement, savedFrame: HTMLCanvasElement | null) {
-  const reveal = () => {
-    if (player.readyState < 2 || player.seeking) return;
-    player.dataset.frameReady = "true";
-    if (savedFrame?.width) savedFrame.width = 0;
-  };
-  const afterPaint = () => requestAnimationFrame(() => requestAnimationFrame(reveal));
-  // A loaded/playing event can precede the first presented frame. Keep the
-  // poster over each player until the browser can actually show its video.
-  // A paused seek may have already presented its only frame, so it cannot
-  // depend on another video-frame callback. Allow the decoded seek one paint.
-  if (player.paused && player.readyState >= 2 && !player.seeking) afterPaint();
-  else if (typeof player.requestVideoFrameCallback === "function") player.requestVideoFrameCallback(reveal);
-  else if (player.readyState >= 2) afterPaint();
+async function copyFrame(player: HTMLVideoElement) {
+  let time = player.currentTime;
+  if (typeof VideoFrame === "undefined") return { time };
+  let frame: VideoFrame | undefined;
+  try {
+    // The playback clock can be a frame ahead of the picture on screen.
+    // Copy its pixels without allocating another GPU texture on every exit.
+    frame = new VideoFrame(player);
+    time = frame.timestamp / 1e6;
+    const pixels = new ImageData(frame.displayWidth, frame.displayHeight);
+    const layout = await frame.copyTo(pixels.data, { format: "RGBA" });
+    if (layout.length === 1 && layout[0].stride === pixels.width * 4) {
+      return { pixels, time };
+    }
+  } catch {
+    // Some decoders only expose their native pixel format. Use drawImage below.
+  } finally {
+    frame?.close();
+  }
+  return { time };
+}
+
+function restoreRecording(player: HTMLVideoElement, source: string, time: number) {
+  if (player.hasAttribute("src")) return;
+  player.src = source;
+  // Set the start position before playback can present frame zero.
+  player.currentTime = time;
 }
 
 export function ProductBrowserPreview({ kind }: { kind: keyof typeof products }) {
@@ -43,6 +56,7 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
   const video = useRef<HTMLVideoElement>(null);
   const savedFrame = useRef<HTMLCanvasElement>(null);
   const resumeTime = useRef(0);
+  const cancelPresentation = useRef<(() => void) | null>(null);
   const [inView, setInView] = useState(false);
   const [intent, setIntent] = useState<"auto" | "play" | "pause">("auto");
   const [playing, setPlaying] = useState(false);
@@ -54,44 +68,53 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
 
   useEffect(() => {
     const player = video.current!;
-    const windowElement = player.closest("dialog")!;
+    const screen = player.parentElement!;
     let releaseTimer: number | undefined;
-    function releaseRecording() {
+    function cancelRelease() {
+      window.clearTimeout(releaseTimer);
+      releaseTimer = undefined;
+    }
+    async function releaseRecording() {
       const still = savedFrame.current;
+      const timer = releaseTimer;
       if (!player.paused || !still) return;
-      if (player.readyState >= 1) resumeTime.current = player.currentTime;
-      // Keep one full-resolution frame, or leave the existing poster in place
-      // if the recording is still loading.
-      if (player.readyState >= 2 && !player.seeking) {
-        const context = still.getContext("2d");
+      // A return can be interrupted before the seek finishes. Keep the previous
+      // capture in that case, including its timestamp.
+      if (player.dataset.frameReady && player.readyState >= 2 && !player.seeking) {
+        const { pixels, time } = await copyFrame(player);
+        if (timer !== releaseTimer || !player.paused) return;
+        const context = still.getContext("2d", { alpha: false, willReadFrequently: true });
         if (!context) return;
         still.width = player.videoWidth;
         still.height = player.videoHeight;
-        context.drawImage(player, 0, 0);
+        if (pixels) context.putImageData(pixels, 0, 0);
+        else context.drawImage(player, 0, 0);
+        resumeTime.current = time;
       }
+      cancelPresentation.current?.();
+      cancelPresentation.current = null;
       delete player.dataset.frameReady;
-      // A browser may ignore preload="none" and refill the decoder on load().
       player.preload = "none";
       player.removeAttribute("src");
       player.load();
     }
     const observer = new IntersectionObserver(([entry]) => {
-      window.clearTimeout(releaseTimer);
+      cancelRelease();
       // Start buffering as the edge appears. Playback still waits for a
-      // quarter of the window, and an offscreen page load fetches no video.
-      if (entry.intersectionRatio > 0 && visible) {
+      // quarter of the recording, and an offscreen page load fetches no video.
+      if (visible && entry.intersectionRatio >= .001) {
         if (autoplay) {
           player.preload = "metadata";
-          if (!player.hasAttribute("src")) player.src = source;
+          restoreRecording(player, source, resumeTime.current);
         }
       } else if (player.readyState > 0 || player.networkState === HTMLMediaElement.NETWORK_LOADING || player.preload !== "none") {
         releaseTimer = window.setTimeout(releaseRecording, releaseAfterMs);
       }
       setInView(visible && entry.intersectionRatio >= .25);
     }, { threshold: [.001, .25] });
-    observer.observe(windowElement);
+    observer.observe(screen);
     return () => {
-      window.clearTimeout(releaseTimer);
+      cancelRelease();
       observer.disconnect();
     };
   }, [visible, autoplay, source]);
@@ -107,8 +130,26 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
     return () => player.pause();
   }, [shouldPlay]);
 
-  function showFrame(event: SyntheticEvent<HTMLVideoElement>) {
-    revealPresentedFrame(event.currentTarget, savedFrame.current);
+  useEffect(() => () => cancelPresentation.current?.(), []);
+
+  function showFrame() {
+    const player = video.current!;
+    if (player.seeking || player.readyState < 2 || player.dataset.frameReady) return;
+    function reveal() {
+      cancelPresentation.current = null;
+      if (player.seeking || player.readyState < 2) return;
+      player.dataset.frameReady = "true";
+      if (savedFrame.current?.width) savedFrame.current.width = 0;
+    }
+    cancelPresentation.current?.();
+    if (!player.paused && typeof player.requestVideoFrameCallback === "function") {
+      const id = player.requestVideoFrameCallback(reveal);
+      cancelPresentation.current = () => player.cancelVideoFrameCallback(id);
+    } else {
+      // Paused seeks may have already presented their only frame.
+      let id = requestAnimationFrame(() => { id = requestAnimationFrame(reveal); });
+      cancelPresentation.current = () => cancelAnimationFrame(id);
+    }
   }
 
   function pause() {
@@ -118,11 +159,11 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
 
   function play(restart = false) {
     const player = video.current!;
-    if (!player.hasAttribute("src")) player.src = source;
     if (restart) {
       resumeTime.current = 0;
       player.currentTime = 0;
     }
+    restoreRecording(player, source, resumeTime.current);
     setIntent("play");
     // Keep an explicit click in the browser's user-activation event, including
     // retrying when it declined an earlier automatic playback request.
@@ -144,14 +185,10 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
             loop
             aria-label={product.description}
             onLoadStart={event => { delete event.currentTarget.dataset.frameReady; }}
-            onLoadedMetadata={event => {
-              if (resumeTime.current > 0) event.currentTarget.currentTime = resumeTime.current;
-              showFrame(event);
-            }}
             onLoadedData={showFrame}
             onSeeked={showFrame}
             onPlay={() => setPlaying(true)}
-            onPause={() => setPlaying(false)}
+            onPause={() => { setPlaying(false); showFrame(); }}
           />
           {/* eslint-disable-next-line @next/next/no-img-element -- Both sizes are pre-encoded frames of the recording. */}
           <img
