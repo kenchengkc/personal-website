@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Pause, Play, RotateCcw } from "lucide-react";
 import { galleryPreviews } from "@/data/gallery-previews";
 import { ArtworkWindow } from "./ArtworkWindow";
-import { useFullPreview, usePageVisible, useReducedMotion } from "./playback-preferences";
+import { useRecordingPlayback } from "./RecordingGrid";
+import { useFullPreview, useReducedMotion } from "./playback-preferences";
 
 const products = {
   quantiv: {
@@ -17,7 +18,7 @@ const products = {
   },
 } as const;
 
-// Ignore a quick reversal or a brief tab switch. Otherwise keep just the last frame.
+// Pause immediately, but allow a quick scroll reversal before discarding the decoder.
 const releaseAfterMs = 800;
 
 async function copyFrame(player: HTMLVideoElement) {
@@ -57,32 +58,34 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
   const savedFrame = useRef<HTMLCanvasElement>(null);
   const resumeTime = useRef(0);
   const cancelPresentation = useRef<(() => void) | null>(null);
-  const [inView, setInView] = useState(false);
+  const { mode, requestPlay } = useRecordingPlayback(kind);
   const [intent, setIntent] = useState<"auto" | "play" | "pause">("auto");
   const [playing, setPlaying] = useState(false);
   const fullPreview = useFullPreview(root);
   const reducedMotion = useReducedMotion(false);
-  const visible = usePageVisible();
   const autoplay = intent === "play" || (intent === "auto" && !reducedMotion);
-  const shouldPlay = inView && visible && autoplay;
+  const shouldPlay = mode === "play" && autoplay;
 
   useEffect(() => {
     const player = video.current!;
-    const screen = player.parentElement!;
-    let releaseTimer: number | undefined;
-    function cancelRelease() {
-      window.clearTimeout(releaseTimer);
-      releaseTimer = undefined;
+    if (mode === "play" || mode === "buffer") {
+      if (autoplay) {
+        player.preload = "metadata";
+        restoreRecording(player, source, resumeTime.current);
+      }
+      return;
     }
+    if (player.preload === "none" && player.networkState !== HTMLMediaElement.NETWORK_LOADING && !player.readyState) return;
+
+    let cancelled = false;
     async function releaseRecording() {
       const still = savedFrame.current;
-      const timer = releaseTimer;
       if (!player.paused || !still) return;
       // A return can be interrupted before the seek finishes. Keep the previous
       // capture in that case, including its timestamp.
       if (player.dataset.frameReady && player.readyState >= 2 && !player.seeking) {
         const { pixels, time } = await copyFrame(player);
-        if (timer !== releaseTimer || !player.paused) return;
+        if (cancelled || !player.paused) return;
         const context = still.getContext("2d", { alpha: false, willReadFrequently: true });
         if (!context) return;
         still.width = player.videoWidth;
@@ -98,26 +101,12 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
       player.removeAttribute("src");
       player.load();
     }
-    const observer = new IntersectionObserver(([entry]) => {
-      cancelRelease();
-      // Start buffering as the edge appears. Playback still waits for a
-      // quarter of the recording, and an offscreen page load fetches no video.
-      if (visible && entry.intersectionRatio >= .001) {
-        if (autoplay) {
-          player.preload = "metadata";
-          restoreRecording(player, source, resumeTime.current);
-        }
-      } else if (player.readyState > 0 || player.networkState === HTMLMediaElement.NETWORK_LOADING || player.preload !== "none") {
-        releaseTimer = window.setTimeout(releaseRecording, releaseAfterMs);
-      }
-      setInView(visible && entry.intersectionRatio >= .25);
-    }, { threshold: [.001, .25] });
-    observer.observe(screen);
+    const timer = window.setTimeout(releaseRecording, releaseAfterMs);
     return () => {
-      cancelRelease();
-      observer.disconnect();
+      cancelled = true;
+      window.clearTimeout(timer);
     };
-  }, [visible, autoplay, source]);
+  }, [mode, autoplay, source]);
 
   useEffect(() => {
     const player = video.current!;
@@ -159,6 +148,7 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
 
   function play(restart = false) {
     const player = video.current!;
+    requestPlay(player);
     if (restart) {
       resumeTime.current = 0;
       player.currentTime = 0;
@@ -167,7 +157,7 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
     setIntent("play");
     // Keep an explicit click in the browser's user-activation event, including
     // retrying when it declined an earlier automatic playback request.
-    if (inView && visible) void player.play().catch(() => {});
+    void player.play().catch(() => {});
   }
 
   const thumbnail = galleryPreviews[kind];

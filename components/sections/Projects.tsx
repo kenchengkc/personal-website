@@ -4,6 +4,7 @@ import { memo, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
 import { Arrow, ArrowUpRight } from "@/components/icons/Icons";
 import { ProjectArtwork, type ArtworkKind } from "@/components/projects/ProjectArtwork";
+import { RecordingGrid } from "@/components/projects/RecordingGrid";
 import { galleryPreviews } from "@/data/gallery-previews";
 import { featuredProjects, otherWork, studyLinks, type FeaturedProject } from "@/data/portfolio";
 import { site } from "@/lib/site";
@@ -125,8 +126,10 @@ function AwardEntry({ item, artwork }: { item: typeof otherWork[number]; artwork
 // Only the panel's visibility changes on navigation. Leave the entry trees
 // and their local playback and inspection state alone.
 const ProjectGrid = memo(function ProjectGrid({ category }: { category: Category }) {
+  if (category === "work") return <RecordingGrid>
+    {featuredProjects.map(project => <FeaturedEntry project={project} key={project.name} />)}
+  </RecordingGrid>;
   return <div className="portfolio-grid">
-    {category === "work" && featuredProjects.map(project => <FeaturedEntry project={project} key={project.name} />)}
     {category === "research" && researchProjects.map((item, index) => <ResearchEntry item={item} artwork={researchArtwork[index]} key={item.title} />)}
     {category === "awards" && awardProjects.map((item, index) => <AwardEntry item={item} artwork={awardArtwork[index]} key={item.title} />)}
   </div>;
