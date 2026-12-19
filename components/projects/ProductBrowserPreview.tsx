@@ -3,8 +3,9 @@
 import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { ArrowUpRight, Pause, Play, RotateCcw } from "lucide-react";
+import { galleryPreviews } from "@/data/gallery-previews";
 import { WindowStudyLink } from "./ArtworkWindow";
-import { usePageVisible, useReducedMotion } from "./playback-preferences";
+import { useFullPreview, usePageVisible, useReducedMotion } from "./playback-preferences";
 
 const products = {
   quantiv: {
@@ -43,6 +44,7 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
   const [inView, setInView] = useState(false);
   const [intent, setIntent] = useState<"auto" | "play" | "pause">("auto");
   const [playing, setPlaying] = useState(false);
+  const fullPreview = useFullPreview(root);
   const reducedMotion = useReducedMotion();
   const visible = usePageVisible();
   const shouldPlay = (expanded || inView) && visible && (intent === "play" || (intent === "auto" && !reducedMotion));
@@ -136,6 +138,8 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
   }
 
   function windowContent(enlarged: boolean) {
+    const thumbnail = galleryPreviews[kind];
+    const upgrade = fullPreview || enlarged;
     return <div ref={enlarged ? undefined : root} className="product-browser-preview" data-preview={kind} data-playing={playing} role={enlarged ? undefined : "figure"} aria-label={enlarged ? undefined : `${product.name} recorded product demo`}>
       <div className="product-browser-titlebar">
         <div className="product-browser-dots">
@@ -176,14 +180,13 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
           onPlay={event => updatePlaying(event, true)}
           onPause={event => updatePlaying(event, false)}
         />
-        {/* eslint-disable-next-line @next/next/no-img-element -- Preserve the recording's native poster URL and browser-controlled lazy loading. */}
+        {/* eslint-disable-next-line @next/next/no-img-element -- Both sizes are pre-encoded frames of the recording. */}
         <img
           className="product-browser-poster"
-          src={`/media/${kind}-preview-poster.jpg`}
+          src={upgrade ? `/media/${kind}-preview-poster.jpg` : thumbnail}
+          style={upgrade ? { background: `center / contain no-repeat url(${thumbnail})` } : undefined}
           width={1000} height={680} alt=""
-          loading={enlarged ? "eager" : "lazy"}
-          decoding="async"
-          fetchPriority={enlarged ? "auto" : "low"}
+          decoding={upgrade ? "async" : "sync"}
         />
       </div>
       <div className="product-browser-footer">

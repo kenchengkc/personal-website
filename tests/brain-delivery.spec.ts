@@ -104,3 +104,37 @@ test("a failed mobile atlas does not discard a newer desktop atlas request", asy
     await context.close();
   }
 });
+
+for (const hash of ["work", "research"]) {
+  test(`#${hash} skips the animation and loads a finished poster only on return`, async ({ page }) => {
+    const requests: string[] = [];
+    page.on("request", request => {
+      if (request.url().includes("/images/brain/")) requests.push(new URL(request.url()).pathname);
+    });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto(`/#${hash}`);
+    const hero = page.locator(".hero-binary-art");
+    await expect(page.locator(`#gallery-tab-${hash}`)).toHaveAttribute("aria-selected", "true");
+    await expect(hero).toHaveAttribute("data-phase", "complete");
+    await expect.poll(() => hero.evaluate(node => node.getBoundingClientRect().bottom)).toBeLessThan(0);
+    expect(requests).toEqual(["/images/brain/v2/rain-1x.webp"]);
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+    const poster = hero.locator("img");
+    await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0 ? img.currentSrc : ""))
+      .toContain("/images/brain/v2/still-1x.webp");
+    await expect(poster).toBeVisible();
+    await expect(hero.locator("canvas")).toHaveCSS("opacity", "0");
+    expect(requests.some(url => url.includes("/atlas-"))).toBe(false);
+  });
+}
+
+test("scrolling past the animation settles it without running a hidden assembly", async ({ page }) => {
+  await page.goto("/");
+  const hero = page.locator(".hero-binary-art");
+  await expect(hero).toHaveAttribute("data-ready", "true");
+  await page.locator("#work").evaluate(el => el.scrollIntoView({ behavior: "instant" }));
+  await expect(hero).toHaveAttribute("data-phase", "complete", { timeout: 1000 });
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(hero.locator("canvas")).toHaveCSS("opacity", "1");
+  await expect(hero).toHaveAttribute("data-phase", "complete");
+});

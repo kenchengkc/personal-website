@@ -21,8 +21,8 @@ test("Need for Speed uses original CFD fields in one persistent viewport", async
   await expect(scene).toHaveAttribute("data-field", "pressure");
   const pressure = artwork.locator('img[data-cfd-field="pressure"]');
   const velocity = artwork.locator('img[data-cfd-field="velocity"]');
-  await expect(pressure).toHaveAttribute("src", /^\/media\/research\/f1-optimized-pressure\.png(?:\?|$)/);
-  await expect(velocity).toHaveAttribute("src", /^\/media\/research\/f1-optimized-velocity\.png(?:\?|$)/);
+  await expect(pressure).toHaveAttribute("src", /^\/media\/research\/f1-optimized-pressure\.webp(?:\?|$)/);
+  await expect(velocity).toHaveAttribute("src", /^\/media\/research\/f1-optimized-velocity\.webp(?:\?|$)/);
   for (const image of [pressure, velocity]) {
     await expect(image).toHaveAttribute("alt", /\S/);
     await expect.poll(() => image.evaluate((node: HTMLImageElement) => node.complete && node.naturalWidth > 0)).toBe(true);

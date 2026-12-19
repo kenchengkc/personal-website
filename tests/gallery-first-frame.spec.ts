@@ -19,7 +19,10 @@ for (const width of [390, 1440]) {
         const start = performance.now();
         tab.click();
         function sample() {
-          if (!panel.hidden) samples.push(!!panel.querySelector(selector));
+          if (!panel.hidden) {
+            const grid = panel.querySelector(".portfolio-grid")!;
+            samples.push(!!panel.querySelector(selector) && Number(getComputedStyle(grid).opacity) > .8);
+          }
           if (samples.at(-1) || performance.now() - start > 1500) resolve(samples);
           else requestAnimationFrame(sample);
         }
@@ -40,6 +43,74 @@ test("illustrated previews are already present before JavaScript or scrolling", 
     await expect(page.locator(`[data-artwork="${kind}"] svg`).first()).toBeAttached();
   }
   await context.close();
+});
+
+test("a cold switch to Awards has visible artwork before external images arrive", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route(/\/(media|images|_next\/image)\b/, async route => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto("/#work", { waitUntil: "domcontentloaded" });
+    await page.locator(".portfolio-tabs.has-pill").waitFor();
+    const frames = await page.evaluate(() => new Promise<boolean[]>(resolve => {
+      document.getElementById("gallery-tab-awards")!.click();
+      requestAnimationFrame(() => {
+        const images = document.querySelectorAll<HTMLImageElement>('#awards img:not([aria-hidden="true"])');
+        resolve([...images].map(img => img.naturalWidth > 0 || getComputedStyle(img).backgroundImage.includes("data:image/webp")));
+      });
+    }));
+    expect(frames).toHaveLength(4);
+    expect(frames).not.toContain(false);
+  } finally {
+    release();
+  }
+});
+
+test("heavy work images wait until nearby and compact frames survive slow tab changes", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  const requests = new Set<string>();
+  await page.route(/\/media\/(embers-walkthrough\.webp|(quantiv|fdre)-preview(-poster\.jpg|\.mp4)|research\/f1-optimized-.*\.webp)/, async route => {
+    requests.add(new URL(route.request().url()).pathname);
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto("/");
+    await expect(page.locator(".hero-binary-art")).toHaveAttribute("data-ready", "true");
+    expect([...requests].filter(path => !path.includes("/research/"))).toEqual([]);
+    const poster = page.locator('[data-artwork="quantiv"] .product-browser-poster');
+    await expect(poster).toHaveAttribute("src", /^data:image\/webp/);
+    await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+
+    await page.getByRole("tab", { name: "Awards" }).click();
+    const pressure = page.locator('.speed-panel img[data-cfd-field="pressure"]');
+    await expect(pressure).toBeVisible();
+    await expect(pressure).toHaveCSS("background-image", /data:image\/webp/);
+    await page.getByRole("tab", { name: "Research" }).click();
+    await page.getByRole("tab", { name: "Work", exact: true }).click();
+    await poster.scrollIntoViewIfNeeded();
+    await expect.poll(() => requests.has("/media/quantiv-preview-poster.jpg")).toBe(true);
+    await page.getByRole("button", { name: "Expand Quantiv preview" }).click();
+    const enlarged = page.getByRole("dialog").locator(".product-browser-poster");
+    await expect(enlarged).toBeVisible();
+    await expect(enlarged).toHaveCSS("background-image", /data:image\/webp/);
+    await page.keyboard.press("Escape");
+
+    const embers = page.locator('[data-artwork="embers"]');
+    await embers.scrollIntoViewIfNeeded();
+    await expect.poll(() => requests.has("/media/embers-walkthrough.webp")).toBe(true);
+    await expect(embers.locator('defs image[href^="data:image/webp"]')).toBeAttached();
+    release();
+    await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1000);
+  } finally {
+    release();
+  }
 });
 
 test("hidden research and award figures are decoded before selecting their category", async ({ page }) => {
@@ -73,7 +144,7 @@ test("background figures wait for brain decoding even when the document has load
   });
   const figures: string[] = [];
   page.on("request", request => {
-    if (request.url().includes("f1-optimized-pressure")) figures.push(request.url());
+    if (request.url().includes("/research/f1-optimized-pressure")) figures.push(request.url());
   });
   await page.goto("/");
   await page.waitForLoadState("networkidle");

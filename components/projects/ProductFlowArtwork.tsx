@@ -1,9 +1,11 @@
 "use client";
 
 import localFont from "next/font/local";
-import { useId } from "react";
+import { useId, useRef } from "react";
+import { galleryPreviews } from "@/data/gallery-previews";
 import { AnimatedArtwork } from "./AnimatedArtwork";
 import { ArtworkWindow } from "./ArtworkWindow";
+import { useFullPreview } from "./playback-preferences";
 
 const geist = localFont({
   src: "../../app/fonts/geist-latin.woff2",
@@ -64,7 +66,7 @@ function Inventory({ source }: { source: string }) {
   </g>;
 }
 
-function EmbersFlow({ frame, saved }: { frame: number; saved: boolean }) {
+function EmbersFlow({ frame, saved, full }: { frame: number; saved: boolean; full: boolean }) {
   const id = useId();
   const source = `#${id}-walkthrough`;
   const [x, top, w, h] = track[frame];
@@ -75,7 +77,10 @@ function EmbersFlow({ frame, saved }: { frame: number; saved: boolean }) {
     ? "The inventory contains a single mini fridge with an estimated replacement cost of $150."
     : "An illustrated tracking box follows the same mini fridge in the original Embers home video."}>
     <defs>
-      <image id={`${id}-walkthrough`} href="/media/embers-walkthrough.webp" width="900" height="680" />
+      <g id={`${id}-walkthrough`}>
+        <image href={galleryPreviews.embers} width="900" height="680" />
+        {full && <image href="/media/embers-walkthrough.webp" width="900" height="680" />}
+      </g>
     </defs>
     <g className="eflow-detection-view" aria-hidden={saved}>
       <svg y={y - top} width="180" height="170" viewBox={shot(frame + 1)}><use href={source} /></svg>
@@ -99,11 +104,13 @@ function EmbersFlow({ frame, saved }: { frame: number; saved: boolean }) {
 }
 
 export function ProductFlowArtwork({ kind }: { kind: "embers" }) {
+  const root = useRef<HTMLDivElement>(null);
+  const full = useFullPreview(root);
   return <ArtworkWindow name="Embers" className={geist.variable}>
-    <div className={`product-flow-artwork product-flow-${kind}`}>
+    <div ref={root} className={`product-flow-artwork product-flow-${kind}`}>
       <AnimatedArtwork label="Embers animated workflow" steps={steps} timeline={timeline}>
         {(stage, frame) => <>
-          <EmbersFlow frame={Math.min(frame, track.length - 1)} saved={stage === 2} />
+          <EmbersFlow frame={Math.min(frame, track.length - 1)} saved={stage === 2} full={full} />
           {stage !== 2 && <span className="eflow-counter">Frame {frame + 1}/{track.length}</span>}
         </>}
       </AnimatedArtwork>

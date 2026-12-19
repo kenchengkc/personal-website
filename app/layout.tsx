@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
-import { ScrollExperience } from "@/components/motion/ScrollExperience";
 import { site } from "@/lib/site";
 import "./globals.css";
 import "./project-artwork.css";
@@ -65,7 +64,6 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${manrope.variable} ${geistMono.variable}`} style={{ backgroundColor: "#d8dfe3", color: "#2e3c4c", colorScheme: "light" }}>
       <body>
-        <ScrollExperience />
         {children}
         {isVercel ? <Analytics /> : null}
       </body>

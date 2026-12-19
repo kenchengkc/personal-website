@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ASSEMBLY_DURATION, BRAIN_HEIGHT, BRAIN_WIDTH } from "./brain-particles";
 import { createBrainRenderer } from "./brain-renderer";
 import { loadBrainAtlas } from "./load-brain-atlas";
@@ -12,13 +12,35 @@ export function BinaryRainArtwork() {
   const ref = useRef<HTMLDivElement>(null);
   const stageRef = useRef<HTMLPictureElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const [still, setStill] = useState(false);
 
   useEffect(() => {
     const node = ref.current;
     const stage = stageRef.current;
     const canvas = canvasRef.current;
-    const context = canvas?.getContext("2d");
-    if (!node || !stage || !canvas || !context) return;
+    if (!node || !stage || !canvas) return;
+
+    // A hidden gallery tab can be the destination before its scroll runs.
+    // Leave the initial poster alone until the visitor comes back to the intro.
+    const hash = window.location.hash.slice(1);
+    const target = hash && document.getElementById(hash);
+    let pastHero = canvas.getBoundingClientRect().bottom <= 0;
+    const jumpsPastHero = target && (node.compareDocumentPosition(target) & Node.DOCUMENT_POSITION_FOLLOWING);
+    if (pastHero || jumpsPastHero) {
+      node.dataset.phase = "complete";
+      const onReturn = new IntersectionObserver(([entry]) => {
+        if (!entry.isIntersecting) pastHero = true;
+        else if (pastHero) {
+          onReturn.disconnect();
+          setStill(true);
+        }
+      }, { rootMargin: "24px 0px 0px" });
+      onReturn.observe(canvas);
+      return () => onReturn.disconnect();
+    }
+
+    const context = canvas.getContext("2d");
+    if (!context) return;
     let renderer: ReturnType<typeof createBrainRenderer> | undefined;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
@@ -37,7 +59,8 @@ export function BinaryRainArtwork() {
 
     function prepareRenderer() {
       if (disposed || reducedMotion.matches) return;
-      const { width, height } = canvas!.getBoundingClientRect();
+      const { width, height, bottom } = canvas!.getBoundingClientRect();
+      if (bottom <= 0) return;
       const rainWidth = Math.max(width, height * BRAIN_WIDTH / BRAIN_HEIGHT);
       const pixels = rainWidth * Math.min(window.devicePixelRatio || 1, 2);
       const scale: AtlasScale = pixels > BRAIN_WIDTH ? 2 : 1;
@@ -71,14 +94,13 @@ export function BinaryRainArtwork() {
     }
 
     function syncAnimation() {
-      if (reducedMotion.matches) {
-        complete = true;
-        elapsed = ASSEMBLY_DURATION;
-        node!.dataset.phase = "complete";
-        // The responsive finished poster needs no atlas, bitmap crops, or canvas.
-        if (renderer) {
-          renderer.resize(stage!.getBoundingClientRect().width);
-          renderer.draw(elapsed, rainLeadIn);
+      if (reducedMotion.matches || canvas!.getBoundingClientRect().bottom <= 0) {
+        // Settle once instead of animating behind the gallery.
+        if (!complete) {
+          complete = true;
+          elapsed = ASSEMBLY_DURATION;
+          node!.dataset.phase = "complete";
+          renderer?.draw(elapsed, rainLeadIn);
         }
       } else {
         prepareRenderer();
@@ -154,12 +176,12 @@ export function BinaryRainArtwork() {
       {([1, 2] as const).map(scale => <link key={`rain-${scale}`} rel="preload" as="image" href={`${BRAIN_ASSET_PATH}/rain-${scale}x.webp`} media={brainPosterMedia("no-preference", scale)} fetchPriority="high" />)}
       {([1, 2] as const).map(scale => <link key={`still-${scale}`} rel="preload" as="image" href={`${BRAIN_ASSET_PATH}/still-${scale}x.webp`} media={brainPosterMedia("reduce", scale)} fetchPriority="high" />)}
       <picture className="hero-brain-stage" ref={stageRef}>
-        <source media={brainPosterMedia("reduce", 1)} srcSet={`${BRAIN_ASSET_PATH}/still-1x.webp`} />
-        <source media="(prefers-reduced-motion: reduce)" srcSet={`${BRAIN_ASSET_PATH}/still-2x.webp`} />
+        <source media={still ? SMALL_POSTER_MEDIA : brainPosterMedia("reduce", 1)} srcSet={`${BRAIN_ASSET_PATH}/still-1x.webp`} />
+        <source media={still ? undefined : "(prefers-reduced-motion: reduce)"} srcSet={`${BRAIN_ASSET_PATH}/still-2x.webp`} />
         <source media={SMALL_POSTER_MEDIA} srcSet={`${BRAIN_ASSET_PATH}/rain-1x.webp`} />
         {/* Native picture URLs match the preload exactly, including on deployed builds. */}
         <img
-          className="hero-brain-poster"
+          className={still ? "hero-brain-poster is-still" : "hero-brain-poster"}
           src={`${BRAIN_ASSET_PATH}/rain-2x.webp`}
           alt=""
           width={BRAIN_WIDTH}

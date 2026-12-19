@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { usePathname } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 type Milestone = { label: string; title: string; parent: string | null; number: number; position: number; labelY: number };
 const TITLES: Record<string, string> = {
@@ -11,9 +10,20 @@ const TITLES: Record<string, string> = {
   PAPERS: "Publications", CONTACT: "Contact",
 };
 const TICKS = Array.from({ length: 54 }, (_, i) => i);
+const desktopQuery = "(min-width: 981px)";
+
+function subscribeDesktop(notify: () => void) {
+  const media = window.matchMedia(desktopQuery);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
 
 export function ScrollExperience() {
-  const pathname = usePathname();
+  const desktop = useSyncExternalStore(subscribeDesktop, () => window.matchMedia(desktopQuery).matches, () => false);
+  return desktop ? <ScrollRuler /> : null;
+}
+
+function ScrollRuler() {
   const navRef = useRef<HTMLElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [trackHeight, setTrackHeight] = useState(0);
@@ -90,7 +100,7 @@ export function ScrollExperience() {
       schedule();
     }
 
-    // Layout may change after hydration, fonts, responsive demos, or route changes.
+    // Layout may change after hydration, fonts, or responsive demos.
     const resizeObserver = new ResizeObserver(invalidate);
     resizeObserver.observe(document.body);
     const mutationObserver = new MutationObserver(records => {
@@ -110,7 +120,7 @@ export function ScrollExperience() {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", invalidate);
     };
-  }, [pathname]);
+  }, []);
 
   function goToSection(label: string) {
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;

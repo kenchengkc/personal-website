@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { useId, useState, type CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
+import { galleryPreviews } from "@/data/gallery-previews";
 import { AnimatedArtwork } from "./AnimatedArtwork";
 
 // Published 3D simulations, Figures 16 and 17. Each design has its own
@@ -54,14 +55,16 @@ export function SpeedArtwork() {
               <Image
                 className="speed-field" data-cfd-field="pressure"
                 aria-hidden={!optimized || stage !== 0}
-                src="/media/research/f1-optimized-pressure.png"
+                src="/media/research/f1-optimized-pressure.webp"
+                placeholder={galleryPreviews.pressure} style={{ objectFit: "contain" }}
                 alt="Original ANSYS pressure contours and legend for the F1 car with its optimized rear wing, from Figure 17."
                 fill unoptimized
               />
               <Image
                 className="speed-field" data-cfd-field="velocity"
                 aria-hidden={!optimized || stage !== 1}
-                src="/media/research/f1-optimized-velocity.png"
+                src="/media/research/f1-optimized-velocity.webp"
+                placeholder={galleryPreviews.velocity} style={{ objectFit: "contain" }}
                 alt="Original ANSYS velocity contours, streamlines, and legend for the same optimized F1 car at a 33 metre-per-second inlet."
                 fill unoptimized
               />

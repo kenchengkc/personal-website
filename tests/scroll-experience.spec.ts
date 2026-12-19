@@ -7,6 +7,21 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator(".ruler-milestone")).toHaveCount(6);
 });
 
+test("the sidebar only mounts on desktop homepage views", async ({ page }) => {
+  const ruler = page.locator(".scroll-ruler");
+  await page.setViewportSize({ width: 980, height: 800 });
+  await expect(ruler).toHaveCount(0);
+  await page.setViewportSize({ width: 981, height: 800 });
+  await expect(ruler).toBeVisible();
+  await ruler.getByRole("button", { name: "Contact" }).click();
+  await expect(ruler.locator("[aria-current]")).toContainText("Contact");
+
+  await page.goto("/projects/aster");
+  await expect(ruler).toHaveCount(0);
+  await page.getByRole("link", { name: "Back to research" }).click();
+  await expect(ruler.locator("[aria-current]")).toContainText("Portfolio");
+});
+
 test("sidebar labels remain separated when hovered, including on short screens", async ({ page }) => {
   for (const height of [1800, 1000, 650, 500]) {
     await page.setViewportSize({ width: 1440, height });

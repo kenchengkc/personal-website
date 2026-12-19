@@ -1,4 +1,4 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 
 const motionQuery = "(prefers-reduced-motion: reduce)";
 
@@ -19,4 +19,20 @@ export function useReducedMotion(serverValue = true) {
 
 export function usePageVisible() {
   return useSyncExternalStore(subscribeVisibility, () => !document.hidden, () => false);
+}
+
+// Upgrade the lightweight first frame about one card before it enters view.
+// Once loaded, keep the full artwork across category switches.
+export function useFullPreview(root: RefObject<HTMLElement | null>) {
+  const [full, setFull] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setFull(true);
+      observer.disconnect();
+    }, { rootMargin: "320px 0px" });
+    if (root.current) observer.observe(root.current);
+    return () => observer.disconnect();
+  }, [root]);
+  return full;
 }

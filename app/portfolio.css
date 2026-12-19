@@ -56,9 +56,10 @@
 .portfolio-continuation a:hover { text-decoration: underline; text-underline-offset: 5px; }
 .portfolio-panel[hidden] { display: none; }
 @media (prefers-reduced-motion: no-preference) {
-  .portfolio-panel:not([hidden]) .portfolio-grid { animation: portfolio-panel-in 280ms ease-out; }
+  .portfolio-panel:not([hidden]) .portfolio-grid { animation: portfolio-grid-in 180ms ease-out; }
   .portfolio-details[open] > .portfolio-description { animation: portfolio-panel-in 260ms ease-out; }
   @keyframes portfolio-panel-in { from { opacity: 0; } }
+  @keyframes portfolio-grid-in { from { opacity: .9; } }
 }
 @media (prefers-reduced-motion: reduce) {
   .portfolio-tab-pill { transition: none; }

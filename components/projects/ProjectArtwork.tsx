@@ -1,6 +1,8 @@
 "use client";
 
+import { memo } from "react";
 import Image from "next/image";
+import { galleryPreviews } from "@/data/gallery-previews";
 import { AmazonArtwork } from "./AmazonArtwork";
 import { ModelArtwork } from "./ModelArtwork";
 import { AsterArtwork, GcinfArtwork, WassersteinArtwork } from "./ResearchArtwork";
@@ -19,15 +21,17 @@ function UsacoArtwork() {
   return (
     <>
       <div className="usaco-brand">
-        <Image className="artwork-usaco-logo" src="/images/usaco/usaco-logo.png" alt="USA Computing Olympiad" width={900} height={130} sizes="(max-width: 700px) 75vw, 300px" />
+        <Image className="artwork-usaco-logo" src="/images/usaco/usaco-logo.png" alt="USA Computing Olympiad"
+          placeholder={galleryPreviews.usaco} width={900} height={130} sizes="(max-width: 700px) 75vw, 300px" />
       </div>
       <p className="usaco-score"><strong>1000</strong><span> / 1000</span><small>Gold division score</small></p>
-      <Image className="usaco-platinum-tree" src="/images/awards/usaco-platinum-tree.webp" alt="Custom platinum rendering of the USACO binary-tree motif" width={640} height={461} loading="lazy" fetchPriority="low" unoptimized />
+      <Image className="usaco-platinum-tree" src="/images/awards/usaco-platinum-tree.webp" alt="Custom platinum rendering of the USACO binary-tree motif"
+        placeholder={galleryPreviews.tree} width={640} height={461} loading="lazy" fetchPriority="low" unoptimized />
     </>
   );
 }
 
-export function ProjectArtwork({ kind }: { kind: ArtworkKind }) {
+export const ProjectArtwork = memo(function ProjectArtwork({ kind }: { kind: ArtworkKind }) {
   // Keep each first frame in the document. Deferring these small components
   // behind Suspense exposes an empty panel when a category is first selected.
   function content() {
@@ -51,4 +55,4 @@ export function ProjectArtwork({ kind }: { kind: ArtworkKind }) {
       <div className="artwork-content">{content()}</div>
     </div>
   );
-}
+});

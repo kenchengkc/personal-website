@@ -100,13 +100,13 @@ a:hover .link-arrow, a:focus-visible .link-arrow { opacity: 1; }
 .hero-binary-art { position: relative; display: grid; place-items: center; width: 100%; max-width: 1000px; height: auto; aspect-ratio: 5 / 3; margin: 40px auto 0; overflow: hidden; background: transparent; }
 /* The stage sets the settled brain's width. Rain fills the surrounding frame. */
 .hero-brain-stage { display: block; width: min(calc(100% - 32px), 940px); aspect-ratio: 5 / 3; }
-.hero-brain-canvas, .hero-brain-poster { position: absolute; inset: 0; display: block; width: 100%; height: 100%; pointer-events: none; }
-.hero-brain-poster { object-fit: cover; }
-@media (prefers-reduced-motion: reduce) {
-  /* Center the visible silhouette (y=60..580) in the 600-unit source image. */
-  .hero-brain-poster { position: static; transform: translateY(-3.333333%); }
+.hero-brain-canvas, .hero-brain-poster { display: block; width: 100%; height: 100%; pointer-events: none; }
+/* Center the visible silhouette (y=60..580) in the 600-unit source image. */
+.hero-brain-poster { object-fit: cover; transform: translateY(-3.333333%); }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-brain-poster:not(.is-still) { position: absolute; inset: 0; transform: none; }
 }
-.hero-brain-canvas { opacity: 0; }
+.hero-brain-canvas { position: absolute; inset: 0; opacity: 0; }
 .hero-binary-art[data-ready="true"] .hero-brain-canvas { opacity: 1; }
 .hero-binary-art[data-ready="true"] .hero-brain-poster { visibility: hidden; }
 .narrative-section, .work-section, .contact-section { position: relative; padding: 80px var(--gutter); }

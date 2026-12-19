@@ -4,6 +4,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from
 import Image from "next/image";
 import { Arrow, ArrowUpRight } from "@/components/icons/Icons";
 import { ProjectArtwork, type ArtworkKind } from "@/components/projects/ProjectArtwork";
+import { galleryPreviews } from "@/data/gallery-previews";
 import { featuredProjects, otherWork, studyLinks, type FeaturedProject } from "@/data/portfolio";
 import { site } from "@/lib/site";
 
@@ -104,6 +105,7 @@ function AwardEntry({ item, artwork }: { item: typeof otherWork[number]; artwork
         {artwork === "speed" && <Image
           className="award-medal"
           src="/images/awards/cwsf-gold-medal-v2.webp"
+          placeholder={galleryPreviews.medal}
           alt="Recreated gold Au science fair medal with a purple ribbon"
           width={375} height={600} sizes="52px" loading="lazy" unoptimized
         />}
@@ -150,17 +152,16 @@ export function Projects() {
   }, []);
 
   useEffect(() => {
-    function readLocation() {
+    function readLocation(event?: Event) {
       cancelAnimationFrame(navigationFrame.current);
       const hash = window.location.hash.slice(1);
-      if (!hash) {
-        setCategory("work");
-        return;
-      }
-      if (!categories.includes(hash as Category)) return;
-      setCategory(hash as Category);
-      // Hidden category deep links land at the shared gallery navigation.
-      navigationFrame.current = requestAnimationFrame(() => sectionRef.current?.scrollIntoView({ behavior: "instant", block: "start" }));
+      if (hash && !categories.includes(hash as Category)) return;
+      setCategory((hash || "work") as Category);
+      const saved = event && window.history.state?.galleryPosition;
+      navigationFrame.current = requestAnimationFrame(() => {
+        if (saved?.width === window.innerWidth) window.scrollTo({ top: saved.top, behavior: "instant" });
+        else if (hash || saved) sectionRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
+      });
     }
     readLocation();
     window.addEventListener("hashchange", readLocation);
@@ -174,14 +175,21 @@ export function Projects() {
 
   function selectCategory(next: Category, scrollToStart = false) {
     const position = { top: window.scrollY, left: window.scrollX };
+    const singleColumn = window.matchMedia("(max-width: 720px)").matches;
     prepareCategory(next);
     setCategory(next);
-    if (window.location.hash !== `#${next}`) window.history.pushState(window.history.state, "", `#${next}`);
+    if (window.location.hash !== `#${next}`) {
+      const state = window.history.state;
+      if (singleColumn) {
+        const galleryPosition = { width: window.innerWidth, top: position.top };
+        window.history.replaceState({ ...state, galleryPosition }, "");
+      }
+      window.history.pushState({ ...state, galleryPosition: undefined }, "", `#${next}`);
+    }
     cancelAnimationFrame(navigationFrame.current);
-    // Keep menu switches in place after the panel's height changes. Continuation
-    // links explicitly navigate to the beginning of the next category.
+    // A single-column offset can skip several projects in the next category.
     navigationFrame.current = requestAnimationFrame(() => {
-      if (scrollToStart) sectionRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
+      if (scrollToStart || (singleColumn && next !== category)) sectionRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
       else window.scrollTo({ ...position, behavior: "instant" });
       tabRefs.current[categories.indexOf(next)]?.focus({ preventScroll: true });
     });
@@ -199,7 +207,8 @@ export function Projects() {
       const rail = tabs.getBoundingClientRect();
       const box = active.getBoundingClientRect();
       // Absolute children start at the padding edge, inside the border.
-      setPill({ left: box.left - rail.left - tabs.clientLeft, width: box.width });
+      const left = box.left - rail.left - tabs.clientLeft;
+      setPill(previous => previous.left === left && previous.width === box.width ? previous : { left, width: box.width });
     };
     place();
     const observer = new ResizeObserver(place);
