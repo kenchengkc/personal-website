@@ -6,7 +6,7 @@ import { studyLinks } from "@/data/portfolio";
 
 type Study = keyof typeof studyLinks;
 
-export function WindowStudyLink({ study, name }: { study: Study; name: string }) {
+function WindowStudyLink({ study, name }: { study: Study; name: string }) {
   const { href, label } = studyLinks[study];
   return (
     <a className="window-study-link" href={href} target="_blank" rel="noopener noreferrer"
@@ -63,6 +63,17 @@ export function ArtworkWindow({ name, title = name, study, className, children }
     setExpanded(false);
     expandButton.current?.focus({ preventScroll: true });
   }
+
+  useEffect(() => {
+    if (!expanded) return;
+    // History navigation can hide the entire panel containing the modal.
+    window.addEventListener("popstate", restore);
+    window.addEventListener("hashchange", restore);
+    return () => {
+      window.removeEventListener("popstate", restore);
+      window.removeEventListener("hashchange", restore);
+    };
+  }, [expanded]);
 
   return <div ref={host} className={className ? `artwork-window-host ${className}` : "artwork-window-host"} data-window={name.toLowerCase()}>
     <dialog

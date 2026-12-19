@@ -75,6 +75,7 @@ test("an idle recording retains its paused frame and position while its decoder 
     await page.getByRole("tab", { name: "Work", exact: true }).click();
     await expect(saved).toBeVisible();
     await expect(video).toHaveJSProperty("paused", true);
+    await expect(video).not.toHaveAttribute("src");
   } finally { release(); }
   await preview.getByRole("button", { name: "Play Quantiv demo", exact: true }).click();
   await expect(saved).toHaveJSProperty("width", 0);
@@ -102,18 +103,21 @@ test("leaving Work cancels a stalled recording after the idle delay", async ({ p
   await expect(page.locator('[data-preview="quantiv"] video')).toHaveAttribute("data-frame-ready", "true");
 });
 
-test("the enlarged player keeps its own poster until its first frame", async ({ page }) => {
+test("one poster covers the recording until its first frame, including when enlarged", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/#work");
   const preview = await openProductRecording(page, "fdre");
   const inlinePoster = preview.locator(".product-browser-poster");
   await expect(inlinePoster).toBeVisible();
+  const original = (await inlinePoster.elementHandle())!;
   await preview.getByRole("button", { name: "Expand FDRE preview", exact: true }).click();
   const dialog = page.getByRole("dialog", { name: "FDRE enlarged preview", exact: true });
   const modalPoster = dialog.locator(".product-browser-poster");
+  expect(await modalPoster.evaluate((node, before) => node === before, original)).toBe(true);
   await expect(modalPoster).toBeVisible();
   expect(await dialog.locator("video").evaluate((node: HTMLVideoElement) => node.paused && node.currentTime === 0)).toBe(true);
   await dialog.getByRole("button", { name: "Play FDRE demo", exact: true }).click();
   await expect(modalPoster).toBeHidden();
-  await expect(inlinePoster).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(inlinePoster).toBeHidden();
 });

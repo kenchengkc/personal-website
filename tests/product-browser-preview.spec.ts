@@ -14,6 +14,7 @@ for (const product of products) {
     await expect.poll(() => inlineVideo.evaluate((node: HTMLVideoElement) => node.readyState >= 2 && !node.paused)).toBe(true);
     await preview.getByRole("button", { name: `Pause ${product.name} demo`, exact: true }).click();
     await inlineVideo.evaluate((node: HTMLVideoElement) => { node.currentTime = 4; });
+    const original = (await inlineVideo.elementHandle())!;
     const scrollY = await page.evaluate(() => window.scrollY);
     const expand = preview.getByRole("button", { name: `Expand ${product.name} preview`, exact: true });
     await expect(expand).toBeVisible();
@@ -22,10 +23,11 @@ for (const product of products) {
     await expect(dialog).toBeVisible();
     expect(await dialog.evaluate(node => node.matches(":modal"))).toBe(true);
     const modalVideo = dialog.locator("video");
+    expect(await modalVideo.evaluate((node, before) => node === before, original)).toBe(true);
+    await expect(page.locator(`video[src="/media/${product.kind}-preview.mp4"]`)).toHaveCount(1);
     await expect.poll(() => modalVideo.evaluate((node: HTMLVideoElement) => node.currentTime)).toBeCloseTo(4, 1);
     expect(await modalVideo.evaluate((node: HTMLVideoElement) => node.paused)).toBe(true);
     await expect(dialog.locator(".product-browser-poster")).toBeHidden();
-    expect(await inlineVideo.evaluate((node: HTMLVideoElement) => node.paused)).toBe(true);
     const bounds = (await dialog.boundingBox())!;
     expect(bounds.width).toBeGreaterThan((await preview.boundingBox())!.width);
     expect(bounds.x + bounds.width / 2).toBeCloseTo(720, 0);
@@ -39,7 +41,7 @@ for (const product of products) {
     }
     await dialog.getByRole("button", { name: `Play ${product.name} demo`, exact: true }).click();
     await expect.poll(() => modalVideo.evaluate((node: HTMLVideoElement) => node.currentTime)).toBeGreaterThan(4.2);
-    expect(await inlineVideo.evaluate((node: HTMLVideoElement) => node.paused)).toBe(true);
+    expect(await original.evaluate((node: HTMLVideoElement) => node.paused)).toBe(false);
     await dialog.getByRole("button", { name: `Pause ${product.name} demo`, exact: true }).click();
     const closedAt = await modalVideo.evaluate((node: HTMLVideoElement) => node.currentTime);
     await page.keyboard.press("Escape");
@@ -62,6 +64,7 @@ for (const product of products) {
     await dialog.getByRole("button", { name: `Restore ${product.name} preview`, exact: true }).click();
     await expect(dialog).toHaveCount(0);
     await expect.poll(() => inlineVideo.evaluate((node: HTMLVideoElement, time) => node.currentTime > time && !node.paused, restoredAt)).toBe(true);
+    expect(await inlineVideo.evaluate((node, before) => node === before, original)).toBe(true);
   });
 
   test(`${product.name} plays its real recording only while visible and respects playback controls`, async ({ page }) => {
@@ -129,6 +132,29 @@ for (const product of products) {
     await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.paused)).toBe(true);
   });
 }
+
+test("Back dismisses the expanded recording before its gallery panel is hidden", async ({ page }) => {
+  let release!: () => void;
+  const pending = new Promise<void>(resolve => { release = resolve; });
+  await page.route(/\/(images|_next\/image)\b/, async route => {
+    await pending;
+    await route.continue();
+  });
+  try {
+    await page.goto("/#research", { waitUntil: "domcontentloaded" });
+    await expect(page.getByRole("tab", { name: "Research" })).toHaveAttribute("aria-selected", "true");
+    const preview = await openProductRecording(page, "quantiv");
+    await preview.getByRole("button", { name: "Expand Quantiv preview" }).click();
+    await expect(page.getByRole("dialog")).toBeVisible();
+    await page.goBack({ waitUntil: "commit" });
+    await expect(page.getByRole("tab", { name: "Research" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.locator("dialog:modal")).toHaveCount(0);
+    expect(await page.evaluate(() => document.documentElement.style.overflow)).not.toBe("hidden");
+    await page.getByRole("tab", { name: "Awards" }).click();
+  } finally {
+    release();
+  }
+});
 
 test("recorded previews and controls fit narrow screens", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
