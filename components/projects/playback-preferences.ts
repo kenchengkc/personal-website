@@ -18,7 +18,9 @@ export function useReducedMotion(serverValue = true) {
 }
 
 export function usePageVisible() {
-  return useSyncExternalStore(subscribeVisibility, () => !document.hidden, () => false);
+  // Scenes still wait for their viewport observer. Match a foreground load
+  // so hydration doesn't immediately rerender every offscreen scene.
+  return useSyncExternalStore(subscribeVisibility, () => !document.hidden, () => true);
 }
 
 // Upgrade the lightweight first frame about one card before it enters view.

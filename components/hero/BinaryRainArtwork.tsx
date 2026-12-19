@@ -64,7 +64,11 @@ export function BinaryRainArtwork() {
       const rainWidth = Math.max(width, height * BRAIN_WIDTH / BRAIN_HEIGHT);
       const pixels = rainWidth * Math.min(window.devicePixelRatio || 1, 2);
       const scale: AtlasScale = pixels > BRAIN_WIDTH ? 2 : 1;
-      if (atlasScale === scale || requestedScale === scale) return;
+      if (atlasScale === scale) {
+        requestedScale = undefined;
+        return;
+      }
+      if (requestedScale === scale) return;
       requestedScale = scale;
       loadBrainAtlas(scale).then(atlas => {
         if (disposed || requestedScale !== scale) return;
@@ -88,7 +92,8 @@ export function BinaryRainArtwork() {
       else rainLeadIn += delta;
       lastTime = time;
       complete = elapsed >= ASSEMBLY_DURATION;
-      node!.dataset.phase = complete ? "complete" : started ? "assembling" : "raining";
+      const phase = complete ? "complete" : started ? "assembling" : "raining";
+      if (node!.dataset.phase !== phase) node!.dataset.phase = phase;
       renderer!.draw(elapsed, rainLeadIn);
       frame = complete ? 0 : requestAnimationFrame(tick);
     }

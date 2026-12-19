@@ -1,5 +1,7 @@
 import { BRAIN_HEIGHT, BRAIN_WIDTH } from "./brain-particles";
-import { PADDING, TILE_HEIGHT, TILE_WIDTH, segments, wrap } from "./brain-layout";
+import { segments, wrap } from "./brain-layout";
+import type { AtlasScale } from "./brain-assets";
+import type tiles from "./brain-atlas.json";
 
 const clamp = (value: number) => Math.max(0, Math.min(1, value));
 const smooth = (value: number) => value * value * (3 - 2 * value);
@@ -8,8 +10,13 @@ const smooth = (value: number) => value * value * (3 - 2 * value);
 export function createBrainRenderer(
   canvas: HTMLCanvasElement,
   context: CanvasRenderingContext2D,
-  atlas: { tiles: CanvasImageSource[]; occupied: number[] },
+  atlas: { image: CanvasImageSource; scale: AtlasScale; tiles: typeof tiles },
 ) {
+  const strands = atlas.tiles.map(({ index, x, y, width, height, dx, dy }) => ({
+    segment: segments[index],
+    sx: x * atlas.scale, sy: y * atlas.scale, sw: width * atlas.scale, sh: height * atlas.scale,
+    dx, dy, width, height,
+  }));
   let brainScale = 1;
   let brainLeft = 0;
   let brainTop = 0;
@@ -41,8 +48,7 @@ export function createBrainRenderer(
   function draw(elapsed: number, rainLeadIn = 0) {
     context.clearRect(0, 0, BRAIN_WIDTH, BRAIN_HEIGHT);
     context.globalAlpha = 1;
-    for (const index of atlas.occupied) {
-      const segment = segments[index];
+    for (const { segment, sx, sy, sw, sh, dx, dy, width, height } of strands) {
       const t = clamp((elapsed - segment.catchAt) / segment.duration);
       const gather = smooth(t);
       const tileScale = 1 + (brainScale - 1) * gather;
@@ -61,8 +67,8 @@ export function createBrainRenderer(
       }
       const x = segment.rainX + (brainLeft + segment.x * brainScale - segment.rainX) * gather
         + Math.sin(Math.PI * gather) * segment.drift;
-      context.drawImage(atlas.tiles[index], x - PADDING * tileScale, y - PADDING * tileScale,
-        TILE_WIDTH * tileScale, TILE_HEIGHT * tileScale);
+      context.drawImage(atlas.image, sx, sy, sw, sh,
+        x + dx * tileScale, y + dy * tileScale, width * tileScale, height * tileScale);
     }
   }
 

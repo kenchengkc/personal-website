@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { BRAIN_ASSET_PATH } from "../components/hero/brain-assets";
 
 for (const profile of [
   { name: "mobile Retina", viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, atlas: "atlas-1x.webp" },
@@ -13,7 +14,7 @@ for (const profile of [
     });
     let release!: () => void;
     const ready = new Promise<void>(resolve => { release = resolve; });
-    await page.route("**/images/brain/v2/atlas-*.webp*", async route => {
+    await page.route("**/images/brain/*/atlas-*.webp*", async route => {
       await ready;
       await route.continue();
     });
@@ -35,7 +36,7 @@ for (const profile of [
 
       const atlasRequests = requests.filter(url => /\/atlas-/.test(url));
       const posterRequests = requests.filter(url => /\/(rain|still)-/.test(url));
-      expect(atlasRequests.map(url => new URL(url).pathname)).toEqual([`/images/brain/v2/${profile.atlas}`]);
+      expect(atlasRequests.map(url => new URL(url).pathname)).toEqual([`${BRAIN_ASSET_PATH}/${profile.atlas}`]);
       expect(posterRequests).toEqual([posterSource]);
       expect(new URL(posterSource).pathname).toMatch(/\/rain-[12]x\.webp$/);
 
@@ -69,20 +70,20 @@ test("a failed mobile atlas does not discard a newer desktop atlas request", asy
   let releaseLarge!: () => void;
   const smallGate = new Promise<void>(resolve => { failSmall = resolve; });
   const largeGate = new Promise<void>(resolve => { releaseLarge = resolve; });
-  await page.route("**/images/brain/v2/atlas-1x.webp*", async route => {
+  await page.route("**/images/brain/*/atlas-1x.webp*", async route => {
     await smallGate;
     await route.abort("failed");
   });
-  await page.route("**/images/brain/v2/atlas-2x.webp*", async route => {
+  await page.route("**/images/brain/*/atlas-2x.webp*", async route => {
     await largeGate;
     await route.continue();
   });
 
   try {
-    const smallRequested = page.waitForRequest("**/images/brain/v2/atlas-1x.webp*");
+    const smallRequested = page.waitForRequest("**/images/brain/*/atlas-1x.webp*");
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await smallRequested;
-    const largeRequested = page.waitForRequest("**/images/brain/v2/atlas-2x.webp*");
+    const largeRequested = page.waitForRequest("**/images/brain/*/atlas-2x.webp*");
     await page.setViewportSize({ width: 1440, height: 1000 });
     await largeRequested;
 
@@ -117,11 +118,11 @@ for (const hash of ["work", "research"]) {
     await expect(page.locator(`#gallery-tab-${hash}`)).toHaveAttribute("aria-selected", "true");
     await expect(hero).toHaveAttribute("data-phase", "complete");
     await expect.poll(() => hero.evaluate(node => node.getBoundingClientRect().bottom)).toBeLessThan(0);
-    expect(requests).toEqual(["/images/brain/v2/rain-1x.webp"]);
+    expect(requests).toEqual([`${BRAIN_ASSET_PATH}/rain-1x.webp`]);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     const poster = hero.locator("img");
     await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0 ? img.currentSrc : ""))
-      .toContain("/images/brain/v2/still-1x.webp");
+      .toContain(`${BRAIN_ASSET_PATH}/still-1x.webp`);
     await expect(poster).toBeVisible();
     await expect(hero.locator("canvas")).toHaveCSS("opacity", "0");
     expect(requests.some(url => url.includes("/atlas-"))).toBe(false);

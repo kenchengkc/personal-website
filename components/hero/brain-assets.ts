@@ -1,5 +1,5 @@
 // Versioned assets may be cached indefinitely. Bump this path when regenerating.
-export const BRAIN_ASSET_PATH = "/images/brain/v2";
+export const BRAIN_ASSET_PATH = "/images/brain/v3";
 export type AtlasScale = 1 | 2;
 
 // The canvas caps device density at 2x; a 1000px poster covers small phones.

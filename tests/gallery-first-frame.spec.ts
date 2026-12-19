@@ -132,14 +132,13 @@ test("hidden research and award figures are decoded before selecting their categ
 
 test("background figures wait for brain decoding even when the document has loaded", async ({ page }) => {
   await page.addInitScript(() => {
-    const original = window.createImageBitmap;
+    const original = HTMLImageElement.prototype.decode;
     const pending = new Promise<void>(resolve => {
       (window as unknown as { releaseBrainDecode: () => void }).releaseBrainDecode = resolve;
     });
-    window.createImageBitmap = function (image: ImageBitmapSource, ...options: unknown[]) {
-      const decode = () => Reflect.apply(original, window, [image, ...options]);
-      if (image instanceof HTMLImageElement && image.src.includes("/brain/v2/atlas-")) return pending.then(decode);
-      return decode();
+    HTMLImageElement.prototype.decode = async function () {
+      if (/\/brain\/v\d+\/atlas-/.test(this.src)) await pending;
+      return original.call(this);
     };
   });
   const figures: string[] = [];

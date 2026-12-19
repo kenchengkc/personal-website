@@ -42,6 +42,8 @@ export function AnimatedArtwork({ label, steps, duration = 3400, cycleSteps = tr
   children: (stage: number, frame: number, pause: () => void, selectStep: (index: number) => void, motion: ArtworkMotion) => ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
+  const progress = useRef<HTMLSpanElement>(null);
+  const started = useRef(false);
   const inspectionFrame = useRef(0);
   const elapsed = useRef(0);
   const [inView, setInView] = useState(false);
@@ -88,7 +90,7 @@ export function AnimatedArtwork({ label, steps, duration = 3400, cycleSteps = tr
     };
     let timer = window.setTimeout(advance, 0);
     let paint = requestAnimationFrame(function draw(now) {
-      root.current?.style.setProperty("--step-progress", stepProgress(frames, now - startedAt).toFixed(4));
+      progress.current?.style.setProperty("--step-progress", stepProgress(frames, now - startedAt).toFixed(4));
       paint = requestAnimationFrame(draw);
     });
     return () => {
@@ -99,6 +101,9 @@ export function AnimatedArtwork({ label, steps, duration = 3400, cycleSteps = tr
   }, [frames, running]);
 
   useEffect(() => {
+    // The static first frame has no transitions to pause until playback or inspection.
+    if (!started.current && !running && playing) return;
+    started.current = true;
     const updateTransitions = () => root.current?.getAnimations({ subtree: true }).forEach(animation => {
       if (!(animation instanceof CSSTransition)) return;
       if ((selected !== null && !playing) || finished) animation.finish();
@@ -162,7 +167,7 @@ export function AnimatedArtwork({ label, steps, duration = 3400, cycleSteps = tr
       {playground && <div className="animated-artwork-playground" onFocusCapture={inspect} onClickCapture={inspect} onChangeCapture={inspect}>{playground(stage)}</div>}
       <div className="animated-artwork-controls">
         <div role="group" aria-label="Animation steps">{steps.map((step, index) => <button key={step.label} type="button" aria-pressed={stage === index} onClick={() => selectStep(index)}>
-          {step.label}{showProgress && stage === index && <span className="animated-artwork-step-progress" aria-hidden="true" />}
+          {step.label}{showProgress && stage === index && <span ref={progress} className="animated-artwork-step-progress" aria-hidden="true" />}
         </button>)}</div>
         {!reducedMotion && <button type="button" className="animated-artwork-play" aria-label={playbackLabel} onClick={togglePlayback}><PlaybackIcon size={13} aria-hidden="true" /></button>}
       </div>

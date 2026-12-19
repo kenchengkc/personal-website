@@ -45,7 +45,7 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
   const [intent, setIntent] = useState<"auto" | "play" | "pause">("auto");
   const [playing, setPlaying] = useState(false);
   const fullPreview = useFullPreview(root);
-  const reducedMotion = useReducedMotion();
+  const reducedMotion = useReducedMotion(false);
   const visible = usePageVisible();
   const shouldPlay = (expanded || inView) && visible && (intent === "play" || (intent === "auto" && !reducedMotion));
 

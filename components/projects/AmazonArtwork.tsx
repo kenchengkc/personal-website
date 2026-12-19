@@ -1,24 +1,15 @@
 "use client";
 
 import { ArrowDown } from "lucide-react";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ArtworkWindow } from "./ArtworkWindow";
+import { usePageVisible, useReducedMotion } from "./playback-preferences";
 import { ConfigurationDiff } from "./amazon/ConfigurationDiff";
 import { ConfigurationRoutes } from "./amazon/ConfigurationRoutes";
 import { buildRelease, clock, files, initialRun, routes, stageState, type FileId, type Frame, type Value } from "./amazon/forecast";
 
 const preferredFiles: FileId[] = ["input", "input", "window", "delivery"];
 const configIds = Object.keys(files) as FileId[];
-
-function observeMotion(callback: () => void) {
-  const media = window.matchMedia("(prefers-reduced-motion: reduce)");
-  media.addEventListener("change", callback);
-  return () => media.removeEventListener("change", callback);
-}
-function observeTab(callback: () => void) {
-  document.addEventListener("visibilitychange", callback);
-  return () => document.removeEventListener("visibilitychange", callback);
-}
 
 export function AmazonArtwork() {
   const root = useRef<HTMLDivElement>(null);
@@ -39,8 +30,8 @@ export function AmazonArtwork() {
   const [timeline, setTimeline] = useState<Frame[]>([]);
   const [index, setIndex] = useState(0);
   const [play, setPlay] = useState(false);
-  const reduced = useSyncExternalStore(observeMotion, () => window.matchMedia("(prefers-reduced-motion: reduce)").matches, () => false);
-  const tabVisible = useSyncExternalStore(observeTab, () => !document.hidden, () => false);
+  const reduced = useReducedMotion(false);
+  const tabVisible = usePageVisible();
   const elapsed = useRef({ frame: undefined as Frame | undefined, ms: 0 });
 
   const config = files[id];

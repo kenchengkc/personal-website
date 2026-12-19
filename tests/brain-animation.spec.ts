@@ -64,7 +64,7 @@ test("the first scroll advances the digits on the first assembly frame", async (
 test("a first scroll while the atlas loads is remembered", async ({ page }) => {
   let release!: () => void;
   const ready = new Promise<void>(resolve => { release = resolve; });
-  await page.route("**/images/brain/v2/atlas-*.webp*", async route => {
+  await page.route("**/images/brain/*/atlas-*.webp*", async route => {
     await ready;
     await route.continue();
   });
@@ -140,7 +140,7 @@ test("Retina artwork keeps the same sharp resolution through the final assembly 
 test("reduced motion shows a stable brain poster without loading the animation atlas", async ({ page }) => {
   const atlasRequests: string[] = [];
   page.on("request", request => {
-    if (/\/images\/brain\/v2\/atlas-/.test(request.url())) atlasRequests.push(request.url());
+    if (/\/images\/brain\/v\d+\/atlas-/.test(request.url())) atlasRequests.push(request.url());
   });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/");
@@ -165,7 +165,7 @@ test("rain wraps outside the image and does not jump after a delayed frame", asy
   await page.addInitScript(() => {
     const motion = { pops: 0, maxStep: 0, paintedGlyphs: 0 };
     (window as unknown as { rainMotion: typeof motion }).rainMotion = motion;
-    const positions = new Map<CanvasImageSource, number>();
+    const positions = new Map<string, number>();
     const draw = CanvasRenderingContext2D.prototype.drawImage;
     const text = CanvasRenderingContext2D.prototype.fillText;
     CanvasRenderingContext2D.prototype.fillText = function (...args: Parameters<typeof text>) {
@@ -174,8 +174,8 @@ test("rain wraps outside the image and does not jump after a delayed frame", asy
     };
     CanvasRenderingContext2D.prototype.drawImage = function (image: CanvasImageSource, ...coordinates: number[]) {
       if (this.canvas.classList.contains("hero-brain-canvas")) {
-        const key = image;
-        const y = coordinates[1];
+        const key = `${coordinates[0]}:${coordinates[1]}`;
+        const y = coordinates[5];
         const previous = positions.get(key);
         if (previous !== undefined) {
           const step = Math.abs(y - previous);
