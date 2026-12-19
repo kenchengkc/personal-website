@@ -78,11 +78,17 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
 
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => {
+      // Start buffering as the edge appears. Playback still waits for a
+      // quarter of the window, and an offscreen page load fetches no video.
+      const player = video.current;
+      if (entry.intersectionRatio > 0 && visible && !reducedMotion && player?.preload === "none") {
+        player.preload = "metadata";
+      }
       setInView(entry.isIntersecting && entry.intersectionRatio >= .25);
-    }, { threshold: .25 });
+    }, { threshold: [.001, .25] });
     if (root.current) observer.observe(root.current);
     return () => observer.disconnect();
-  }, []);
+  }, [visible, reducedMotion]);
 
   useEffect(() => {
     const player = expanded ? enlargedVideo.current : video.current;
@@ -172,7 +178,7 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
           aria-label={product.description}
           onLoadStart={event => { delete event.currentTarget.dataset.frameReady; }}
           onLoadedMetadata={event => {
-            if (event.currentTarget === activeVideo()) event.currentTarget.currentTime = resumeTime.current;
+            if (event.currentTarget === activeVideo() && resumeTime.current > 0) event.currentTarget.currentTime = resumeTime.current;
             revealPresentedFrame(event.currentTarget);
           }}
           onLoadedData={event => revealPresentedFrame(event.currentTarget)}

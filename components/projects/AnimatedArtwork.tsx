@@ -6,21 +6,6 @@ import { usePageVisible, useReducedMotion } from "./playback-preferences";
 
 type Tick = { stage: number; at: number };
 
-/** Share of the current step's playing time that has elapsed. */
-function stepProgress(frames: readonly Tick[], time: number) {
-  // The first paint can report a time slightly before the opening frame.
-  const index = frames.findLastIndex(tick => tick.at <= time);
-  if (index < 0) return 0;
-  const stage = frames[index].stage;
-  let first = index;
-  while (first > 0 && frames[first - 1].stage === stage) first--;
-  const next = frames.findIndex((tick, i) => i > index && tick.stage !== stage);
-  if (next < 0) return 1;
-  const span = frames[next].at - frames[first].at;
-  if (span <= 0) return 1;
-  return Math.min(1, Math.max(0, (time - frames[first].at) / span));
-}
-
 export type ArtworkMotion = {
   /** Autoplay is advancing on screen. */
   running: boolean;
@@ -46,6 +31,7 @@ export function AnimatedArtwork({ label, steps, duration = 3400, cycleSteps = tr
   const started = useRef(false);
   const inspectionFrame = useRef(0);
   const elapsed = useRef(0);
+  const startedAt = useRef(0);
   const [inView, setInView] = useState(false);
   const [playing, setPlaying] = useState(true);
   const [automatic, setAutomatic] = useState(0);
@@ -79,9 +65,9 @@ export function AnimatedArtwork({ label, steps, duration = 3400, cycleSteps = tr
 
   useEffect(() => {
     if (!frames || !running) return;
-    const startedAt = performance.now() - elapsed.current;
+    startedAt.current = performance.now() - elapsed.current;
     const advance = () => {
-      const time = performance.now() - startedAt;
+      const time = performance.now() - startedAt.current;
       const index = frames.findLastIndex(tick => tick.at <= time);
       const current = Math.max(0, index);
       setAutomatic(current);
@@ -89,16 +75,31 @@ export function AnimatedArtwork({ label, steps, duration = 3400, cycleSteps = tr
       if (next) timer = window.setTimeout(advance, Math.max(0, Math.ceil(next.at - time)));
     };
     let timer = window.setTimeout(advance, 0);
-    let paint = requestAnimationFrame(function draw(now) {
-      progress.current?.style.setProperty("--step-progress", stepProgress(frames, now - startedAt).toFixed(4));
-      paint = requestAnimationFrame(draw);
-    });
     return () => {
       window.clearTimeout(timer);
-      cancelAnimationFrame(paint);
-      elapsed.current = performance.now() - startedAt;
+      elapsed.current = performance.now() - startedAt.current;
     };
   }, [frames, running]);
+
+  // Let the browser animate the bar between stage boundaries. Rejoin the
+  // timeline at the saved offset after a pause or a category switch.
+  useEffect(() => {
+    const bar = progress.current;
+    if (!frames || !bar || !running) return;
+    const first = frames.find(tick => tick.stage === stage);
+    const next = frames.find(tick => tick.stage > stage);
+    if (!first || !next) {
+      bar.style.transform = "scaleX(1)";
+      return;
+    }
+    const duration = next.at - first.at;
+    const animation = bar.animate({ transform: ["scaleX(0)", "scaleX(1)"] }, { duration, fill: "both" });
+    animation.currentTime = Math.max(0, performance.now() - startedAt.current - first.at);
+    return () => {
+      bar.style.transform = `scaleX(${Math.min(1, Number(animation.currentTime) / duration)})`;
+      animation.cancel();
+    };
+  }, [frames, running, stage]);
 
   useEffect(() => {
     // The static first frame has no transitions to pause until playback or inspection.

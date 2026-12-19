@@ -130,6 +130,7 @@ export function BinaryRainArtwork() {
     }
 
     function handleScroll() {
+      if (complete) return;
       const moved = window.scrollX !== lastScrollX || window.scrollY !== lastScrollY;
       lastScrollX = window.scrollX;
       lastScrollY = window.scrollY;

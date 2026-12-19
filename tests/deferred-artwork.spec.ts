@@ -16,8 +16,15 @@ test("offscreen videos stay out of the initial load and hidden animations stay p
   expect(mediaRequests).toEqual([]);
 
   const quantiv = page.locator('[data-artwork="quantiv"]');
-  await quantiv.scrollIntoViewIfNeeded();
+  await quantiv.evaluate(node => {
+    const rect = node.getBoundingClientRect();
+    window.scrollBy({ top: rect.top - innerHeight + rect.height * .1, behavior: "instant" });
+  });
   await expect.poll(() => mediaRequests.some(url => url.includes("quantiv-preview.mp4"))).toBe(true);
+  const video = quantiv.locator("video");
+  await expect(video).toHaveJSProperty("paused", true);
+  await quantiv.scrollIntoViewIfNeeded();
+  await expect(video).toHaveJSProperty("paused", false);
   await expect(page.locator('[data-artwork="cml"] .animated-artwork')).toHaveAttribute("data-running", "false");
   await expect(page.locator('[data-artwork="cvrp"] .animated-artwork')).toHaveAttribute("data-running", "false");
 
@@ -25,6 +32,27 @@ test("offscreen videos stay out of the initial load and hidden animations stay p
   const cml = page.locator('[data-artwork="cml"]');
   await cml.scrollIntoViewIfNeeded();
   await expect(cml.locator(".animated-artwork")).toBeVisible();
+  await expect(video).toHaveJSProperty("paused", true);
+});
+
+test("a research step pauses across tab changes and resumes from the same progress", async ({ page }) => {
+  await page.goto("/#research");
+  const scene = page.locator('[data-artwork="cml"] .animated-artwork');
+  const bar = scene.locator(".animated-artwork-step-progress");
+  const progress = () => bar.evaluate(node => new DOMMatrixReadOnly(getComputedStyle(node).transform).a);
+  await expect(scene).toHaveAttribute("data-running", "true");
+  await expect.poll(progress).toBeGreaterThan(.05);
+  await expect(page.locator('[data-artwork="quantiv"] video')).toHaveJSProperty("preload", "none");
+  await page.getByRole("tab", { name: "Awards" }).click();
+  await expect(scene).toHaveAttribute("data-running", "false");
+  await expect.poll(() => bar.evaluate(node => node.getAnimations().length)).toBe(0);
+  const paused = await progress();
+  expect(paused).toBeGreaterThan(.05);
+  await page.getByRole("tab", { name: "Work", exact: true }).click();
+  expect(await progress()).toBeCloseTo(paused);
+  await page.getByRole("tab", { name: "Research" }).click();
+  await expect(scene).toHaveAttribute("data-running", "true");
+  await expect.poll(progress).toBeGreaterThan(paused);
 });
 
 for (const width of [320, 390, 1440]) {

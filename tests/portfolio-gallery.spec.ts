@@ -110,6 +110,11 @@ test("pinned tabs preserve desktop position and show the first project on phones
         // Check after navigation frames settle, rather than before a delayed scroll can run.
         await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
         await expect(tab).toBeFocused();
+        const selected = (await tab.boundingBox())!;
+        const pill = (await page.locator(".portfolio-tab-pill").boundingBox())!;
+        for (const key of ["x", "y", "width", "height"] as const) {
+          expect(Math.abs(pill[key] - selected[key])).toBeLessThan(1);
+        }
         if (width > 720) {
           const change = await page.evaluate(before => Math.abs(window.scrollY - before), scrollY);
           expect(change, `${input} switch to ${category.name} moved the page at ${width}px`).toBeLessThanOrEqual(1);
@@ -127,7 +132,7 @@ test("pinned tabs preserve desktop position and show the first project on phones
 test("switching from MLflow to Research shows CML and Back returns to MLflow", async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await page.goto("/#work");
-  await page.locator(".portfolio-tabs.has-pill").waitFor();
+  await page.locator("#work[data-prepared]").waitFor();
   await page.evaluate(() => document.fonts.ready);
   const work = page.locator('[data-project="mlflow"]');
   await work.evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -145,7 +150,7 @@ test("switching from MLflow to Research shows CML and Back returns to MLflow", a
 test("Back after rotating a phone lands in the gallery instead of reusing the portrait offset", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/");
-  await page.locator(".portfolio-tabs.has-pill").waitFor();
+  await page.locator("#work[data-prepared]").waitFor();
   await page.locator('[data-project="embers"]').evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" }));
   await page.getByRole("tab", { name: "Research" }).click();
   await expect(page.locator('[data-project="cml"]')).toBeInViewport();

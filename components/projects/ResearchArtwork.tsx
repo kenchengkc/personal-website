@@ -124,12 +124,12 @@ const trafficTimeline = [
 export function GcinfArtwork() {
   return <ArtworkWindow name="GC-INF">
     <AnimatedArtwork label="Turning shares and traffic forecast errors" steps={trafficSteps} timeline={trafficTimeline}>
-      {(stage, frame, pause) => {
+      {(stage, frame, pause, _selectStep, motion) => {
         const { heading, description } = trafficSteps[stage];
         const step = trafficTimeline[frame].step;
         return <StudyFigure heading={heading} description={Array.isArray(description) ? description[step] : description}
           source={<OriginalFigure file="gcinf-model-architecture.png" label="GC-INF model architecture figure">Fig. 5</OriginalFigure>}>
-          {stage === 0 && <Intersection />}
+          {stage === 0 && <Intersection running={motion.running} />}
           {stage === 1 && <TrafficModel step={step} />}
           {stage === 2 && <ErrorPlot horizon={step} pause={pause} />}
         </StudyFigure>;

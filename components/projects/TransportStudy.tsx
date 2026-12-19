@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { memo, useState } from "react";
 import type { ArtworkMotion } from "./AnimatedArtwork";
 import { glideMode, useGlide } from "./glide";
 
@@ -29,28 +29,25 @@ function ScaleResults({ running }: { running: boolean }) {
   </>;
 }
 
-// Two centered normal distributions. Equal standard scores identify equal percentiles.
+const samples = Array.from({ length: 121 }, (_, i) => 66 + 2.4 * i);
+
 function bell(width: number, base: number) {
-  return Array.from({ length: 121 }, (_, i) => {
-    const x = 66 + 2.4 * i;
+  return samples.map((x, i) => {
     const y = base - 1560 / width * Math.exp(-.5 * ((x - 210) / width) ** 2);
     return `${i ? "L" : "M"}${x} ${y.toFixed(2)}`;
   }).join("");
 }
 
-export function TransportStudy({ results, scaled, motion, pause }: {
-  results: boolean; scaled: boolean; motion: ArtworkMotion; pause: () => void;
-}) {
-  const [manual, setManual] = useState<number | null>(null);
-  const automatic = useGlide(scaled ? 1 : 2, glideMode(motion), 1900);
-  const ratio = manual ?? automatic;
-  if (results) return <ScaleResults running={motion.running} />;
-  return <>
+const periodA = bell(24, 70);
+const offsets = Array.from({ length: 25 }, (_, i) => (i - 12) * 4.8);
+
+// Two centered normal distributions. Equal standard scores identify equal percentiles.
+const Percentiles = memo(function Percentiles({ ratio }: { ratio: number }) {
+  return (
     <svg className="study-chart" viewBox="0 0 360 208" role="img" aria-label={`Matching percentiles across two distributions. The second has ${ratio.toFixed(1)} times the volatility of the first.`}>
       {[90, 150, 210, 270, 330].map(x => <path key={x} d={`M${x} 2V191`} stroke="#dce0e1" strokeDasharray="3 4" />)}
-      {[1, ratio].map((scale, i) => {
+      {[periodA, bell(24 * ratio, 183)].map((curve, i) => {
         const base = i ? 183 : 70;
-        const curve = bell(24 * scale, base);
         return <g key={i} fill="currentColor" style={{ color: i ? "#b35415" : "#2863a5" }}>
           <path d={`${curve}Z`} opacity=".15" />
           <path d={curve} fill="none" stroke="currentColor" strokeWidth="2.2" />
@@ -58,8 +55,7 @@ export function TransportStudy({ results, scaled, motion, pause }: {
           <path d={`M56 ${base}H354`} stroke="currentColor" opacity=".65" />
         </g>;
       })}
-      {Array.from({ length: 25 }, (_, i) => {
-        const offset = (i - 12) * 4.8;
+      {offsets.map((offset, i) => {
         const start = 210 + offset;
         const end = 210 + offset * ratio;
         const path = `M${start} 70C${start} 120 ${end} 107 ${end} 183`;
@@ -74,6 +70,18 @@ export function TransportStudy({ results, scaled, motion, pause }: {
       <text x="210" y="204" textAnchor="middle">Zero return</text>
       <text x="354" y="204" textAnchor="end">Gain</text>
     </svg>
+  );
+});
+
+export function TransportStudy({ results, scaled, motion, pause }: {
+  results: boolean; scaled: boolean; motion: ArtworkMotion; pause: () => void;
+}) {
+  const [manual, setManual] = useState<number | null>(null);
+  const automatic = useGlide(scaled ? 1 : 2, glideMode(motion), 1900);
+  const ratio = manual ?? automatic;
+  if (results) return <ScaleResults running={motion.running} />;
+  return <>
+    <Percentiles ratio={ratio} />
     <label className="study-key">Volatility of B vs. A
       <input type="range" min="1" max="2" step=".01" value={ratio} aria-label="Period B relative volatility" onFocus={pause}
         onChange={event => { pause(); setManual(event.target.valueAsNumber); }} />

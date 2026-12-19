@@ -1,5 +1,8 @@
 import Image from "next/image";
 import { useState } from "react";
+import { preload } from "react-dom";
+
+const modelFigure = "/media/research/gcinf-model-architecture.png";
 
 const turns = [
   { label: "Left", color: "#a33e21", path: "M166 204V142 Q166 86 110 86H0", share: 30 },
@@ -7,7 +10,8 @@ const turns = [
   { label: "Right", color: "#5a439a", path: "M190 204V165 Q190 116 242 116H360", share: 20 },
 ];
 
-export function Intersection() {
+export function Intersection({ running }: { running: boolean }) {
+  if (running) preload(modelFigure, { as: "image", fetchPriority: "low" });
   return <>
     <svg className="traffic-map" viewBox="0 0 360 204" role="img" aria-label="Example traffic from the south. 30% turns left, 50% travels straight, 20% turns right.">
       <rect width="360" height="204" fill="#e5e8e0" />
@@ -43,7 +47,7 @@ export function Intersection() {
 
 export function TrafficModel({ step }: { step: number }) {
   return <div className="traffic-architecture">
-    <Image src="/media/research/gcinf-model-architecture.png" alt="Road connections and traffic history feed graph convolutions, then the Informer predicts turning shares."
+    <Image src={modelFigure} alt="Road connections and traffic history feed graph convolutions, then the Informer predicts turning shares."
       width={816} height={528} unoptimized style={{ clipPath: `inset(0 0 ${[37, 25, 0][step]}% 0)` }} />
   </div>;
 }

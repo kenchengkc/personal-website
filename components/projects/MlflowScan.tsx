@@ -10,7 +10,7 @@ const tables = ["traces", "spans", "tags"];
 const rows = [0, 1, 2, 3];
 const lookupCount = 16;
 
-function RecordGlyph({ column, row }: { column: number; row: number }) {
+const RecordGlyph = memo(function RecordGlyph({ column, row }: { column: number; row: number }) {
   const offset = (row * 5 + column * 3) % 13;
   return <svg viewBox="0 0 70 12" aria-hidden="true">
     {column === 0 ? <g>
@@ -27,7 +27,7 @@ function RecordGlyph({ column, row }: { column: number; row: number }) {
       <rect x="48" y="4" width={9 + offset} height="3.5" rx="1" />
     </>}
   </svg>;
-}
+});
 
 // Each link spans one gap in the grid. Its endpoints sit on row centers.
 function Lookup({ from, to, travel }: { from: number; to: number; travel: number }) {

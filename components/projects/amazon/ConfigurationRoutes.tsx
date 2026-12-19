@@ -45,7 +45,6 @@ function placePaths(plot: HTMLDivElement, author: number) {
   const bounds = plot.getBoundingClientRect();
   if (!bounds.width || !bounds.height) return;
   const graphic = plot.querySelector("svg")!;
-  graphic.setAttribute("viewBox", `0 0 ${bounds.width} ${bounds.height}`);
   const relative = (element: Element) => {
     const box = element.getBoundingClientRect();
     return { x: box.left - bounds.left, y: box.top - bounds.top, w: box.width, h: box.height };
@@ -57,8 +56,8 @@ function placePaths(plot: HTMLDivElement, author: number) {
   const endX = origin.x + origin.w / 2;
   const endY = origin.y;
   const bend = Math.min(26, endY - startY);
-  graphic.querySelector("[data-push-path]")!.setAttribute("d",
-    `M ${startX} ${startY} C ${startX} ${startY + bend} ${endX} ${startY} ${endX} ${startY + bend} V ${endY}`);
+  const connectors: [Element, string][] = [[graphic.querySelector("[data-push-path]")!,
+    `M ${startX} ${startY} C ${startX} ${startY + bend} ${endX} ${startY} ${endX} ${startY + bend} V ${endY}`]];
   for (const row of plot.querySelectorAll<HTMLElement>("[data-consumer]")) {
     const paths = graphic.querySelectorAll(`[data-lane="${row.dataset.consumer}"] path`);
     const stops = row.querySelectorAll("[data-service-stop], [data-destination]");
@@ -68,11 +67,14 @@ function placePaths(plot: HTMLDivElement, author: number) {
       const stop = relative(element);
       const tip = stop.y + stop.h / 2;
       const mid = (x + stop.x) / 2;
-      paths[index].setAttribute("d", `M ${x} ${y} C ${mid} ${y} ${mid} ${tip} ${stop.x} ${tip}`);
+      connectors.push([paths[index], `M ${x} ${y} C ${mid} ${y} ${mid} ${tip} ${stop.x} ${tip}`]);
       x = stop.x + stop.w;
       y = tip;
     });
   }
+  // Measure every stop before changing any path, so the next read doesn't force layout.
+  graphic.setAttribute("viewBox", `0 0 ${bounds.width} ${bounds.height}`);
+  for (const [path, d] of connectors) path.setAttribute("d", d);
 }
 
 const hopMotion = { duration: 680, easing: "cubic-bezier(.3, .15, .25, 1)", fill: "forwards" } as const;

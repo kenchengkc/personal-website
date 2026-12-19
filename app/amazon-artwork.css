@@ -33,7 +33,7 @@
 .amazon-diff-arrow:hover, .amazon-diff-arrow:focus-visible { color: var(--aws-orange); }
 .amazon-diff-arrow:focus-visible { outline: 2px solid currentColor; }
 @media (prefers-reduced-motion: no-preference) {
-  .amazon-diff-arrow svg { animation: amazon-arrow-bounce 1.6s ease-in-out infinite; }
+  .amazon-artifact[data-in-view="true"] .amazon-diff-arrow svg { animation: amazon-arrow-bounce 1.6s ease-in-out infinite; }
   @keyframes amazon-arrow-bounce {
     0%, 60%, 100% { transform: translateY(-2px); }
     30% { transform: translateY(2px); }

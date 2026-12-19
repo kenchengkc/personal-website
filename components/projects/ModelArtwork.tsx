@@ -63,7 +63,8 @@ function Detector({ frame, pause, selectStep, motion }: {
   const cutoff = chosenCutoff ?? frame.cutoff ?? defaultCutoff;
   const reply = chosenReply ?? frame.reply ?? "B";
   const coverage = chosenCoverage ?? frame.coverage ?? "Excluded";
-  const mode = glideMode(motion);
+  // Fact swaps and heatmap changes update the score before its plot appears.
+  const mode = frame.stage === 2 ? glideMode(motion) : "instant";
   const shownCutoff = useGlide(cutoff, chosenCutoff === null ? mode : "instant", 950);
   const shownScore = useGlide(scoreReply(reply, coverage), chosenReply === null ? mode : "instant", 750);
 

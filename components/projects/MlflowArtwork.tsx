@@ -26,13 +26,12 @@ const ResultGrid = memo(function ResultGrid({ complete, selected }: { complete: 
   </div>;
 });
 
-function SearchLane({ faster = false, elapsed, selected }: {
-  faster?: boolean; elapsed: number; selected: number;
+const SearchLane = memo(function SearchLane({ faster = false, time, selected }: {
+  faster?: boolean; time: number; selected: number;
 }) {
   const name = faster ? "Faster search" : "Original search";
   const duration = faster ? fasterMs : originalMs;
-  const complete = elapsed >= duration;
-  const time = Math.min(elapsed, duration);
+  const complete = time >= duration;
   const progress = time / duration;
   const probing = faster && progress < probeFraction;
   const scanPhase = faster ? (probing ? "probe" : "bulk") : "individual";
@@ -63,7 +62,7 @@ function SearchLane({ faster = false, elapsed, selected }: {
     </div>
     <div className="mlflow-id">{complete ? <code title={id}>…{id.slice(-5)}</code> : "Waiting"}</div>
   </section>;
-}
+});
 
 function RetryLane({ partial = false, attempt }: { partial?: boolean; attempt: number }) {
   const name = partial ? "Retry failed trace" : "Retry whole batch";
@@ -154,8 +153,8 @@ export function MlflowArtwork() {
           <RetryLane attempt={attempt} />
           <RetryLane partial attempt={attempt} />
         </> : <>
-          <SearchLane elapsed={searchMs} selected={selected} />
-          <SearchLane faster elapsed={searchMs} selected={selected} />
+          <SearchLane time={searchMs} selected={selected} />
+          <SearchLane faster time={Math.min(searchMs, fasterMs)} selected={selected} />
         </>}
       </div>
       <footer className="mlflow-tools">

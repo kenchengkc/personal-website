@@ -138,7 +138,7 @@ export function AmazonArtwork() {
     : `Run ${lastRun} uses v${base.version}. Push v${base.version + 1} for run ${target}.`);
   return <ArtworkWindow name="Amazon" title="Forecast configuration">
     <div className="amazon-artifact" ref={root} role="figure" aria-label="Amazon configuration infrastructure"
-      data-phase={phase} data-running={running}>
+      data-phase={phase} data-running={running} data-in-view={inView && tabVisible}>
       <div className="amazon-pane" ref={pane}>
         <div className="amazon-overview">
           <ConfigurationRoutes id={id} original={base.value} draft={draft} version={base.version} author={author}

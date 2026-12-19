@@ -98,6 +98,21 @@ for (const width of [320, 1440]) {
   });
 }
 
+test("the completed push arrow only bounces while Amazon is on screen", async ({ page }) => {
+  await page.goto("/#work");
+  const artwork = await openProjectAnimation(page, "amazon");
+  await artwork.getByRole("button", { name: "Click to push version 42" }).click();
+  await artwork.getByRole("button", { name: "Pause", exact: true }).click();
+  await advanceTo(artwork, "complete");
+  const arrow = artwork.locator(".amazon-diff-arrow svg");
+  const bouncing = () => arrow.evaluate(node => node.getAnimations().some(animation => animation.playState === "running"));
+  await expect.poll(bouncing).toBe(true);
+  await page.getByRole("tab", { name: "Research" }).click();
+  await expect.poll(bouncing).toBe(false);
+  await page.getByRole("tab", { name: "Work", exact: true }).click();
+  await expect.poll(bouncing).toBe(true);
+});
+
 test("switching the author and edited file changes the diff and recipient routes", async ({ page }) => {
   await page.goto("/");
   const artwork = await openProjectAnimation(page, "amazon");

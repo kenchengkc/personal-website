@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
+import { memo, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
 import { Arrow, ArrowUpRight } from "@/components/icons/Icons";
 import { ProjectArtwork, type ArtworkKind } from "@/components/projects/ProjectArtwork";
@@ -122,23 +122,41 @@ function AwardEntry({ item, artwork }: { item: typeof otherWork[number]; artwork
   );
 }
 
+// Only the panel's visibility changes on navigation. Leave the entry trees
+// and their local playback and inspection state alone.
+const ProjectGrid = memo(function ProjectGrid({ category }: { category: Category }) {
+  return <div className="portfolio-grid">
+    {category === "work" && featuredProjects.map(project => <FeaturedEntry project={project} key={project.name} />)}
+    {category === "research" && researchProjects.map((item, index) => <ResearchEntry item={item} artwork={researchArtwork[index]} key={item.title} />)}
+    {category === "awards" && awardProjects.map((item, index) => <AwardEntry item={item} artwork={awardArtwork[index]} key={item.title} />)}
+  </div>;
+});
+
+function panelId(category: Category) {
+  return category === "work" ? "portfolio-work" : category;
+}
+
 export function Projects() {
   const [category, setCategory] = useState<Category>("work");
-  const [pill, setPill] = useState({ left: 0, width: 0 });
   const sectionRef = useRef<HTMLElement>(null);
-  const tabsRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const navigationFrame = useRef(0);
-  const nextCategories = [1, 2].map(offset => categories[(categories.indexOf(category) + offset) % categories.length]);
+  const activeIndex = categories.indexOf(category);
+  const nextCategories = [1, 2].map(offset => categories[(activeIndex + offset) % categories.length]);
   useEffect(() => {
     // The atlas can finish decoding after window.load. Keep background figure
     // preparation behind the actual hero handoff, not just document loading.
     const brain = document.querySelector<HTMLElement>(".hero-binary-art");
     const observer = new MutationObserver(prepare);
+    let idle: number | undefined;
     function prepare() {
       if (document.readyState !== "complete") return;
       if (brain && brain.dataset.ready !== "true" && brain.dataset.phase !== "complete") return;
       prepareFigures(sectionRef.current);
+      // Keep layout off the initial render and out of the click handler.
+      const warmPanels = () => sectionRef.current?.setAttribute("data-prepared", "");
+      if (window.requestIdleCallback) idle = window.requestIdleCallback(warmPanels);
+      else warmPanels();
       observer.disconnect();
       window.removeEventListener("load", prepare);
     }
@@ -146,6 +164,7 @@ export function Projects() {
     window.addEventListener("load", prepare, { once: true });
     prepare();
     return () => {
+      if (idle !== undefined) window.cancelIdleCallback(idle);
       observer.disconnect();
       window.removeEventListener("load", prepare);
     };
@@ -196,26 +215,8 @@ export function Projects() {
   }
 
   function prepareCategory(next: Category) {
-    prepareFigures(document.getElementById(next === "work" ? "portfolio-work" : next));
+    prepareFigures(document.getElementById(panelId(next)));
   }
-
-  useLayoutEffect(() => {
-    const tabs = tabsRef.current;
-    const active = tabRefs.current[categories.indexOf(category)];
-    if (!tabs || !active) return;
-    const place = () => {
-      const rail = tabs.getBoundingClientRect();
-      const box = active.getBoundingClientRect();
-      // Absolute children start at the padding edge, inside the border.
-      const left = box.left - rail.left - tabs.clientLeft;
-      setPill(previous => previous.left === left && previous.width === box.width ? previous : { left, width: box.width });
-    };
-    place();
-    const observer = new ResizeObserver(place);
-    observer.observe(tabs);
-    observer.observe(active);
-    return () => observer.disconnect();
-  }, [category]);
 
   function handleKey(event: KeyboardEvent<HTMLAnchorElement>, index: number) {
     let next = index;
@@ -232,11 +233,11 @@ export function Projects() {
     <section ref={sectionRef} className="portfolio-gallery" id="work" data-scroll-section data-scroll-label="WORK" aria-label="Work, research, and awards">
       <noscript><nav className="portfolio-fallback" aria-label="Portfolio categories"><a href="#work">Work</a><a href="#research">Research</a><a href="#awards">Awards</a></nav></noscript>
       <div className="portfolio-navigation">
-        <nav ref={tabsRef} className={`portfolio-tabs${pill.width ? " has-pill" : ""}`} role="tablist" aria-label="Portfolio categories">
-          <span className="portfolio-tab-pill" aria-hidden="true" style={{ transform: `translateX(${pill.left}px)`, width: pill.width || undefined }} />
+        <nav className="portfolio-tabs" role="tablist" aria-label="Portfolio categories">
+          <span className="portfolio-tab-pill" aria-hidden="true" style={{ transform: `translateX(calc(${activeIndex} * (100% + var(--tab-gap))))` }} />
           {categories.map((name, index) => (
             <a key={name} ref={element => { tabRefs.current[index] = element; }} href={`#${name}`} id={`gallery-tab-${name}`} role="tab"
-              aria-selected={category === name} aria-controls={name === "work" ? "portfolio-work" : name} tabIndex={category === name ? 0 : -1}
+              aria-selected={category === name} aria-controls={panelId(name)} tabIndex={category === name ? 0 : -1}
               aria-describedby={`gallery-count-${name}`}
               onPointerEnter={() => prepareCategory(name)} onFocus={() => prepareCategory(name)}
               onClick={event => { event.preventDefault(); selectCategory(name); }} onKeyDown={event => handleKey(event, index)}>
@@ -246,17 +247,11 @@ export function Projects() {
           ))}
         </nav>
       </div>
-      <div className="portfolio-panel" id="portfolio-work" role="tabpanel" aria-labelledby="gallery-tab-work" hidden={category !== "work"}>
-        <div className="portfolio-grid">{featuredProjects.map(project => <FeaturedEntry project={project} key={project.name} />)}</div>
-      </div>
-      <div className="portfolio-panel" id="research" role="tabpanel" aria-labelledby="gallery-tab-research" hidden={category !== "research"}>
-        <div className="portfolio-grid">{researchProjects.map((item, index) => <ResearchEntry item={item} artwork={researchArtwork[index]} key={item.title} />)}</div>
-      </div>
-      <div className="portfolio-panel" id="awards" role="tabpanel" aria-labelledby="gallery-tab-awards" hidden={category !== "awards"}>
-        <div className="portfolio-grid">
-          {awardProjects.map((item, index) => <AwardEntry item={item} artwork={awardArtwork[index]} key={item.title} />)}
+      {categories.map(name => (
+        <div key={name} className="portfolio-panel" id={panelId(name)} role="tabpanel" aria-labelledby={`gallery-tab-${name}`} hidden={category !== name}>
+          <ProjectGrid category={name} />
         </div>
-      </div>
+      ))}
       <nav className="portfolio-continuation" aria-label="Explore more projects">
         {nextCategories.map((name, index) => (
           <a key={name} href={`#${name}`} className={index === 0 ? "portfolio-next" : undefined}

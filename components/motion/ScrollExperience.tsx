@@ -24,7 +24,7 @@ export function ScrollExperience() {
 }
 
 function ScrollRuler() {
-  const navRef = useRef<HTMLElement>(null);
+  const markerRef = useRef<HTMLDivElement>(null);
   const trackRef = useRef<HTMLDivElement>(null);
   const [trackHeight, setTrackHeight] = useState(0);
   const percentRef = useRef<HTMLSpanElement>(null);
@@ -36,18 +36,20 @@ function ScrollRuler() {
     const root = document.documentElement;
     let frame = 0;
     let active = "";
+    let percent = -1;
     let disposed = false;
     let positions: number[] = [];
     let scrollable = 0;
+    let height = 0;
     let needsMeasure = true;
+    const scroller = document.scrollingElement ?? root;
+    const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-scroll-section]"));
+    sectionsRef.current = sections;
 
-    function measure() {
-      const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-scroll-section]"));
-      sectionsRef.current = sections;
-      const scroller = document.scrollingElement ?? root;
-      positions = sections.map(section => section.getBoundingClientRect().top + scroller.scrollTop);
+    function measure(top: number) {
+      positions = sections.map(section => section.getBoundingClientRect().top + top);
       scrollable = Math.max(0, scroller.scrollHeight - scroller.clientHeight);
-      const height = trackRef.current?.getBoundingClientRect().height ?? 0;
+      height = trackRef.current?.getBoundingClientRect().height ?? 0;
       setTrackHeight(height);
       const stops = positions.map(position => scrollable ? Math.max(0, Math.min(1, position / scrollable)) : 0);
       // Keep the true stops fixed. Only displace labels when nearby headings
@@ -73,19 +75,23 @@ function ScrollRuler() {
 
     function update() {
       frame = 0;
-      if (needsMeasure) measure();
-      const scroller = document.scrollingElement ?? root;
-      const progress = scrollable > 0 ? Math.max(0, Math.min(1, scroller.scrollTop / scrollable)) : 0;
-      navRef.current?.style.setProperty("--scroll-progress", String(progress));
-      if (percentRef.current) percentRef.current.textContent = `${Math.round(progress * 100)}%`;
+      const top = scroller.scrollTop;
+      if (needsMeasure) measure(top);
+      const progress = scrollable > 0 ? Math.max(0, Math.min(1, top / scrollable)) : 0;
+      if (markerRef.current) markerRef.current.style.transform = `translateY(calc(${progress * height}px - 50%))`;
+      const nextPercent = Math.round(progress * 100);
+      if (percentRef.current && nextPercent !== percent) {
+        percent = nextPercent;
+        percentRef.current.textContent = `${percent}%`;
+      }
       // The last heading crossed wins, so a child project supersedes Work.
-      const anchor = scroller.scrollTop + 1;
+      const anchor = top + 1;
       let index = 0;
       for (let i = 0; i < positions.length; i++) {
         if (positions[i] <= anchor) index = i;
       }
       if (progress === 1) index = positions.length - 1;
-      const next = sectionsRef.current[index]?.dataset.scrollLabel ?? "INTRO";
+      const next = sections[index]?.dataset.scrollLabel ?? "INTRO";
       if (next !== active) {
         active = next;
         setActiveLabel(next);
@@ -100,13 +106,10 @@ function ScrollRuler() {
       schedule();
     }
 
-    // Layout may change after hydration, fonts, or responsive demos.
+    // Project frames change the DOM constantly. Only section sizes affect the ruler.
     const resizeObserver = new ResizeObserver(invalidate);
     resizeObserver.observe(document.body);
-    const mutationObserver = new MutationObserver(records => {
-      if (records.some(record => record.target instanceof Element && !navRef.current?.contains(record.target))) invalidate();
-    });
-    mutationObserver.observe(document.body, { childList: true, subtree: true });
+    for (const section of sections) resizeObserver.observe(section);
     window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", invalidate);
     document.fonts.ready.then(() => { if (!disposed) invalidate(); });
@@ -116,7 +119,6 @@ function ScrollRuler() {
       disposed = true;
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
-      mutationObserver.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", invalidate);
     };
@@ -130,10 +132,10 @@ function ScrollRuler() {
 
   const activeParent = milestones.find(item => item.label === activeLabel)?.parent;
   return (
-    <nav ref={navRef} className="scroll-ruler" aria-label="Page sections" style={{ visibility: milestones.length === 0 ? "hidden" : undefined }}>
+    <nav className="scroll-ruler" aria-label="Page sections" style={{ visibility: milestones.length === 0 ? "hidden" : undefined }}>
       <div ref={trackRef} className="ruler-track" aria-hidden="true">
         {TICKS.map(index => <span key={index} className={`ruler-tick${index % 7 === 0 ? " ruler-tick-long" : ""}`} />)}
-        <div className="ruler-marker"><i /></div>
+        <div ref={markerRef} className="ruler-marker"><i /></div>
       </div>
       <svg className="ruler-connectors" viewBox={`0 0 30 ${trackHeight || 1}`} preserveAspectRatio="none" aria-hidden="true">
         {milestones.map(milestone => (

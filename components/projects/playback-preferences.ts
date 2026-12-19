@@ -29,10 +29,11 @@ export function useFullPreview(root: RefObject<HTMLElement | null>) {
   const [full, setFull] = useState(false);
   useEffect(() => {
     const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting) return;
+      // A collapsed gallery panel can touch the viewport with zero visible area.
+      if (!entry.intersectionRatio) return;
       setFull(true);
       observer.disconnect();
-    }, { rootMargin: "320px 0px" });
+    }, { rootMargin: "320px 0px", threshold: .001 });
     if (root.current) observer.observe(root.current);
     return () => observer.disconnect();
   }, [root]);

@@ -1,7 +1,7 @@
 "use client";
 
 import localFont from "next/font/local";
-import { useId, useRef } from "react";
+import { memo, useId, useRef } from "react";
 import { galleryPreviews } from "@/data/gallery-previews";
 import { AnimatedArtwork } from "./AnimatedArtwork";
 import { ArtworkWindow } from "./ArtworkWindow";
@@ -10,7 +10,8 @@ import { useFullPreview } from "./playback-preferences";
 const geist = localFont({
   src: "../../app/fonts/geist-latin.woff2",
   weight: "100 900",
-  variable: "--font-embers",
+  variable: "--artwork-font",
+  fallback: ["Arial", "sans-serif"],
   display: "swap",
   preload: false,
 });
@@ -43,7 +44,7 @@ function shot(index: number, x = 0, y = 0, width = 180, height = 170) {
 }
 
 // Use the original inventory's totals and first three records at gallery scale.
-function Inventory({ source }: { source: string }) {
+const Inventory = memo(function Inventory({ source }: { source: string }) {
   return <g className="eflow-inventory-view" fill="#18181b">
     <rect y="5" width="180" height="170" fill="white" />
     <image href="/media/embers-logo.webp" x="8" y="28" width="41" height="13.45" />
@@ -64,7 +65,7 @@ function Inventory({ source }: { source: string }) {
       <text x="171" y="2.5" textAnchor="end" fontSize="7" fontWeight="600">${price}</text>
     </g>)}
   </g>;
-}
+});
 
 function EmbersFlow({ frame, saved, full }: { frame: number; saved: boolean; full: boolean }) {
   const id = useId();
@@ -106,7 +107,7 @@ function EmbersFlow({ frame, saved, full }: { frame: number; saved: boolean; ful
 export function ProductFlowArtwork({ kind }: { kind: "embers" }) {
   const root = useRef<HTMLDivElement>(null);
   const full = useFullPreview(root);
-  return <ArtworkWindow name="Embers" className={geist.variable}>
+  return <ArtworkWindow name="Embers" className={full ? geist.variable : undefined}>
     <div ref={root} className={`product-flow-artwork product-flow-${kind}`}>
       <AnimatedArtwork label="Embers animated workflow" steps={steps} timeline={timeline}>
         {(stage, frame) => <>

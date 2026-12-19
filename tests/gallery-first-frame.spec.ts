@@ -55,7 +55,7 @@ test("a cold switch to Awards has visible artwork before external images arrive"
   });
   try {
     await page.goto("/#work", { waitUntil: "domcontentloaded" });
-    await page.locator(".portfolio-tabs.has-pill").waitFor();
+    await page.locator('.hero-binary-art[data-phase="complete"]').waitFor();
     const frames = await page.evaluate(() => new Promise<boolean[]>(resolve => {
       document.getElementById("gallery-tab-awards")!.click();
       requestAnimationFrame(() => {
