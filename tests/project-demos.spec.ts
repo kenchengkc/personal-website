@@ -26,10 +26,14 @@ for (const width of [320, 1440]) {
     }
 
     const score = artwork.getByRole("img", { name: /Probe score distribution for reply B/i });
+    const flaggedMarks = score.locator('line[stroke-opacity="1"]');
+    await expect(flaggedMarks).toHaveCount(4 + 17);
     await cutoff.press("End");
     await expect(score).toHaveAccessibleName(/28\.5, below.*cutoff of 35/i);
+    await expect(flaggedMarks).toHaveCount(3);
     await cutoff.press("Home");
     await expect(score).toHaveAccessibleName(/28\.5, above.*cutoff of 5/i);
+    await expect(flaggedMarks).toHaveCount(21 + 24);
 
     await steps.getByRole("button", { name: "Signals", exact: true }).click();
     await expect(artwork.getByRole("img", { name: /Token activation heatmap for reply B/i })).toBeVisible();
@@ -105,6 +109,8 @@ test("Embers carries one tracked object into its actual inventory within the sam
   const steps = animation.getByRole("group", { name: "Animation steps" });
   await expect(animation.getByRole("group", { name: "Product views", exact: true })).toHaveCount(0);
   const actor = await animation.locator('[data-flow-id="embers-gallery-track"]').elementHandle();
+  await steps.getByRole("button", { name: "Detect", exact: true }).click();
+  await expect(animation.locator('defs image[href^="/media/embers-"]')).toHaveCount(1);
   const images = await animation.locator("image").elementHandles();
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });

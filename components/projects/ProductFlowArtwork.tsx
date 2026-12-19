@@ -1,7 +1,8 @@
 "use client";
 
 import localFont from "next/font/local";
-import { memo, useId, useRef } from "react";
+import { memo, useEffect, useId, useRef } from "react";
+import { preload } from "react-dom";
 import { galleryPreviews } from "@/data/gallery-previews";
 import { AnimatedArtwork } from "./AnimatedArtwork";
 import { ArtworkWindow } from "./ArtworkWindow";
@@ -22,8 +23,7 @@ const steps = [
   { label: "Save", caption: "18 frames → 1 item" },
 ] as const;
 
-// The 5×4 sheet holds a monitor, frames 56–73 and an armchair from
-// embers/backend/testtt.mp4. Hand-marked bounds use 180×170 frame coordinates.
+// Frames 56–73 from embers/backend/testtt.mp4, tracked in 180×170 coordinates.
 const track = [
   [25, 32, 63, 95], [29, 31, 64, 96], [32, 30, 64, 97],
   [36, 29, 65, 98], [39, 29, 65, 98], [43, 28, 66, 100],
@@ -38,9 +38,10 @@ const timeline = [
   { stage: 2, at: 5200 },
   { stage: 2, at: 6900 },
 ];
+const strips = Array.from({ length: 5 }, (_, row) => `/media/embers-${row}.webp`);
 
 function shot(index: number, x = 0, y = 0, width = 180, height = 170) {
-  return `${(index % 5) * 180 + x} ${Math.floor(index / 5) * 170 + y} ${width} ${height}`;
+  return `${(index % 4) * 180 + x} ${Math.floor(index / 4) * 170 + y} ${width} ${height}`;
 }
 
 // Use the original inventory's totals and first three records at gallery scale.
@@ -54,8 +55,8 @@ const Inventory = memo(function Inventory({ source }: { source: string }) {
     </text>
     {[
       { name: "Computer monitor", price: 120, crop: shot(0, 48, 15, 62, 86) },
-      { name: "Mini fridge", price: 150, crop: shot(18, 70, 22, 110, 126) },
-      { name: "Leather armchair", price: 300, crop: shot(19, 36, 20, 141, 137) },
+      { name: "Mini fridge", price: 150, crop: shot(2, 70, 22, 110, 126) },
+      { name: "Leather armchair", price: 300, crop: shot(3, 36, 20, 141, 137) },
     ].map(({ name, price, crop }, i) => <g key={name} transform={`translate(0 ${61 + i * 30})`}>
       {i === 1 && <rect className="eflow-saved-outline" y="-15" width="180" height="30" fill="#e6f0ff" />}
       <svg x="9" y="-12" width="26" height="24" viewBox={crop} preserveAspectRatio="xMidYMid slice">
@@ -67,9 +68,20 @@ const Inventory = memo(function Inventory({ source }: { source: string }) {
   </g>;
 });
 
-function EmbersFlow({ frame, saved, full }: { frame: number; saved: boolean; full: boolean }) {
+function EmbersFlow({ frame, saved, full, running }: { frame: number; saved: boolean; full: boolean; running: boolean }) {
   const id = useId();
   const source = `#${id}-walkthrough`;
+  // The first strip holds the monitor, first and last frames, and armchair.
+  const index = frame === 0 ? 1 : frame === track.length - 1 ? 2 : frame + 3;
+  const strip = Math.floor(index / 4);
+  const next = running && frame < track.length - 1 ? strip + 1 : 0;
+  // Some strips last only 400 ms. Fetch the compressed files during Detect,
+  // but only put the current and upcoming footage in the scene.
+  useEffect(() => {
+    if (!full || !running) return;
+    for (const href of strips) preload(href, { as: "image" });
+  }, [full, running]);
+
   const [x, top, w, h] = track[frame];
   // Stabilize the crop between the footage credit and playback controls.
   const y = Math.min(33, 141 - h);
@@ -79,17 +91,19 @@ function EmbersFlow({ frame, saved, full }: { frame: number; saved: boolean; ful
     : "An illustrated tracking box follows the same mini fridge in the original Embers home video."}>
     <defs>
       <g id={`${id}-walkthrough`}>
-        <image href={galleryPreviews.embers} width="900" height="680" />
-        {full && <image href="/media/embers-walkthrough.webp" width="900" height="680" />}
+        <image href={galleryPreviews.embers} width="720" height="850" />
+        {full && strips.map((href, row) => (row === 0 || row === strip || row === next) &&
+          <image key={row} href={href} y={row * 170} width="720" height="170" />
+        )}
       </g>
     </defs>
     <g className="eflow-detection-view" aria-hidden={saved}>
-      <svg y={y - top} width="180" height="170" viewBox={shot(frame + 1)}><use href={source} /></svg>
+      <svg y={y - top} width="180" height="170" viewBox={shot(index)}><use href={source} /></svg>
     </g>
     <Inventory source={source} />
     <g className="eflow-object" data-flow-id="embers-gallery-track" transform={`translate(${x} ${y})`}>
       <g className="eflow-crop">
-        <svg width={w} height={h} viewBox={shot(frame + 1, x, top, w, h)}>
+        <svg width={w} height={h} viewBox={shot(index, x, top, w, h)}>
           <use href={source} />
         </svg>
         <g className="eflow-captured-image">
@@ -110,8 +124,8 @@ export function ProductFlowArtwork({ kind }: { kind: "embers" }) {
   return <ArtworkWindow name="Embers" className={full ? geist.variable : undefined}>
     <div ref={root} className={`product-flow-artwork product-flow-${kind}`}>
       <AnimatedArtwork label="Embers animated workflow" steps={steps} timeline={timeline}>
-        {(stage, frame) => <>
-          <EmbersFlow frame={Math.min(frame, track.length - 1)} saved={stage === 2} full={full} />
+        {(stage, frame, _pause, _selectStep, { running }) => <>
+          <EmbersFlow frame={Math.min(frame, track.length - 1)} saved={stage === 2} full={full} running={running} />
           {stage !== 2 && <span className="eflow-counter">Frame {frame + 1}/{track.length}</span>}
         </>}
       </AnimatedArtwork>

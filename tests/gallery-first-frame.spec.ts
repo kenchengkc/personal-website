@@ -75,7 +75,7 @@ test("heavy work images wait until nearby and compact frames survive slow tab ch
   let release!: () => void;
   const gate = new Promise<void>(resolve => { release = resolve; });
   const requests = new Set<string>();
-  await page.route(/\/media\/(embers-walkthrough\.webp|(quantiv|fdre)-preview(-poster\.jpg|\.mp4)|research\/f1-optimized-.*\.webp)/, async route => {
+  await page.route(/\/media\/(embers-(walkthrough|\d+)\.webp|(quantiv|fdre)-preview(-poster\.jpg|\.mp4)|research\/f1-optimized-.*\.webp)/, async route => {
     requests.add(new URL(route.request().url()).pathname);
     await gate;
     await route.continue();
@@ -104,7 +104,11 @@ test("heavy work images wait until nearby and compact frames survive slow tab ch
 
     const embers = page.locator('[data-artwork="embers"]');
     await embers.scrollIntoViewIfNeeded();
-    await expect.poll(() => requests.has("/media/embers-walkthrough.webp")).toBe(true);
+    await expect.poll(() => requests.has("/media/embers-0.webp")).toBe(true);
+    expect(requests.has("/media/embers-walkthrough.webp")).toBe(false);
+    await expect.poll(() => [...requests].filter(url => /embers-\d+\.webp/.test(url)).length).toBe(5);
+    await expect(embers.locator(".animated-artwork")).toHaveAttribute("data-stage", "0");
+    await expect(embers.locator('defs image[href^="/media/embers-"]')).toHaveCount(2);
     await expect(embers.locator('defs image[href^="data:image/webp"]')).toBeAttached();
     release();
     await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1000);

@@ -7,6 +7,7 @@ import { loadBrainAtlas } from "./load-brain-atlas";
 import { BRAIN_ASSET_PATH, SMALL_POSTER_MEDIA, brainPosterMedia, type AtlasScale } from "./brain-assets";
 
 const PLAYBACK_RATE = 1.2;
+const RETURN_MARGIN = 32;
 
 export function BinaryRainArtwork() {
   const ref = useRef<HTMLDivElement>(null);
@@ -57,6 +58,41 @@ export function BinaryRainArtwork() {
     let disposed = false;
     let atlasScale: AtlasScale | undefined;
     let requestedScale: AtlasScale | undefined;
+    let stillFrame: { url?: string; image?: HTMLImageElement } | undefined;
+
+    function discardFrame() {
+      if (!stillFrame) return;
+      if (stillFrame.url) URL.revokeObjectURL(stillFrame.url);
+      stillFrame = undefined;
+      canvas!.style.removeProperty("background");
+    }
+
+    // Keep only the compressed final frame while the gallery is on screen.
+    function saveFrame() {
+      const saved = {};
+      stillFrame = saved;
+      canvas!.toBlob(blob => {
+        if (stillFrame !== saved) return;
+        if (!blob) return discardFrame();
+        stillFrame.url = URL.createObjectURL(blob);
+        if (window.scrollY < heroBottom + RETURN_MARGIN) void prepareFrame();
+      });
+    }
+
+    async function prepareFrame() {
+      const saved = stillFrame;
+      if (!saved?.url || saved.image) return;
+      const image = new Image();
+      saved.image = image;
+      image.src = saved.url;
+      try {
+        await image.decode();
+      } catch {
+        if (stillFrame?.image === image) discardFrame();
+        return;
+      }
+      if (stillFrame?.image === image) canvas!.style.background = `url("${image.src}") center / 100% 100% no-repeat`;
+    }
 
     function prepareRenderer() {
       if (disposed || reducedMotion.matches) return;
@@ -125,11 +161,17 @@ export function BinaryRainArtwork() {
     function updateVisibility(resized = false) {
       const bounds = canvas!.getBoundingClientRect();
       heroBottom = bounds.bottom + window.scrollY;
-      // Keep the digit sheet but release the canvas buffers past the intro.
-      // CSS sizes the window independently of the drawing surface.
       if (bounds.bottom <= 0) {
+        if (resized) discardFrame();
+        if (renderer && canvas!.width) {
+          if (!complete) renderer.draw(ASSEMBLY_DURATION);
+          saveFrame();
+        }
         if (canvas!.width) canvas!.width = 0;
-      } else if (renderer && (resized || !canvas!.width)) {
+      } else if (renderer && (resized || (!canvas!.width && !canvas!.style.backgroundImage))) {
+        // A rapid return can beat PNG encoding. Cancel that handoff so the
+        // translucent digits cannot be painted twice.
+        discardFrame();
         renderer.resize(stage!.getBoundingClientRect().width);
         renderer.draw(elapsed, rainLeadIn);
         node!.dataset.ready = "true";
@@ -143,7 +185,15 @@ export function BinaryRainArtwork() {
     function handleScroll() {
       if (complete) {
         // A jump back to the intro can paint before the intersection callback.
-        if (!canvas!.width && window.scrollY < heroBottom) updateVisibility();
+        if (window.scrollY >= heroBottom + RETURN_MARGIN) {
+          if (stillFrame?.image) {
+            stillFrame.image = undefined;
+            canvas!.style.removeProperty("background");
+          }
+        } else if (!canvas!.width && !canvas!.style.backgroundImage) {
+          if (window.scrollY < heroBottom) updateVisibility();
+          else void prepareFrame();
+        }
         return;
       }
       const moved = window.scrollX !== lastScrollX || window.scrollY !== lastScrollY;
@@ -177,6 +227,7 @@ export function BinaryRainArtwork() {
 
     return () => {
       disposed = true;
+      discardFrame();
       cancelAnimationFrame(frame);
       observer.disconnect();
       window.removeEventListener("scroll", handleScroll);

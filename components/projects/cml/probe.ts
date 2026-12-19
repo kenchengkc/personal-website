@@ -95,6 +95,10 @@ export const densities = {
 };
 
 export function flagged(cutoff: number) {
-  const above = (scores: readonly number[]) => scores.filter(score => score >= cutoff).length;
+  const above = (scores: readonly number[]) => {
+    let count = 0;
+    for (const score of scores) if (score >= cutoff) count++;
+    return count;
+  };
   return { honest: above(referenceScores.honest), misleading: above(referenceScores.misleading) };
 }

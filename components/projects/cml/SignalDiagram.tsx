@@ -1,4 +1,4 @@
-import { useId, useState, type CSSProperties } from "react";
+import { memo, useId, useState, type CSSProperties } from "react";
 import { decision, densities, densitySamples, flagged, groupSize, activations, referenceCount, referenceScores, replies, scoreDomain, scoreReply, type Coverage, type Reply } from "./probe";
 import styles from "./signal-diagram.module.css";
 
@@ -99,6 +99,19 @@ const groups = [
   { key: "misleading", name: "Misleading", color: rust, ...trace(densities.misleading) },
 ] as const;
 
+const marks = groups.flatMap(group => referenceScores[group.key].map(value => ({
+  value, x: scoreX(value), color: group.color,
+  style: { "--at": (value - scoreDomain[0]) / (scoreDomain[1] - scoreDomain[0]) } as CSSProperties,
+})));
+
+// As the cutoff glides, the rug changes only when it crosses a reference score.
+const Rug = memo(function Rug({ cutoff }: { cutoff: number }) {
+  return <g className={styles.rug}>
+    {marks.map(({ value, x, color, style }, i) => <line key={i} x1={x} x2={x}
+      y1={plot.bottom - 7} y2={plot.bottom} stroke={color} strokeOpacity={value >= cutoff ? 1 : .38} style={style} />)}
+  </g>;
+}, (prev, next) => marks.every(({ value }) => (value >= prev.cutoff) === (value >= next.cutoff)));
+
 function ScorePlot({ reply, coverage, cutoff, shownCutoff, shownScore, running }: {
   reply: Reply; coverage: Coverage; cutoff: number; shownCutoff: number; shownScore: number; running: boolean;
 }) {
@@ -133,11 +146,7 @@ function ScorePlot({ reply, coverage, cutoff, shownCutoff, shownScore, running }
       <g clipPath={`url(#${id})`}>{groups.map(group => <path key={group.key} d={group.area} fill={group.color} fillOpacity=".24" />)}</g>
       {groups.map(group => <path key={group.key} d={group.line} fill="none" stroke={group.color} strokeWidth="1.6" strokeLinejoin="round" />)}
     </g>
-    <g className={styles.rug}>
-      {groups.map(group => referenceScores[group.key].map((value, i) => <line key={group.key + i} x1={scoreX(value)} x2={scoreX(value)}
-        y1={plot.bottom - 7} y2={plot.bottom} stroke={group.color} strokeOpacity={value >= shownCutoff ? 1 : .38}
-        style={{ "--at": (value - scoreDomain[0]) / (scoreDomain[1] - scoreDomain[0]) } as CSSProperties} />))}
-    </g>
+    <Rug cutoff={shownCutoff} />
     <line x1={plot.left} x2={plot.right} y1={plot.bottom} y2={plot.bottom} stroke="#7d878f" />
     {[0, 10, 20, 30, 40].map(tick => <g key={tick}>
       <line x1={scoreX(tick)} x2={scoreX(tick)} y1={plot.bottom} y2={plot.bottom + 3} stroke="#7d878f" />

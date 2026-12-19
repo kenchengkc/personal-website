@@ -92,7 +92,7 @@ function RetryLane({ partial = false, attempt }: { partial?: boolean; attempt: n
   </section>;
 }
 
-export function MlflowArtwork() {
+function Benchmark() {
   const figure = useRef<HTMLElement>(null);
   const savedTime = useRef(0);
   const [elapsed, setElapsed] = useState(0);
@@ -146,7 +146,7 @@ export function MlflowArtwork() {
 
   const ControlIcon = finished ? RotateCcw : paused ? Play : Pause;
   const controlLabel = finished ? "Replay benchmark" : paused ? "Resume benchmark" : "Pause benchmark";
-  return <ArtworkWindow name="MLflow" study="mlflow">
+  return (
     <figure ref={figure} className="mlflow-preview" aria-label="MLflow trace search and archive retries">
       <div className="mlflow-lanes">
         {retries ? <>
@@ -179,5 +179,11 @@ export function MlflowArtwork() {
       </footer>
       {!retries && <span className="mlflow-sr" role="status">{finished ? "Both searches returned the same 100 traces in the same order." : searchMs >= fasterMs ? "The faster search returned its 100 traces." : ""}</span>}
     </figure>
+  );
+}
+
+export function MlflowArtwork() {
+  return <ArtworkWindow name="MLflow" study="mlflow">
+    <Benchmark />
   </ArtworkWindow>;
 }

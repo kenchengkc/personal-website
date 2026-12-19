@@ -2,7 +2,16 @@ import { expect, test } from "@playwright/test";
 
 test.use({ deviceScaleFactor: 2, launchOptions: { args: ["--enable-low-end-device-mode"] } });
 
-test("the offscreen hero releases its drawing surface and restores the exact finished frame", async ({ page }) => {
+test("a quick return redraws the finished frame and cancels a late snapshot", async ({ page }) => {
+  await page.addInitScript(() => {
+    const encode = HTMLCanvasElement.prototype.toBlob;
+    HTMLCanvasElement.prototype.toBlob = function (callback, ...options) {
+      if (!this.classList.contains("hero-brain-canvas")) return encode.call(this, callback, ...options);
+      encode.call(this, blob => {
+        Object.assign(window, { releaseFrame: () => callback(blob) });
+      }, ...options);
+    };
+  });
   await page.goto("/");
   const hero = page.locator(".hero-binary-art");
   await expect(hero).toHaveAttribute("data-ready", "true");
@@ -12,6 +21,7 @@ test("the offscreen hero releases its drawing surface and restores the exact fin
   const before = await canvas.evaluateHandle((node: HTMLCanvasElement) => node.toDataURL());
   await page.locator("#work").evaluate(node => node.scrollIntoView({ behavior: "instant" }));
   await expect(canvas).toHaveJSProperty("width", 0);
+  await page.waitForFunction(() => "releaseFrame" in window);
   const restored = await canvas.evaluate(async (node: HTMLCanvasElement, pixels) => {
     scrollTo({ top: 0, behavior: "instant" });
     await new Promise(requestAnimationFrame);
@@ -19,6 +29,33 @@ test("the offscreen hero releases its drawing surface and restores the exact fin
   }, before);
   expect(restored).toBe(true);
   await before.dispose();
+  await page.evaluate(() => (window as unknown as { releaseFrame: () => void }).releaseFrame());
+  await expect(canvas).toHaveCSS("background-image", "none");
+});
+
+test("returning to a saved brain preserves every pixel without reopening the drawing surface", async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 1500 });
+  await page.goto("/");
+  const hero = page.locator(".hero-binary-art");
+  const canvas = hero.locator("canvas");
+  await expect(hero).toHaveAttribute("data-ready", "true");
+  await page.evaluate(() => scrollTo({ top: 1, behavior: "instant" }));
+  await expect(hero).toHaveAttribute("data-phase", "complete");
+  const before = await hero.screenshot();
+  for (let visit = 0; visit < 2; visit++) {
+    await page.locator("#work").evaluate(node => node.scrollIntoView({ behavior: "instant" }));
+    await expect(canvas).toHaveJSProperty("width", 0);
+    await expect(canvas).toHaveCSS("background-image", "none");
+    // Approach the hero without exposing it. Only now should the PNG decode.
+    await hero.evaluate(node => scrollBy({ top: node.getBoundingClientRect().bottom + 16, behavior: "instant" }));
+    await expect(canvas).toHaveCSS("background-image", /^url\("blob:/);
+    await page.evaluate(() => scrollTo({ top: 1, behavior: "instant" }));
+    expect((await hero.screenshot()).equals(before)).toBe(true);
+    await expect(canvas).toHaveJSProperty("width", 0);
+  }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expect(canvas).toHaveCSS("background-image", "none");
+  await expect(canvas).toHaveJSProperty("width", 700);
 });
 
 test("Retina rain starts from one sheet under 16 MiB without per-strand copies", async ({ page }) => {

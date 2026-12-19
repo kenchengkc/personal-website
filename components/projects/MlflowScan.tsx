@@ -29,17 +29,27 @@ const RecordGlyph = memo(function RecordGlyph({ column, row }: { column: number;
   </svg>;
 });
 
+// The signal moves every frame. The table changes only when it reaches a row.
+const Records = memo(function Records({ column, first, count }: { column: number; first: number; count: number }) {
+  return rows.map(row => (
+    <div key={row} className={styles.row} data-read={row >= first && row < first + count}>
+      <RecordGlyph column={column} row={row} />
+    </div>
+  ));
+});
+
 // Each link spans one gap in the grid. Its endpoints sit on row centers.
-function Lookup({ from, to, travel }: { from: number; to: number; travel: number }) {
+const Lookup = memo(function Lookup({ from, to, travel }: { from: number; to: number; travel: number }) {
   const start = (from + 0.5) * 100 / rows.length;
   const end = (to + 0.5) * 100 / rows.length;
   const path = `M0 ${start} C50 ${start}, 50 ${end}, 100 ${end}`;
-  const drawn = Math.min(1, Math.max(0, travel));
   return <>
     <path className={styles.link} d={path} />
-    <path className={styles.signal} d={path} pathLength="1" strokeDasharray={`${drawn} 1`} />
+    <path className={styles.signal} d={path} pathLength="1" strokeDasharray={`${travel} 1`} />
   </>;
-}
+});
+
+const fraction = (value: number) => Math.min(1, Math.max(0, value));
 
 export const MlflowScan = memo(function MlflowScan({ phase, progress, showProbeLabel = true }: {
   phase: "individual" | "probe" | "bulk"; progress: number; showProbeLabel?: boolean;
@@ -67,18 +77,13 @@ export const MlflowScan = memo(function MlflowScan({ phase, progress, showProbeL
       <div className={styles.table} key={table}>
         <span>{showProbeLabel && faster && column === 0 && progress < 1 ? probeLabel : table}</span>
         <div className={styles.records}>
-          {rows.map(row => {
-            const read = bulk ? row < sweep * rows.length
-              : row === active[column] && travel >= column;
-            return <div key={row} className={styles.row} data-read={read}>
-              <RecordGlyph column={column} row={row} />
-            </div>;
-          })}
+          <Records column={column} first={bulk ? 0 : active[column]}
+            count={bulk ? Math.ceil(sweep * rows.length) : Number(travel >= column)} />
           {bulk && progress < 1 &&
             <i className={styles.beam} style={{ top: `${sweep * 100}%` }} />}
           {column < lastColumn && <svg className={styles.links} viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-            {bulk ? rows.map(row => <Lookup key={row} from={row} to={row} travel={sweep * rows.length - row} />)
-              : <Lookup from={active[column]} to={active[column + 1]} travel={travel - column} />}
+            {bulk ? rows.map(row => <Lookup key={row} from={row} to={row} travel={fraction(sweep * rows.length - row)} />)
+              : <Lookup from={active[column]} to={active[column + 1]} travel={fraction(travel - column)} />}
           </svg>}
         </div>
       </div>
