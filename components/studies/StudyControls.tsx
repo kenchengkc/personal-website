@@ -1,7 +1,6 @@
 "use client";
 
-import { Link2 } from "lucide-react";
-import { useEffect, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useSyncExternalStore, type ReactNode } from "react";
 import styles from "./study.module.css";
 
 function subscribeHash(notify: () => void) {
@@ -9,59 +8,19 @@ function subscribeHash(notify: () => void) {
   return () => window.removeEventListener("hashchange", notify);
 }
 
-function replaceHash(value: string) {
+export function changeStudyHash(value: string, mode: "push" | "replace" = "replace") {
   const url = new URL(window.location.href);
   url.hash = value;
   if (url.href === window.location.href) return;
-  // Keep a scrub through the chart to one entry in the browser's history.
-  window.history.replaceState(window.history.state, "", url);
+  // Inspecting a run is navigation. Scrubbing or changing measures stays in one entry.
+  if (mode === "push") window.history.pushState(window.history.state, "", url);
+  else window.history.replaceState(window.history.state, "", url);
   window.dispatchEvent(new Event("hashchange"));
 }
 
 export function useStudyHash() {
   const hash = useSyncExternalStore(subscribeHash, () => window.location.hash.slice(1), () => "");
-  return [hash, replaceHash] as const;
-}
-
-export function CopyStudyLink() {
-  const [copied, setCopied] = useState(false);
-  const [fallback, setFallback] = useState("");
-
-  useEffect(() => {
-    if (!copied) return;
-    const timeout = setTimeout(() => setCopied(false), 2000);
-    return () => clearTimeout(timeout);
-  }, [copied]);
-
-  async function copy() {
-    const url = window.location.href;
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-    } catch {
-      setFallback(url);
-    }
-  }
-
-  return (
-    <>
-      <button type="button" className={styles.copy} onClick={copy} aria-label="Copy study link" title="Copy study link">
-        <span role="status">{copied && "Copied"}</span>
-        <Link2 size={18} aria-hidden />
-      </button>
-      {fallback && (
-        <input
-          className={styles.link}
-          aria-label="Select and copy this link"
-          autoFocus
-          readOnly
-          value={fallback}
-          onFocus={event => event.currentTarget.select()}
-          onBlur={() => setFallback("")}
-        />
-      )}
-    </>
-  );
+  return [hash, changeStudyHash] as const;
 }
 
 type ToggleProps = {

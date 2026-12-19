@@ -1,6 +1,9 @@
 "use client";
 
+import { Cpu } from "lucide-react";
+import { BarComparison, Comparison, InspectedRun } from "./Comparison";
 import { StudyFinding, StudyToggle, useStudyHash } from "./StudyControls";
+import { asterRuns } from "./study-runs";
 import styles from "./aster-experiment.module.css";
 
 // Full workflow medians and separate Nsight diagnostics from the A100 study.
@@ -22,18 +25,49 @@ const cpuLabels = ["1 CPU worker", "4 CPU workers"];
 const gpuLabels = ["Eager CUDA", "Optimized CUDA"];
 const count = new Intl.NumberFormat("en-US");
 
+function launchReduction([before, after]: readonly [number, number]) {
+  return ((1 - after / before) * 100).toFixed(1);
+}
+
 export function AsterExperiment() {
   const [hash, setHash] = useStudyHash();
-  const small = hash === "small" || hash === "small/kernels";
-  const kernels = hash === "kernels" || hash === "small/kernels";
-  const run = small ? workloads.small : workloads.larger;
-  const [before, after] = run.launches;
-  const reduction = ((1 - after / before) * 100).toFixed(1);
-  const maximum = kernels ? 12000 : small ? 5 : 20;
+  const { kernels, runs, overview } = asterRuns(hash);
+  const selected = runs.findIndex(run => run.hash === hash);
+  if (selected < 0) return <>
+    <Comparison title="Two simulation sizes" icon={Cpu}
+      controls={<StudyToggle label="Measurement" options={["Total time", "GPU launches"]}
+        selected={kernels ? 1 : 0} onChange={index => setHash(index ? "compare/kernels" : "")} />}
+      note={kernels
+        ? "GPU operations from a separate profiling run. Both charts use the same scale."
+        : "Median end-to-end time. Each workload has its own scale."}
+      verified annotation="Fixed random inputs">
+      {runs.map(({ title, hash }, index) => {
+        const size = index === 0 ? workloads.small : workloads.larger;
+        const cpu = size.cpuSeconds[1];
+        const gpu = size.cudaSeconds[1];
+        return <BarComparison key={title} title={title} runHash={hash}
+          subtitle={`${count.format(size.training)} training paths · ${count.format(size.evaluation)} evaluation paths`}
+          labels={[kernels ? gpuLabels[0] : cpuLabels[1], gpuLabels[1]]}
+          values={kernels ? size.launches : [cpu, gpu]}
+          maximum={kernels ? Math.max(...workloads.small.launches, ...workloads.larger.launches) : undefined}
+          format={kernels ? count.format : value => `${value.toFixed(3)} s`}
+          winner={kernels ? "Optimized" : cpu < gpu ? "CPU" : "GPU"}
+          difference={kernels ? `${launchReduction(size.launches)}% fewer launches` : undefined} />;
+      })}
+    </Comparison>
+    {kernels ? <StudyFinding title="What a launch costs">
+      Each launch asks the GPU to run a piece of code. The optimized version needs fewer launches at both sizes.
+      Even a 96.7% reduction on the small workload leaves the CPU faster overall.
+    </StudyFinding> : <StudyFinding title="Why size matters">
+      The smaller simulation finishes 181 ms sooner on the CPU. With 32,768 paths to evaluate,
+      the GPU can do enough work in parallel to save 5.261 seconds.
+    </StudyFinding>}
+  </>;
 
-  function select(useSmall: boolean, showKernels: boolean) {
-    setHash([useSmall && "small", showKernels && "kernels"].filter(Boolean).join("/"));
-  }
+  const small = selected === 0;
+  const run = small ? workloads.small : workloads.larger;
+  const reduction = launchReduction(run.launches);
+  const maximum = kernels ? 12000 : small ? 5 : 20;
 
   function row(label: string, value: number, gpu: boolean) {
     return <div className={styles.row} key={label} data-gpu={gpu}>
@@ -45,14 +79,14 @@ export function AsterExperiment() {
     </div>;
   }
 
-  return <>
+  return <InspectedRun backHash={overview}>
     <div className={styles.panel}>
       <div className={styles.controls}>
         <StudyToggle label="Measure" options={["Workflow time", "Kernel launches"]}
-          selected={kernels ? 1 : 0} onChange={index => select(small, index === 1)} />
+          selected={kernels ? 1 : 0} onChange={index => setHash(asterRuns(index ? "kernels" : "").runs[selected].hash)} />
         <div className={styles.workload}>
           <StudyToggle label="Workload" options={["Small", "Larger"]}
-            selected={small ? 0 : 1} onChange={index => select(index === 0, kernels)} />
+            selected={selected} onChange={index => setHash(runs[index].hash)} />
         </div>
       </div>
       <figure className={styles.figure}>
@@ -90,5 +124,5 @@ export function AsterExperiment() {
           : "With 32,768 evaluation paths, optimized CUDA finished in 3.604 seconds. The comparison includes data transfers, training, evaluation and three independent checks of the winner."}
       </StudyFinding>
     )}
-  </>;
+  </InspectedRun>;
 }

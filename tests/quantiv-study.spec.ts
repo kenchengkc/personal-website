@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 
 test("Quantiv compares the same forecast horizon across both stock groups", async ({ page }) => {
   await page.goto("/projects/quantiv");
+  await page.getByRole("region", { name: "With options" }).getByRole("link", { name: /^Inspect run/ }).click();
+  await expect(page).toHaveURL(/#options\/5$/);
   const comparison = page.getByRole("status", { name: "Forecast comparison" });
   const horizon = page.getByRole("slider", { name: "Forecast horizon" });
   await expect(horizon).toHaveValue("5");
@@ -24,12 +26,32 @@ test("Quantiv compares the same forecast horizon across both stock groups", asyn
 
 test("Quantiv discards out-of-range horizons", async ({ page }) => {
   await page.goto("/projects/quantiv#history/26");
-  await expect(page.getByRole("button", { name: "With options" })).toHaveAttribute("aria-pressed", "true");
-  await expect(page.getByRole("slider", { name: "Forecast horizon" })).toHaveValue("5");
+  await expect(page.getByRole("slider", { name: "Days before earnings" })).toHaveValue("5");
+  await expect(page.getByRole("link", { name: /^Inspect run/ })).toHaveCount(2);
 });
 
 test.describe("Quantiv on a small phone", () => {
   test.use({ viewport: { width: 320, height: 760 }, hasTouch: true });
+
+  test("one day control updates both plots and follows the selected group into and out of Inspect run", async ({ page }) => {
+    await page.goto("/projects/quantiv");
+    const days = page.getByRole("slider", { name: "Days before earnings" });
+    const options = page.getByRole("region", { name: "With options" });
+    const history = page.getByRole("region", { name: "Without options" });
+    await page.getByRole("button", { name: "One day earlier" }).tap();
+    await expect(days).toHaveValue("6");
+    await expect(options).toContainText("1,731");
+    await expect(history).toContainText("5,366");
+    await history.getByRole("link", { name: /^Inspect run/ }).tap();
+    await expect(page).toHaveURL(/#history\/6$/);
+    const horizon = page.getByRole("slider", { name: "Forecast horizon" });
+    await expect(horizon).toHaveValue("6");
+    await horizon.press("Home");
+    await page.getByRole("link", { name: "Compare both cases" }).tap();
+    await expect(days).toHaveValue("1");
+    await expect(options).toContainText("1,776");
+    await expect(history).toContainText("4,917");
+  });
 
   test("opens a shared comparison and scrubs by touch without overflowing", async ({ page }) => {
     await page.goto("/projects/quantiv#history/1");

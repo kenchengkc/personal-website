@@ -1,10 +1,12 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight, ChevronRight } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, ChevronDown } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AsterExperiment } from "@/components/studies/AsterExperiment";
 import { MlflowExperiment } from "@/components/studies/MlflowExperiment";
 import { QuantivExperiment } from "@/components/studies/QuantivExperiment";
-import { CopyStudyLink } from "@/components/studies/StudyControls";
+import { StudyHeader } from "@/components/studies/StudyHeader";
+import { StudyIllustration } from "@/components/studies/StudyIllustration";
 import styles from "@/components/studies/study.module.css";
 import { site } from "@/lib/site";
 
@@ -12,10 +14,10 @@ const studies = [
   {
     slug: "mlflow",
     name: "MLflow",
-    topic: "PostgreSQL",
     category: "work",
-    title: "Finding the next 100 traces",
-    description: "I compared two ways to find the oldest eligible traces in a database of one million synthetic MLflow traces. The faster query depends on what’s already archived.",
+    title: "When does the faster query lose?",
+    description: "I tested two PostgreSQL queries on the same million MLflow traces. Both found the oldest 100 eligible traces in the same order.",
+    method: "I measured PostgreSQL planning and execution time on two saved queues of synthetic traces. Each result is the median of six runs. These cases show a reversal, but they can’t tell us exactly where the winner changes.",
     Experiment: MlflowExperiment,
     sources: [
       ["Query plans", site.links.mlflowPlans],
@@ -26,10 +28,10 @@ const studies = [
   {
     slug: "aster",
     name: "Aster",
-    topic: "GPU computing",
     category: "research",
     title: "When does the GPU pay off?",
-    description: "I ran the same financial simulation on CPU and GPU, keeping the random inputs fixed. Changing the number of simulated paths changes which approach wins.",
+    description: "I ran the same financial simulation on a CPU and an A100 GPU. I varied the number of paths and kept the random inputs fixed.",
+    method: "End-to-end time includes transfers, training, evaluation and independent checks. I counted GPU launches separately with NVIDIA Nsight Systems after warmup, using an A100 PCIe 40 GB, one objective and width eight.",
     Experiment: AsterExperiment,
     sources: [
       ["Performance study", `${site.links.aster}/#evidence`],
@@ -40,10 +42,10 @@ const studies = [
   {
     slug: "quantiv",
     name: "Quantiv",
-    topic: "Model validation",
     category: "work",
     title: "How far will a stock move?",
-    description: "I forecast the size of the price move after earnings. Across 130,236 matched observations, Quantiv’s weighted mean absolute error was 17.7% lower than its benchmarks.",
+    description: "Quantiv forecasts the size of a stock’s move after earnings. Across 130,236 comparisons, its weighted mean absolute error was 17.7% lower than the benchmarks.",
+    method: "Each point shows the mean absolute gap between the forecast and the actual move, in percentage points. I compared each prediction with a benchmark for the same observation. The two groups contain different stocks. The validation report rounds each value independently.",
     Experiment: QuantivExperiment,
     sources: [
       ["Validation report", site.links.quantivValidation],
@@ -82,34 +84,41 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function StudyPage({ params }: Props) {
   const study = await getStudy(params);
-  const { name, topic, category, title, description, Experiment, sources } = study;
-  const next = studies[(studies.indexOf(study) + 1) % studies.length];
-  const back = `/#${category}`;
+  const { slug, category, title, description, Experiment, method, sources } = study;
 
   return (
     <main className={styles.study}>
-      <header>
-        <div className={styles.crumbs}>
-          <Link href={back}>{name}</Link>
-          <ChevronRight size={14} aria-hidden />
-          {topic}
-          <CopyStudyLink key={study.slug} />
+      <StudyHeader key={slug} slug={slug}>
+        <Link className={styles.brand} href="/">
+          <Image src="/images/profile-photo.jpg" alt="" width={35} height={35} />
+          {site.name}
+        </Link>
+        <nav aria-label="Interactive studies">
+          {studies.map(item => item.slug === slug
+            ? <a key={slug} href={`/projects/${slug}`} aria-current="page">{item.name}</a>
+            : <Link key={item.slug} href={`/projects/${item.slug}`}>{item.name}</Link>)}
+        </nav>
+      </StudyHeader>
+      <div className={styles.intro}>
+        <div>
+          <h1>{title}</h1>
+          <p>{description}</p>
         </div>
-        <h1>{title}</h1>
-        <p className={styles.intro}>{description}</p>
-      </header>
-      <Experiment />
-      <div className={styles.sources}>
-        {sources.map(([label, href]) => (
-          <a key={href} href={href} target="_blank" rel="noopener noreferrer">
-            {label}<ArrowUpRight size={15} aria-hidden />
-          </a>
-        ))}
+        <StudyIllustration slug={slug} />
       </div>
-      <nav className={styles.next} aria-label="Project navigation">
-        <Link href={back}><ArrowLeft size={16} aria-hidden />Back to {category}</Link>
-        <Link href={`/projects/${next.slug}`}>{next.name}<ArrowRight size={16} aria-hidden /></Link>
-      </nav>
+      <div id="study-view" className={styles.view} tabIndex={-1}><Experiment key={slug} /></div>
+      <details className={styles.method} key={slug}>
+        <summary>Method and sources <ChevronDown size={16} aria-hidden /></summary>
+        <p>{method}</p>
+        <div className={styles.sources}>
+          {sources.map(([label, href]) => (
+            <a key={href} href={href} target="_blank" rel="noopener noreferrer">
+              {label}<ArrowUpRight size={15} aria-hidden />
+            </a>
+          ))}
+        </div>
+      </details>
+      <Link className={styles.back} href={`/#${category}`}><ArrowLeft size={16} aria-hidden />Back to {category}</Link>
     </main>
   );
 }

@@ -55,13 +55,31 @@ test("study links fit beside the window controls on phones and remain available 
   }
 });
 
+test("the two runs sit side by side on desktop and stack on phones in every study", async ({ page }) => {
+  for (const name of projects) {
+    await page.goto(`/projects/${name.toLowerCase()}`);
+    const links = page.getByRole("link", { name: /^Inspect run/ });
+    await expect(links).toHaveCount(2);
+    for (const width of [1440, 320]) {
+      await page.setViewportSize({ width, height: 850 });
+      await page.evaluate(() => document.fonts.ready);
+      const first = (await links.first().boundingBox())!;
+      const second = (await links.last().boundingBox())!;
+      if (width === 320) expect(second.y).toBeGreaterThan(first.y + first.height);
+      else expect(second.x).toBeGreaterThan(first.x + first.width);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+  }
+});
+
 test("the study link includes the current comparison and navigation returns to the right category", async ({ page, context }) => {
   await context.grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.goto("/projects/mlflow#fresh");
   await page.getByRole("link", { name: "Aster" }).click();
-  await page.getByRole("button", { name: "Small", exact: true }).click();
+  await page.getByRole("region", { name: "Small workload" }).getByRole("link", { name: /^Inspect run/ }).click();
   await page.getByRole("button", { name: "Kernel launches" }).click();
-  await page.getByRole("button", { name: "Copy study link" }).click();
+  await page.getByRole("button", { name: "Share" }).click();
+  await page.getByRole("button", { name: "Copy link" }).click();
   await expect(page.getByText("Copied", { exact: true })).toBeVisible();
   const url = await page.evaluate(() => navigator.clipboard.readText());
   expect(url).toMatch(/\/projects\/aster#small\/kernels$/);
@@ -72,8 +90,34 @@ test("the study link includes the current comparison and navigation returns to t
 test("copying without clipboard access selects a link to the current view", async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, "clipboard", { value: undefined }));
   await page.goto("/projects/quantiv#history/8");
-  await page.getByRole("button", { name: "Copy study link" }).click();
+  await page.getByRole("button", { name: "Share" }).click();
+  await page.getByRole("button", { name: "Copy link" }).click();
   const link = page.getByRole("textbox", { name: "Select and copy this link" });
   await expect(link).toHaveValue(page.url());
   await expect(link).toBeFocused();
+});
+
+test("the active study link returns to the comparison after navigating from another study", async ({ page }) => {
+  await page.goto("/projects/mlflow");
+  const aster = page.getByRole("navigation", { name: "Interactive studies" }).getByRole("link", { name: "Aster" });
+  await aster.click();
+  await page.getByRole("button", { name: "GPU launches" }).click();
+  await page.getByRole("link", { name: "Inspect run for Large workload" }).click();
+  await expect(page).toHaveURL(/#kernels$/);
+  await aster.click();
+  await expect(page).toHaveURL("/projects/aster");
+  await expect(page.getByRole("button", { name: "Total time" })).toHaveAttribute("aria-pressed", "true");
+});
+
+test("the share menu keeps the chosen stock group when the day changes", async ({ page }) => {
+  await page.goto("/projects/quantiv");
+  await page.getByRole("button", { name: "Share" }).click();
+  await page.getByRole("combobox", { name: "Shared view" }).selectOption({ label: "Without options" });
+  const address = page.getByRole("textbox", { name: "Select and copy this link" });
+  await expect(address).toHaveValue(/#history\/5$/);
+  await page.getByRole("button", { name: "One day earlier" }).click();
+  await expect(address).toHaveValue(/#history\/6$/);
+  await page.goto(await address.inputValue());
+  await expect(page.getByRole("slider", { name: "Forecast horizon" })).toHaveValue("6");
+  await expect(page.getByRole("button", { name: "Without options" })).toHaveAttribute("aria-pressed", "true");
 });

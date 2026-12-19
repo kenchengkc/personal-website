@@ -1,15 +1,23 @@
 "use client";
 
 import { memo, useEffect, useState } from "react";
-import { Check, Pause, Play, RotateCcw } from "lucide-react";
+import { Check, Database, Pause, Play, RotateCcw } from "lucide-react";
 import { freshMlflowBenchmark, mlflowBenchmark } from "@/data/mlflow-benchmark";
 import { MlflowScan, probeFraction } from "../projects/MlflowScan";
 import { usePageVisible, useReducedMotion } from "../projects/playback-preferences";
 import { StudyFinding, StudyToggle, useStudyHash } from "./StudyControls";
+import { BarComparison, Comparison, InspectedRun } from "./Comparison";
+import { mlflowRuns } from "./study-runs";
 import styles from "./mlflow-experiment.module.css";
 
 const playbackMs = 5400;
 const milliseconds = new Intl.NumberFormat("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const count = new Intl.NumberFormat("en-US");
+const queues = [freshMlflowBenchmark, {
+  ...mlflowBenchmark,
+  probeMs: mlflowBenchmark.fasterMs,
+  probeScan: mlflowBenchmark.fasterScan,
+}];
 
 const Output = memo(function Output({ ids, complete, selected }: {
   ids: string[]; complete: boolean; selected: number;
@@ -27,9 +35,7 @@ const Output = memo(function Output({ ids, complete, selected }: {
 });
 
 function Benchmark({ fresh }: { fresh: boolean }) {
-  const { originalScan, originalMs, traceIds } = fresh ? freshMlflowBenchmark : mlflowBenchmark;
-  const probeMs = fresh ? freshMlflowBenchmark.probeMs : mlflowBenchmark.fasterMs;
-  const probe = fresh ? freshMlflowBenchmark.probeScan : mlflowBenchmark.fasterScan;
+  const { originalScan, originalMs, traceIds, probeMs, probeScan: probe } = queues[fresh ? 0 : 1];
   const maxMs = Math.max(originalMs, probeMs);
   const [selected, setSelected] = useState(0);
   const [position, setPosition] = useState(0);
@@ -118,14 +124,48 @@ function Benchmark({ fresh }: { fresh: boolean }) {
 
 export function MlflowExperiment() {
   const [hash, setHash] = useStudyHash();
-  const fresh = hash === "fresh";
+  const { visits, runs, overview } = mlflowRuns(hash);
+  const selected = runs.findIndex(run => run.hash === hash);
+  const fresh = selected === 0;
 
-  return <>
+  if (selected < 0) return <>
+    <Comparison title="1 million synthetic traces" icon={Database}
+      controls={<StudyToggle label="Measurement" options={["Query time", "Page visits"]}
+        selected={visits ? 1 : 0} onChange={index => setHash(index ? "visits" : "")} />}
+      note={visits
+        ? "Visits include repeat reads of the same database page. Each queue has its own scale."
+        : "Median of 6 runs. Each queue has its own scale."}
+      verified annotation="100 of 100 IDs match">
+      {runs.map((run, index) => {
+        const { originalMs, originalScan, probeMs, probeScan } = queues[index];
+        const { probeMatches, probeHeaders } = probeScan;
+        const saved = originalScan.pageAccesses - probeScan.pageAccesses;
+        const difference = saved < 0
+          ? `${count.format(-saved)} fewer visits`
+          : `${(100 * saved / originalScan.pageAccesses).toFixed(1)}% fewer visits`;
+        return <BarComparison key={run.title} title={run.title} runHash={run.hash}
+          subtitle={`${probeMatches || "None"} of the first ${probeHeaders} traces qualify.`}
+          labels={["Row by row", `Check ${probeHeaders} first`]}
+          values={visits ? [originalScan.pageAccesses, probeScan.pageAccesses] : [originalMs, probeMs]}
+          format={visits ? count.format : value => `${milliseconds.format(value)} ms`}
+          difference={visits ? difference : undefined} />;
+      })}
+    </Comparison>
+    {visits ? <StudyFinding title="Where the reads go">
+      On the fresh queue the extra check adds 302 page visits. Once the oldest 95% is archived,
+      switching to a bulk join cuts page visits by 98.7%.
+    </StudyFinding> : <StudyFinding title="Why the winner changes">
+      With a fresh queue, the original query stops after 129 lookups. After heavy archiving it needs 853,678.
+      Checking 200 traces first lets PostgreSQL switch to a bulk join when it finds no matches.
+    </StudyFinding>}
+  </>;
+
+  return <InspectedRun backHash={overview}>
     <div className={styles.panel}>
       <div className={styles.controls}>
         <span>Archive queue</span>
         <StudyToggle label="Archive condition" options={["Fresh", "Oldest 95% archived"]}
-          selected={fresh ? 0 : 1} onChange={index => setHash(index === 0 ? "fresh" : "")} />
+          selected={selected} onChange={index => setHash(runs[index].hash)} />
       </div>
       <Benchmark key={fresh ? "fresh" : "archived"} fresh={fresh} />
     </div>
@@ -134,5 +174,5 @@ export function MlflowExperiment() {
         ? "The original query found 100 results in just 129 lookups. My version checked 200 candidates and skipped the bulk join, but still paid for compiling a more complex plan."
         : "The original query checked spans one trace at a time. My version found no matches in the first 200 candidates, then joined the tables in bulk. Both returned the same ordered batch."}
     </StudyFinding>
-  </>;
+  </InspectedRun>;
 }
