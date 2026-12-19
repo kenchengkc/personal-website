@@ -58,6 +58,23 @@ test("returning to a saved brain preserves every pixel without reopening the dra
   await expect(canvas).toHaveJSProperty("width", 700);
 });
 
+test("small screens can restore the brain without allocating a snapshot", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const hero = page.locator(".hero-binary-art");
+  const canvas = hero.locator("canvas");
+  await expect(hero).toHaveAttribute("data-atlas-scale", "1");
+  await canvas.evaluate((node: HTMLCanvasElement) => {
+    node.toBlob = () => { node.dataset.encoded = "true"; };
+  });
+  await page.locator("#work").evaluate(node => node.scrollIntoView({ behavior: "instant" }));
+  await expect(canvas).toHaveJSProperty("width", 0);
+  await expect(canvas).not.toHaveAttribute("data-encoded");
+  await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+  await expect(hero).toHaveAttribute("data-phase", "complete");
+  await expect(canvas).toHaveJSProperty("width", 700);
+});
+
 test("Retina rain starts from one sheet under 16 MiB without per-strand copies", async ({ page }) => {
   await page.addInitScript(() => {
     const sources = new Set<CanvasImageSource>();

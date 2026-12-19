@@ -163,7 +163,8 @@ export function BinaryRainArtwork() {
       heroBottom = bounds.bottom + window.scrollY;
       if (bounds.bottom <= 0) {
         if (resized) discardFrame();
-        if (renderer && canvas!.width) {
+        // Redrawing the small sheet costs less memory than encoding a snapshot.
+        if (renderer && atlasScale === 2 && canvas!.width) {
           if (!complete) renderer.draw(ASSEMBLY_DURATION);
           saveFrame();
         }
