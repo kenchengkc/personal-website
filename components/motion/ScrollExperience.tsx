@@ -80,9 +80,9 @@ function ScrollRuler() {
       const progress = scrollable > 0 ? Math.max(0, Math.min(1, top / scrollable)) : 0;
       if (markerRef.current) markerRef.current.style.transform = `translateY(calc(${progress * height}px - 50%))`;
       const nextPercent = Math.round(progress * 100);
-      if (percentRef.current && nextPercent !== percent) {
+      if (percentRef.current?.firstChild && nextPercent !== percent) {
         percent = nextPercent;
-        percentRef.current.textContent = `${percent}%`;
+        percentRef.current.firstChild.nodeValue = `${percent}%`;
       }
       // The last heading crossed wins, so a child project supersedes Work.
       const anchor = top + 1;

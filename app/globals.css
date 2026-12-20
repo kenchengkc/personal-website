@@ -60,7 +60,7 @@ em, i { font-style: normal; }
 .ruler-stop { fill: var(--ink-3); }
 .ruler-connectors .is-active path { stroke: var(--gold); }
 .ruler-connectors .is-active .ruler-stop { fill: var(--gold-bright); }
-.ruler-contents { position: absolute; inset: 0 0 0 30px; display: flex; flex-direction: column; }
+.ruler-contents { position: absolute; inset: 0 0 0 30px; }
 .ruler-milestones { position: absolute; inset: 32px 0; margin: 0; padding: 0; list-style: none; }
 .ruler-section { position: absolute; width: 100%; transform: translateY(-50%); }
 .ruler-milestone { display: flex; align-items: center; gap: 9px; width: 100%; min-height: 32px; padding: 7px 6px; border: 0; border-radius: 0; background: transparent; color: var(--ink-3); font-size: 10px; font-weight: 500; line-height: 1.4; text-align: left; cursor: pointer; transition: color 150ms ease, background-color 150ms ease; }
@@ -71,7 +71,7 @@ em, i { font-style: normal; }
 .ruler-milestone.is-active .ruler-number { color: var(--gold); }
 .ruler-milestone:focus-visible { outline-offset: -1px; }
 .ruler-subsection { margin-left: 17px; width: calc(100% - 17px); padding-left: 9px; border-left: 1px solid var(--line-strong); font-weight: 400; }
-.ruler-progress-label { display: flex; justify-content: space-between; margin-top: auto; padding: 0 8px; color: var(--ink-3); font-family: var(--font-mono), monospace; font-size: 9px; font-variant-numeric: tabular-nums; }
+.ruler-progress-label { position: absolute; inset: auto 0 0; display: flex; justify-content: space-between; padding: 0 8px; color: var(--ink-3); font-family: var(--font-mono), monospace; font-size: 9px; font-variant-numeric: tabular-nums; }
 @media (max-height: 520px) { .ruler-milestone { min-height: 24px; padding-block: 4px; font-size: 9px; } }
 
 /* An open, left-led composition. Only the artwork carries a separate surface. */

@@ -55,6 +55,33 @@ test("a research step pauses across tab changes and resumes from the same progre
   await expect.poll(progress).toBeGreaterThan(paused);
 });
 
+test("the volatility curve completes in 1.9 seconds of visible motion across a tab switch", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
+  await page.goto("/");
+  const scene = page.locator('[data-artwork="wasserstein"] .animated-artwork');
+  const ratio = scene.locator("output");
+  await page.waitForLoadState("networkidle");
+  await page.clock.pauseAt(new Date("2026-01-01T12:05:00Z"));
+  await page.getByRole("tab", { name: "Research" }).click();
+  await scene.evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(scene).toHaveAttribute("data-running", "true");
+  await page.clock.fastForward(4900);
+  await expect(scene).toHaveAttribute("data-stage", "1");
+  await expect(ratio).toHaveText("2.00×");
+  await page.clock.fastForward(400);
+  await page.clock.runFor(950);
+  await page.getByRole("tab", { name: "Awards" }).click();
+  await expect(scene).toHaveAttribute("data-running", "false");
+  const halfway = await ratio.textContent();
+  expect(parseFloat(halfway!)).toBeCloseTo(1.5, 0);
+  await page.clock.fastForward(4000);
+  await expect(ratio).toHaveText(halfway!);
+  await page.getByRole("tab", { name: "Research" }).click();
+  await expect(scene).toHaveAttribute("data-running", "true");
+  await page.clock.runFor(1050);
+  await expect(ratio).toHaveText("1.00×");
+});
+
 for (const width of [320, 390, 1440]) {
   test(`artwork dimensions stay stable when scrolling at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });

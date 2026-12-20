@@ -153,8 +153,14 @@ test("Embers automatically tracks the object, places it in inventory, and pauses
   const actor = await animation.locator('[data-flow-id="embers-gallery-track"]').elementHandle();
   await animation.getByRole("button", { name: "Play animation", exact: true }).click();
   await expect(animation).toHaveAttribute("data-stage", "1", { timeout: 5000 });
+  const strips = animation.locator(".eflow-detection-view canvas");
+  await expect(strips).toHaveCount(2);
+  await expect(strips.first()).toHaveJSProperty("width", 1872);
+  const previousStrip = await strips.first().elementHandle();
   await expect(animation.locator(".eflow-captured-image")).toHaveCSS("opacity", "1");
   await expect(animation).toHaveAttribute("data-stage", "2", { timeout: 5000 });
+  await expect(strips).toHaveCount(0);
+  expect(await previousStrip!.evaluate(canvas => (canvas as HTMLCanvasElement).width)).toBe(0);
   await expect(animation.locator(".eflow-inventory-view")).toHaveCSS("opacity", "1");
   await expect(animation.locator(".eflow-saved-outline")).toHaveCSS("opacity", "0.8");
   await expect(animation.locator(".eflow-captured-image")).toHaveCSS("opacity", "0");

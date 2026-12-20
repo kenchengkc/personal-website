@@ -97,7 +97,7 @@ export function TransportStudy({ results, scaled, motion, pause }: {
   results: boolean; scaled: boolean; motion: ArtworkMotion; pause: () => void;
 }) {
   const [manual, setManual] = useState<number | null>(null);
-  const automatic = useGlide(scaled ? 1 : 2, glideMode(motion), 1900);
+  const automatic = useGlide(scaled ? 1 : 2, manual === null ? glideMode(motion) : "pause", 1900);
   const ratio = manual ?? automatic;
   if (results) return <ScaleResults running={motion.running} />;
   return <>

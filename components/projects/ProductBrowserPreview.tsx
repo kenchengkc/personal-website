@@ -18,9 +18,6 @@ const products = {
   },
 } as const;
 
-// Pause immediately, but allow a quick scroll reversal before discarding the decoder.
-const releaseAfterMs = 800;
-
 async function copyFrame(player: HTMLVideoElement) {
   let time = player.currentTime;
   if (typeof VideoFrame === "undefined") return { time };
@@ -101,6 +98,9 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
       player.removeAttribute("src");
       player.load();
     }
+    // In two columns both recordings can stay in view. Limit how long
+    // their decoders overlap, but keep the longer grace period for swipes.
+    const releaseAfterMs = window.matchMedia("(max-width: 720px)").matches ? 800 : 200;
     const timer = window.setTimeout(releaseRecording, releaseAfterMs);
     return () => {
       cancelled = true;

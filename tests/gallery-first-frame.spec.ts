@@ -108,13 +108,43 @@ test("heavy work images wait until nearby and compact frames survive slow tab ch
     expect(requests.has("/media/embers-walkthrough.webp")).toBe(false);
     await expect.poll(() => [...requests].filter(url => /embers-\d+\.webp/.test(url)).length).toBe(5);
     await expect(embers.locator(".animated-artwork")).toHaveAttribute("data-stage", "0");
-    await expect(embers.locator('defs image[href^="/media/embers-"]')).toHaveCount(2);
+    await expect(embers.locator('defs image[href^="/media/embers-"]')).toHaveCount(1);
+    await expect(embers.locator('.eflow-detection-view image[href="/media/embers-1.webp"]')).toBeAttached();
+    await expect(embers.locator(".eflow-detection-view canvas")).toHaveCount(0);
     await expect(embers.locator('defs image[href^="data:image/webp"]')).toBeAttached();
     release();
     await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(1000);
   } finally {
     release();
   }
+});
+
+test("rotating during Detect keeps the preloaded Embers images through Track", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#work");
+  const embers = page.locator('[data-artwork="embers"]');
+  await embers.getByRole("button", { name: "Expand Embers preview" }).click();
+  await expect(embers.locator('.eflow-detection-view image[href="/media/embers-1.webp"]')).toBeAttached();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(embers.locator('.eflow-detection-view image[href="/media/embers-4.webp"]')).toBeAttached();
+  await expect(embers.locator(".eflow-detection-view canvas")).toHaveCount(0);
+});
+
+test("Embers uses the original images when bitmap decoding is unavailable", async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, "createImageBitmap", { value: undefined }));
+  const requests: string[] = [];
+  await page.route(/\/media\/embers-[1-4]\.webp$/, route => {
+    requests.push(route.request().url());
+    return route.continue();
+  });
+  await page.goto("/#work");
+  const embers = page.locator('[data-artwork="embers"]');
+  await embers.scrollIntoViewIfNeeded();
+  await expect(embers.locator('.eflow-detection-view image[href="/media/embers-1.webp"]')).toBeAttached();
+  await expect(embers.locator(".eflow-detection-view canvas")).toHaveCount(0);
+  await expect(embers.locator('.eflow-detection-view image[href="/media/embers-4.webp"]')).toBeAttached();
+  expect(new Set(requests).size).toBe(4);
+  expect(requests).toHaveLength(4);
 });
 
 test("hidden research and award figures are decoded before selecting their category", async ({ page }) => {

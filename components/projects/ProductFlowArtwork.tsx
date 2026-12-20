@@ -1,7 +1,7 @@
 "use client";
 
 import localFont from "next/font/local";
-import { memo, useEffect, useId, useRef } from "react";
+import { memo, useEffect, useId, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { galleryPreviews } from "@/data/gallery-previews";
 import { AnimatedArtwork } from "./AnimatedArtwork";
@@ -40,6 +40,66 @@ const timeline = [
 ];
 const strips = Array.from({ length: 5 }, (_, row) => `/media/embers-${row}.webp`);
 
+// The browser keeps decoded SVG images cached long after they leave the scene.
+// Give each temporary strip its own bitmap so its pixels can leave with it.
+function BitmapStrip({ row }: { row: number }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const [fallback, setFallback] = useState(false);
+  const href = strips[row];
+
+  useEffect(() => {
+    const target = canvas.current!;
+    const context = target.getContext("bitmaprenderer");
+    let disposed = false;
+    async function load() {
+      if (!context) return setFallback(true);
+      const response = await fetch(href);
+      if (!response.ok) throw new Error(`Could not load Embers frame strip (${response.status})`);
+      const blob = await response.blob();
+      if (disposed) return;
+      const bitmap = await createImageBitmap(blob);
+      if (disposed) return bitmap.close();
+      target.width = bitmap.width;
+      target.height = bitmap.height;
+      context.transferFromImageBitmap(bitmap);
+    }
+    void load().catch(() => {
+      if (!disposed) setFallback(true);
+    });
+    return () => {
+      disposed = true;
+      target.width = 0;
+    };
+  }, [href]);
+
+  if (fallback) return <image href={href} y={row * 170} width="720" height="170" />;
+  return <foreignObject y={row * 170} width="720" height="170">
+    <canvas ref={canvas} width={0} height={0} style={{ display: "block", width: "100%", height: "100%" }} />
+  </foreignObject>;
+}
+
+function TrackingStrips({ current, next }: { current: number; next: number }) {
+  // Native images use less memory in a single column. Keep the request type
+  // consistent with the preloads even if the screen rotates during playback.
+  const [native] = useState(() => window.matchMedia("(max-width: 720px)").matches ||
+    typeof createImageBitmap !== "function" || typeof ImageBitmapRenderingContext === "undefined");
+
+  useEffect(() => {
+    // Detect already mounts strips 0 and 1. Each subsequent strip can last just 400 ms.
+    if (next !== 1) return;
+    for (const url of strips.slice(2)) {
+      if (native) preload(url, { as: "image" });
+      else preload(url, { as: "fetch", crossOrigin: "anonymous" });
+    }
+  }, [native, next]);
+
+  return strips.map((href, row) => {
+    if (row === 0 || (row !== current && row !== next)) return null;
+    return native ? <image key={href} href={href} y={row * 170} width="720" height="170" />
+      : <BitmapStrip key={href} row={row} />;
+  });
+}
+
 function shot(index: number, x = 0, y = 0, width = 180, height = 170) {
   return `${(index % 4) * 180 + x} ${Math.floor(index / 4) * 170 + y} ${width} ${height}`;
 }
@@ -75,12 +135,6 @@ function EmbersFlow({ frame, saved, full, running }: { frame: number; saved: boo
   const index = frame === 0 ? 1 : frame === track.length - 1 ? 2 : frame + 3;
   const strip = Math.floor(index / 4);
   const next = running && frame < track.length - 1 ? strip + 1 : 0;
-  // Some strips last only 400 ms. Fetch the compressed files during Detect,
-  // but only put the current and upcoming footage in the scene.
-  useEffect(() => {
-    if (!full || !running) return;
-    for (const href of strips) preload(href, { as: "image" });
-  }, [full, running]);
 
   const [x, top, w, h] = track[frame];
   // Stabilize the crop between the footage credit and playback controls.
@@ -92,20 +146,22 @@ function EmbersFlow({ frame, saved, full, running }: { frame: number; saved: boo
     <defs>
       <g id={`${id}-walkthrough`}>
         <image href={galleryPreviews.embers} width="720" height="850" />
-        {full && strips.map((href, row) => (row === 0 || row === strip || row === next) &&
-          <image key={row} href={href} y={row * 170} width="720" height="170" />
-        )}
+        {full && <image href={strips[0]} width="720" height="170" />}
       </g>
     </defs>
     <g className="eflow-detection-view" aria-hidden={saved}>
-      <svg y={y - top} width="180" height="170" viewBox={shot(index)}><use href={source} /></svg>
+      <svg y={y - top} width="180" height="170" viewBox={shot(index)}>
+        <use href={source} />
+        {full && <TrackingStrips current={strip} next={next} />}
+      </svg>
     </g>
     <Inventory source={source} />
     <g className="eflow-object" data-flow-id="embers-gallery-track" transform={`translate(${x} ${y})`}>
       <g className="eflow-crop">
-        <svg width={w} height={h} viewBox={shot(index, x, top, w, h)}>
+        {/* The crop only moves away from the underlying photo during Save. */}
+        {strip === 0 && <svg width={w} height={h} viewBox={shot(index, x, top, w, h)}>
           <use href={source} />
-        </svg>
+        </svg>}
         <g className="eflow-captured-image">
           <rect width={w} height={h} fill="none" stroke="#ff681d" strokeWidth="1.3" />
           <text x="4" y="10" fontSize="6.5" fill="white" fontWeight="600">Mini fridge</text>
