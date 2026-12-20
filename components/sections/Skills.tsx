@@ -35,11 +35,9 @@ const skillGroups: { label: string; skills: string[]; compact?: boolean }[] = [
       "Parquet",
       "pgvector",
       "Query Optimization",
-      "Feature Engineering",
-      "Vector Search",
-      "Hybrid Search",
       "Embeddings",
-      "Retrieval-Augmented Generation",
+      "Vector & Hybrid Search",
+      "RAG",
     ],
   },
   {
