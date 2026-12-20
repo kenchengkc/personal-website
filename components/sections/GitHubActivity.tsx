@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
 import { ArrowUpRight, GitHub } from "@/components/icons/Icons";
 import { useFullPreview } from "@/components/projects/playback-preferences";
 import { sixMonthStart, type ContributionDay } from "@/lib/github-calendar";
@@ -8,6 +8,7 @@ import { site } from "@/lib/site";
 
 const shades = [0, 1, 2, 3, 4];
 const dayLabel = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
+const shortDayLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const monthLabel = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 const number = new Intl.NumberFormat("en-US");
 const mobileQuery = "(max-width: 640px)";
@@ -18,8 +19,8 @@ function subscribeWidth(notify: () => void) {
   return () => media.removeEventListener("change", notify);
 }
 
-function describe(day: ContributionDay) {
-  return `${dayLabel.format(Date.parse(day.date))} · ${number.format(day.count)} contribution${day.count === 1 ? "" : "s"}`;
+function describe(day: ContributionDay, format = dayLabel) {
+  return `${format.format(Date.parse(day.date))} · ${number.format(day.count)} contribution${day.count === 1 ? "" : "s"}`;
 }
 
 function calendar(days: ContributionDay[], mobile: boolean) {
@@ -65,16 +66,19 @@ export function GitHubActivity() {
   }, [nearby]);
 
   const grid = useMemo(() => days && calendar(days, mobile), [days, mobile]);
+  const total = grid && `${number.format(grid.total)} contributions ${mobile ? "· 6 mo" : "in the last year"}`;
   const active = grid && selected !== null && selected >= grid.first ? selected : null;
+  const readout = days && active !== null ? describe(days[active], mobile ? shortDayLabel : dayLabel) : null;
 
-  function inspect(event: PointerEvent<SVGSVGElement>) {
+  function inspect(event: MouseEvent<SVGSVGElement>) {
     if (!days || !grid) return;
     const box = event.currentTarget.getBoundingClientRect();
     const col = Math.floor((event.clientX - box.left) / box.width * grid.weeks);
     const row = Math.floor((event.clientY - box.top) / box.height * 7);
     const index = grid.origin + col * 7 + row;
     const inside = col >= 0 && col < grid.weeks && row >= 0 && row < 7;
-    setSelected(inside && index >= grid.first && index < days.length ? index : null);
+    const next = inside && index >= grid.first && index < days.length ? index : null;
+    setSelected(previous => mobile && previous === next ? null : next);
   }
 
   return (
@@ -83,7 +87,7 @@ export function GitHubActivity() {
         <a href={site.socials.github} target="_blank" rel="noopener noreferrer">
           <GitHub size={20} /> GitHub activity <ArrowUpRight />
         </a>
-        {grid && <span>{number.format(grid.total)} contributions {mobile ? "· 6 mo" : "in the last year"}</span>}
+        {grid && <span>{mobile && readout ? readout : total}</span>}
       </figcaption>
       <div className="github-calendar">
         {grid && days && <input type="range" min={grid.first} max={days.length - 1} value={active ?? days.length - 1}
@@ -100,8 +104,9 @@ export function GitHubActivity() {
             ? <span role="status">Calendar unavailable</span>
             : <div className="github-weekdays"><span>Mon</span><span>Wed</span><span>Fri</span></div>}
           {grid && <svg viewBox={`0 0 ${grid.weeks * 16} 112`} preserveAspectRatio="none"
-            onPointerDown={inspect} onPointerMove={inspect}
-            onPointerLeave={event => { if (event.pointerType === "mouse") setSelected(null); }}>
+            onClick={mobile ? inspect : undefined}
+            onPointerDown={mobile ? undefined : inspect} onPointerMove={mobile ? undefined : inspect}
+            onPointerLeave={event => { if (!mobile && event.pointerType === "mouse") setSelected(null); }}>
             {grid.paths.map((path, level) => <path key={level} data-level={level} d={path} />)}
             {active !== null &&
               <rect x={Math.floor((active - grid.origin) / 7) * 16 + 1} y={active % 7 * 16 + 1} width="14" height="14" rx="2" />}
@@ -109,7 +114,7 @@ export function GitHubActivity() {
         </div>
       </div>
       <div className="github-key" aria-hidden={!grid}>
-        <span>{days && active !== null && describe(days[active])}</span>
+        <span>{!mobile && readout}</span>
         <span className="github-legend" aria-hidden="true">Less {shades.map(level => <i key={level} data-level={level} />)} More</span>
       </div>
     </figure>

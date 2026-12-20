@@ -41,7 +41,10 @@ for (const width of [1440, 390, 320]) {
     const initialHeight = (await chart.boundingBox())!.height;
     release();
     await chart.scrollIntoViewIfNeeded();
-    await expect(chart).toContainText(mobile ? "1,001 contributions · 6 mo" : "1,002 contributions in the last year");
+    const total = mobile ? "1,001 contributions · 6 mo" : "1,002 contributions in the last year";
+    const header = chart.locator("figcaption > span");
+    await expect(header).toHaveText(total);
+    await expect(chart.locator(".github-key")).toBeVisible({ visible: !mobile });
     expect(requests).toBe(1);
     expect((await chart.boundingBox())!.height).toBeCloseTo(initialHeight, 0);
     expect(await chart.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
@@ -57,7 +60,8 @@ for (const width of [1440, 390, 320]) {
     const firstDate = mobile ? "Jul 5, 2025 · 0 contributions" : "Jan 5, 2025 · 1 contribution";
     const height = (await grid.boundingBox())!.height;
     await grid.click({ position: { x: 4, y: mobile ? height - 4 : 4 } });
-    await expect(chart).toContainText(firstDate);
+    const readout = mobile ? header : chart.locator(".github-key > span:first-child");
+    await expect(readout).toHaveText(mobile ? "Jul 5 · 0 contributions" : firstDate);
     const slider = chart.getByRole("slider");
     await slider.focus();
     await slider.press("Home");
@@ -65,7 +69,9 @@ for (const width of [1440, 390, 320]) {
     await slider.press("End");
     await expect(slider).toHaveAttribute("aria-valuetext", "Jan 4, 2026 · 1,001 contributions");
     await slider.press("ArrowLeft");
-    await expect(chart).toContainText("Jan 3, 2026 · 0 contributions");
+    await expect(readout).toHaveText(mobile ? "Jan 3 · 0 contributions" : "Jan 3, 2026 · 0 contributions");
+    await slider.blur();
+    await expect(header).toHaveText(total);
   });
 }
 
@@ -88,25 +94,45 @@ test("resizing switches the calendar range without fetching the data again", asy
   expect(requests).toBe(1);
 });
 
-test("a six-digit mobile contribution count fits beside the GitHub link", async ({ page }) => {
-  const activity = days.map((day, index) => index === days.length - 1 ? { ...day, count: 123456 } : day);
-  await page.route("**/api/github-activity", route => route.fulfill({ json: activity }));
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/#github-activity");
-  const caption = page.locator("#github-activity figcaption");
-  await expect(caption).toContainText("123,456 contributions · 6 mo");
-  await page.evaluate(() => document.fonts.ready);
-  for (const width of [390, 381, 320]) {
-    await page.setViewportSize({ width, height: 844 });
-    const { link, count, fits } = await caption.evaluate(el => ({
-      link: el.querySelector("a")!.getBoundingClientRect().toJSON(),
-      count: el.querySelector("span")!.getBoundingClientRect().toJSON(),
-      fits: el.scrollWidth <= el.clientWidth && el.clientHeight < 30,
-    }));
-    expect(count.x).toBeGreaterThan(link.x + link.width);
-    expect(count.y + count.height / 2).toBeCloseTo(link.y + link.height / 2, 0);
-    expect(fits).toBe(true);
-  }
+test.describe("mobile GitHub activity", () => {
+  test.use({ hasTouch: true });
+
+  test("taps switch between daily counts and the six-month total without moving Projects", async ({ page }) => {
+    const activity = days.map((day, index) => index === days.length - 1 ? { ...day, count: 123456 } : day);
+    await page.route("**/api/github-activity", route => route.fulfill({ json: activity }));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/#github-activity");
+    const caption = page.locator("#github-activity figcaption");
+    const grid = page.locator(".github-weeks svg");
+    const projects = page.locator("#work");
+    const total = "123,456 contributions · 6 mo";
+    await expect(caption).toContainText(total);
+    await page.evaluate(() => document.fonts.ready);
+
+    for (const width of [390, 381, 320]) {
+      await page.setViewportSize({ width, height: 844 });
+      const { link, count, fits } = await caption.evaluate(el => ({
+        link: el.querySelector("a")!.getBoundingClientRect().toJSON(),
+        count: el.querySelector("span")!.getBoundingClientRect().toJSON(),
+        fits: el.scrollWidth <= el.clientWidth && el.clientHeight < 30,
+      }));
+      expect(count.x).toBeGreaterThan(link.x + link.width);
+      expect(count.y + count.height / 2).toBeCloseTo(link.y + link.height / 2, 0);
+      expect(fits).toBe(true);
+
+      const top = await projects.evaluate((element: HTMLElement) => element.offsetTop);
+      const box = (await grid.boundingBox())!;
+      const latest = { position: { x: box.width - 4, y: 4 } };
+      await grid.tap({ position: { x: 4, y: box.height - 4 } });
+      await expect(caption).toContainText("Jul 5 · 0 contributions");
+      await grid.tap(latest);
+      await expect(caption).toContainText("Jan 4 · 123,456 contributions");
+      await expect(projects).toHaveJSProperty("offsetTop", top);
+      await grid.tap(latest);
+      await expect(caption).toContainText(total);
+      await expect(grid.locator("rect")).toHaveCount(0);
+    }
+  });
 });
 
 test("a failed calendar leaves Projects in place with a working profile link and no misleading totals", async ({ page }) => {
