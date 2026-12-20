@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { ArrowUpRight, GitHub } from "@/components/icons/Icons";
 import { useFullPreview } from "@/components/projects/playback-preferences";
 import { sixMonthStart, type ContributionDay } from "@/lib/github-calendar";
@@ -46,6 +46,7 @@ function calendar(days: ContributionDay[], mobile: boolean) {
 
 export function GitHubActivity() {
   const root = useRef<HTMLElement>(null);
+  const tiles = useRef<SVGSVGElement>(null);
   const nearby = useFullPreview(root);
   const mobile = useSyncExternalStore(subscribeWidth, () => window.matchMedia(mobileQuery).matches, () => false);
   const [days, setDays] = useState<ContributionDay[] | null>();
@@ -69,9 +70,23 @@ export function GitHubActivity() {
   const total = grid && `${number.format(grid.total)} contributions ${mobile ? "· 6 mo" : "in the last year"}`;
   const active = grid && selected !== null && selected >= grid.first ? selected : null;
   const readout = days && active !== null ? describe(days[active], mobile ? shortDayLabel : dayLabel) : null;
+  const hasMobileSelection = mobile && active !== null;
 
-  function inspect(event: MouseEvent<SVGSVGElement>) {
+  useEffect(() => {
+    if (!hasMobileSelection) return;
+    function clearOutsideGrid(event: Event) {
+      if (event.target instanceof Node && !tiles.current?.contains(event.target)) setSelected(null);
+    }
+    document.addEventListener("pointerup", clearOutsideGrid, true);
+    return () => document.removeEventListener("pointerup", clearOutsideGrid, true);
+  }, [hasMobileSelection]);
+
+  function inspect(event: PointerEvent<SVGSVGElement>) {
     if (!days || !grid) return;
+    if (mobile && event.target === event.currentTarget) {
+      setSelected(null);
+      return;
+    }
     const box = event.currentTarget.getBoundingClientRect();
     const col = Math.floor((event.clientX - box.left) / box.width * grid.weeks);
     const row = Math.floor((event.clientY - box.top) / box.height * 7);
@@ -103,13 +118,13 @@ export function GitHubActivity() {
           {days === null
             ? <span role="status">Calendar unavailable</span>
             : <div className="github-weekdays"><span>Mon</span><span>Wed</span><span>Fri</span></div>}
-          {grid && <svg viewBox={`0 0 ${grid.weeks * 16} 112`} preserveAspectRatio="none"
-            onClick={mobile ? inspect : undefined}
+          {grid && <svg ref={tiles} viewBox={`0 0 ${grid.weeks * 16} 112`} preserveAspectRatio="none"
+            onPointerUp={mobile ? inspect : undefined}
             onPointerDown={mobile ? undefined : inspect} onPointerMove={mobile ? undefined : inspect}
             onPointerLeave={event => { if (!mobile && event.pointerType === "mouse") setSelected(null); }}>
             {grid.paths.map((path, level) => <path key={level} data-level={level} d={path} />)}
             {active !== null &&
-              <rect x={Math.floor((active - grid.origin) / 7) * 16 + 1} y={active % 7 * 16 + 1} width="14" height="14" rx="2" />}
+              <rect pointerEvents="none" x={Math.floor((active - grid.origin) / 7) * 16 + 1} y={active % 7 * 16 + 1} width="14" height="14" rx="2" />}
           </svg>}
         </div>
       </div>

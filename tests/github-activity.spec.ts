@@ -104,7 +104,35 @@ test("resizing switches the calendar range without fetching the data again", asy
 });
 
 test.describe("mobile GitHub activity", () => {
-  test.use({ hasTouch: true });
+  test.use({ hasTouch: true, isMobile: true });
+
+  test("tapping outside a day restores the total and leaves other controls usable", async ({ page }) => {
+    await page.route("**/api/github-activity", route => route.fulfill({ json: days }));
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/#github-activity");
+    const chart = page.locator("#github-activity");
+    const header = chart.locator("figcaption > span");
+    const grid = chart.locator(".github-weeks svg");
+    const research = page.getByRole("tab", { name: "Research", exact: true });
+    await expect(header).toHaveText("1,001 contributions · 6 mo");
+    const { width, height } = (await grid.boundingBox())!;
+
+    for (const tapOutside of [
+      () => header.tap(),
+      () => chart.locator(".github-months").tap(),
+      () => chart.tap({ position: { x: 4, y: 8 } }),
+      // The middle of this 28-week grid is the gap between two columns.
+      () => grid.tap({ position: { x: width / 2, y: height / 2 } }),
+      () => research.tap(),
+    ]) {
+      await grid.tap({ position: { x: width - 4, y: 4 } });
+      await expect(header).toHaveText("Jan 4 · 1,001 contributions");
+      await tapOutside();
+      await expect(header).toHaveText("1,001 contributions · 6 mo");
+      await expect(grid.locator("rect")).toHaveCount(0);
+    }
+    await expect(research).toHaveAttribute("aria-selected", "true");
+  });
 
   test("taps switch between daily counts and the six-month total without moving Projects", async ({ page }) => {
     const activity = days.map((day, index) => index === days.length - 1 ? { ...day, count: 123456 } : day);
