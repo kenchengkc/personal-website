@@ -5,7 +5,7 @@
   padding-inline: 0;
   background: transparent;
 }
-.hero { min-height: 0; padding-block: 42px 44px; }
+.hero { min-height: 0; padding-block: 42px 0; }
 .hero-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .hero-identity { display: flex; align-items: center; gap: 13px; padding: 0; min-height: 0; }
 .hero-avatar { position: static; width: 46px; height: 46px; border-radius: 50%; object-fit: cover; filter: none; }
@@ -171,6 +171,7 @@
 }
 
 .narrative-section, .contact-section { padding-block: var(--section-space); border-top: 1px solid var(--line); }
+.github-activity { padding-block: 32px 20px; border-top: 0; }
 .section-kicker { margin-bottom: var(--subsection-space); font-size: 22px; color: var(--ink); }
 .columbia-section > .reading-column { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 48px; }
 .columbia-photo { width: 100%; height: auto; aspect-ratio: 1.5; object-fit: cover; border-radius: var(--radius-frame); grid-column: 2; grid-row: 1 / 3; align-self: start; }
@@ -230,7 +231,8 @@
 }
 @media (max-width: 720px) {
   .hero, .portfolio-gallery, .narrative-section, .contact-section { width: calc(100% - 40px); }
-  .hero { padding-block: 24px 32px; }
+  .hero { padding-top: 24px; }
+  .github-activity { padding-block: 18px 10px; }
   .hero-header { gap: 12px; }
   .hero-identity { gap: 9px; }
   .hero-avatar { width: 38px; height: 38px; }
