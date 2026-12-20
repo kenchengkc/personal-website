@@ -44,7 +44,7 @@ for (const width of [1440, 390, 320]) {
     const total = mobile ? "1,001 contributions · 6 mo" : "1,002 contributions in the last year";
     const header = chart.locator("figcaption > span");
     await expect(header).toHaveText(total);
-    await expect(chart.locator(".github-key")).toBeVisible({ visible: !mobile });
+    await expect(chart).not.toContainText(/Less|More/);
     expect(requests).toBe(1);
     expect((await chart.boundingBox())!.height).toBeCloseTo(initialHeight, 0);
     expect(await chart.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
@@ -53,15 +53,22 @@ for (const width of [1440, 390, 320]) {
     expect(await grid.locator("path").evaluateAll(paths =>
       paths.reduce((sum, path) => sum + (path.getAttribute("d")!.match(/M/g)?.length ?? 0), 0),
     )).toBe(mobile ? 184 : days.length);
+    const firstDate = mobile ? "Jul 5, 2025 · 0 contributions" : "Jan 5, 2025 · 1 contribution";
+    const box = (await grid.boundingBox())!;
     if (mobile) {
       await grid.click({ position: { x: 4, y: 4 } });
       await expect(grid.locator("rect")).toHaveCount(0);
+      await grid.click({ position: { x: 4, y: box.height - 4 } });
+      await expect(header).toHaveText("Jul 5 · 0 contributions");
+    } else {
+      await grid.hover({ position: { x: 4, y: 4 } });
+      await expect(header).toHaveText(firstDate);
+      await grid.hover({ position: { x: box.width - 4, y: 4 } });
+      await expect(header).toHaveText("Jan 4, 2026 · 1,001 contributions");
+      await chart.locator("figcaption").hover();
+      await expect(header).toHaveText(total);
+      await expect(grid.locator("rect")).toHaveCount(0);
     }
-    const firstDate = mobile ? "Jul 5, 2025 · 0 contributions" : "Jan 5, 2025 · 1 contribution";
-    const height = (await grid.boundingBox())!.height;
-    await grid.click({ position: { x: 4, y: mobile ? height - 4 : 4 } });
-    const readout = mobile ? header : chart.locator(".github-key > span:first-child");
-    await expect(readout).toHaveText(mobile ? "Jul 5 · 0 contributions" : firstDate);
     const slider = chart.getByRole("slider");
     await slider.focus();
     await slider.press("Home");
@@ -69,7 +76,7 @@ for (const width of [1440, 390, 320]) {
     await slider.press("End");
     await expect(slider).toHaveAttribute("aria-valuetext", "Jan 4, 2026 · 1,001 contributions");
     await slider.press("ArrowLeft");
-    await expect(readout).toHaveText(mobile ? "Jan 3 · 0 contributions" : "Jan 3, 2026 · 0 contributions");
+    await expect(header).toHaveText(mobile ? "Jan 3 · 0 contributions" : "Jan 3, 2026 · 0 contributions");
     await slider.blur();
     await expect(header).toHaveText(total);
   });
@@ -83,14 +90,16 @@ test("resizing switches the calendar range without fetching the data again", asy
   });
   await page.goto("/#github-activity");
   const chart = page.locator("#github-activity");
+  const header = chart.locator("figcaption > span");
   const slider = chart.getByRole("slider");
   await slider.press("Home");
-  await expect(chart).toContainText("Jan 5, 2025");
+  await expect(header).toHaveText("Jan 5, 2025 · 1 contribution");
   await page.setViewportSize({ width: 640, height: 800 });
-  await expect(chart).toContainText("1,001 contributions · 6 mo");
-  await expect(chart).not.toContainText("Jan 5, 2025");
+  await expect(header).toHaveText("1,001 contributions · 6 mo");
   await page.setViewportSize({ width: 641, height: 800 });
-  await expect(chart).toContainText("1,002 contributions in the last year");
+  await expect(header).toHaveText("Jan 5, 2025 · 1 contribution");
+  await slider.blur();
+  await expect(header).toHaveText("1,002 contributions in the last year");
   expect(requests).toBe(1);
 });
 

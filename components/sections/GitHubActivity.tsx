@@ -87,7 +87,7 @@ export function GitHubActivity() {
         <a href={site.socials.github} target="_blank" rel="noopener noreferrer">
           <GitHub size={20} /> GitHub activity <ArrowUpRight />
         </a>
-        {grid && <span>{mobile && readout ? readout : total}</span>}
+        {grid && <span>{readout ?? total}</span>}
       </figcaption>
       <div className="github-calendar">
         {grid && days && <input type="range" min={grid.first} max={days.length - 1} value={active ?? days.length - 1}
@@ -112,10 +112,6 @@ export function GitHubActivity() {
               <rect x={Math.floor((active - grid.origin) / 7) * 16 + 1} y={active % 7 * 16 + 1} width="14" height="14" rx="2" />}
           </svg>}
         </div>
-      </div>
-      <div className="github-key" aria-hidden={!grid}>
-        <span>{!mobile && readout}</span>
-        <span className="github-legend" aria-hidden="true">Less {shades.map(level => <i key={level} data-level={level} />)} More</span>
       </div>
     </figure>
   );
