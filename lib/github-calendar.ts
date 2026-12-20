@@ -4,6 +4,16 @@ export type ContributionDay = {
   level: number;
 };
 
+export function sixMonthStart(days: ContributionDay[]) {
+  const end = new Date(days[days.length - 1].date);
+  const year = end.getUTCFullYear();
+  const month = end.getUTCMonth() - 6;
+  // Clamp dates such as August 31 to February's last day before counting back.
+  const cutoff = Math.min(Date.UTC(year, month, end.getUTCDate()), Date.UTC(year, month + 1, 0));
+  const visibleDays = (end.getTime() - cutoff) / 86_400_000;
+  return days.length - visibleDays;
+}
+
 // GitHub publishes the grid in weekday order. The adjacent tooltip holds the
 // exact count, while data-level gives the shade used on the public profile.
 export function parseCalendar(html: string): ContributionDay[] {

@@ -1,41 +1,52 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
 import { ArrowUpRight, GitHub } from "@/components/icons/Icons";
 import { useFullPreview } from "@/components/projects/playback-preferences";
-import type { ContributionDay } from "@/lib/github-calendar";
+import { sixMonthStart, type ContributionDay } from "@/lib/github-calendar";
 import { site } from "@/lib/site";
 
 const shades = [0, 1, 2, 3, 4];
 const dayLabel = new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" });
 const monthLabel = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 const number = new Intl.NumberFormat("en-US");
+const mobileQuery = "(max-width: 640px)";
+
+function subscribeWidth(notify: () => void) {
+  const media = window.matchMedia(mobileQuery);
+  media.addEventListener("change", notify);
+  return () => media.removeEventListener("change", notify);
+}
 
 function describe(day: ContributionDay) {
   return `${dayLabel.format(Date.parse(day.date))} · ${number.format(day.count)} contribution${day.count === 1 ? "" : "s"}`;
 }
 
-// The two halves sit side by side on desktop and stack on narrow screens.
-// One path per shade keeps the year to ten paths instead of hundreds of nodes.
-function halfYear(days: ContributionDay[], start: number, weeks: number) {
+function calendar(days: ContributionDay[], mobile: boolean) {
+  const first = mobile ? sixMonthStart(days) : 0;
+  // GitHub starts on Sunday. Keep the first partial week's earlier cells empty.
+  const origin = first - first % 7;
+  const weeks = Math.ceil((days.length - origin) / 7);
   const paths = shades.map(() => "");
   const months = [];
-  for (let i = 0; i < weeks * 7; i++) {
-    const day = days[start + i];
-    if (!day) break;
-    const col = Math.floor(i / 7);
+  let total = 0;
+  for (let i = first; i < days.length; i++) {
+    const day = days[i];
+    total += day.count;
+    const col = Math.floor((i - origin) / 7);
     const row = i % 7;
     paths[day.level] += `M${col * 16 + 3} ${row * 16 + 3}h10v10h-10Z`;
-    if (row === 0 && Number(day.date.slice(-2)) <= 7 && start + i + 7 < days.length) {
+    if (row === 0 && Number(day.date.slice(-2)) <= 7 && i + 7 < days.length) {
       months.push({ col, name: monthLabel.format(Date.parse(day.date)) });
     }
   }
-  return { start, weeks, paths, months };
+  return { first, origin, weeks, paths, months, total };
 }
 
 export function GitHubActivity() {
   const root = useRef<HTMLElement>(null);
   const nearby = useFullPreview(root);
+  const mobile = useSyncExternalStore(subscribeWidth, () => window.matchMedia(mobileQuery).matches, () => false);
   const [days, setDays] = useState<ContributionDay[] | null>();
   const [selected, setSelected] = useState<number | null>(null);
 
@@ -53,20 +64,17 @@ export function GitHubActivity() {
     return () => controller.abort();
   }, [nearby]);
 
-  const { halves, total } = useMemo(() => ({
-    halves: [halfYear(days ?? [], 0, 27), halfYear(days ?? [], 27 * 7, 26)],
-    total: days?.reduce((sum, day) => sum + day.count, 0),
-  }), [days]);
-  const active = selected === null ? undefined : days?.[selected];
+  const grid = useMemo(() => days && calendar(days, mobile), [days, mobile]);
+  const active = grid && selected !== null && selected >= grid.first ? selected : null;
 
-  function inspect(event: PointerEvent<SVGSVGElement>, start: number, weeks: number) {
-    if (!days) return;
+  function inspect(event: PointerEvent<SVGSVGElement>) {
+    if (!days || !grid) return;
     const box = event.currentTarget.getBoundingClientRect();
-    const col = Math.floor((event.clientX - box.left) / box.width * weeks);
+    const col = Math.floor((event.clientX - box.left) / box.width * grid.weeks);
     const row = Math.floor((event.clientY - box.top) / box.height * 7);
-    const index = start + col * 7 + row;
-    const inside = col >= 0 && col < weeks && row >= 0 && row < 7;
-    setSelected(inside && days[index] ? index : null);
+    const index = grid.origin + col * 7 + row;
+    const inside = col >= 0 && col < grid.weeks && row >= 0 && row < 7;
+    setSelected(inside && index >= grid.first && index < days.length ? index : null);
   }
 
   return (
@@ -75,42 +83,35 @@ export function GitHubActivity() {
         <a href={site.socials.github} target="_blank" rel="noopener noreferrer">
           <GitHub size={20} /> GitHub activity <ArrowUpRight />
         </a>
-        {total !== undefined && <span>{number.format(total)} contributions in the last year</span>}
-        {days === null && <span>Calendar unavailable</span>}
+        {grid && <span>{number.format(grid.total)} contributions in the last {mobile ? "6 months" : "year"}</span>}
       </figcaption>
-      {days !== null && <>
-        <div className="github-year">
-          {/* One keyboard stop for the whole year. Pointer input maps directly to a square. */}
-          {days && <input type="range" min={0} max={days.length - 1} value={selected ?? days.length - 1}
-            aria-label="GitHub contributions by day" aria-valuetext={describe(active ?? days[days.length - 1])}
-            onFocus={() => setSelected(days.length - 1)} onBlur={() => setSelected(null)}
-            onChange={event => setSelected(event.target.valueAsNumber)} />}
-          {halves.map(({ start, weeks, months, paths }) => (
-            <div className="github-half" key={start} style={{ flexGrow: weeks }} aria-hidden="true">
-              <div className="github-months">
-                {months.map(({ col, name }) => (
-                  <span key={col} style={{ left: `min(${100 * col / weeks}%, 100% - 2em)` }}>{name}</span>
-                ))}
-              </div>
-              <div className="github-weeks">
-                <div className="github-weekdays"><span>Mon</span><span>Wed</span><span>Fri</span></div>
-                <svg viewBox={`0 0 ${weeks * 16} 112`}
-                  onPointerDown={event => inspect(event, start, weeks)}
-                  onPointerMove={event => inspect(event, start, weeks)}
-                  onPointerLeave={event => { if (event.pointerType === "mouse") setSelected(null); }}>
-                  {paths.map((path, level) => <path key={level} data-level={level} d={path} />)}
-                  {active && selected !== null && selected >= start && selected < start + weeks * 7 &&
-                    <rect x={Math.floor((selected - start) / 7) * 16 + 1} y={selected % 7 * 16 + 1} width="14" height="14" rx="2" />}
-                </svg>
-              </div>
-            </div>
+      <div className="github-calendar">
+        {grid && days && <input type="range" min={grid.first} max={days.length - 1} value={active ?? days.length - 1}
+          aria-label="GitHub contributions by day" aria-valuetext={describe(days[active ?? days.length - 1])}
+          onFocus={() => setSelected(days.length - 1)} onBlur={() => setSelected(null)}
+          onChange={event => setSelected(event.target.valueAsNumber)} />}
+        <div className="github-months" aria-hidden="true">
+          {grid?.months.map(({ col, name }) => (
+            <span key={col} style={{ left: `min(${100 * col / grid.weeks}%, 100% - 2em)` }}>{name}</span>
           ))}
         </div>
-        <div className="github-key">
-          <span>{active && describe(active)}</span>
-          <span className="github-legend" aria-hidden="true">Less {shades.map(level => <i key={level} data-level={level} />)} More</span>
+        <div className="github-weeks" aria-hidden={days !== null}>
+          {days === null
+            ? <span role="status">Calendar unavailable</span>
+            : <div className="github-weekdays"><span>Mon</span><span>Wed</span><span>Fri</span></div>}
+          {grid && <svg viewBox={`0 0 ${grid.weeks * 16} 112`} preserveAspectRatio="none"
+            onPointerDown={inspect} onPointerMove={inspect}
+            onPointerLeave={event => { if (event.pointerType === "mouse") setSelected(null); }}>
+            {grid.paths.map((path, level) => <path key={level} data-level={level} d={path} />)}
+            {active !== null &&
+              <rect x={Math.floor((active - grid.origin) / 7) * 16 + 1} y={active % 7 * 16 + 1} width="14" height="14" rx="2" />}
+          </svg>}
         </div>
-      </>}
+      </div>
+      <div className="github-key" aria-hidden={!grid}>
+        <span>{days && active !== null && describe(days[active])}</span>
+        <span className="github-legend" aria-hidden="true">Less {shades.map(level => <i key={level} data-level={level} />)} More</span>
+      </div>
     </figure>
   );
 }

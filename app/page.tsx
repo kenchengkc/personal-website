@@ -14,8 +14,8 @@ export default function HomePage() {
       <ScrollExperience />
       <main className="site-main">
         <Hero />
-        <Projects />
         <GitHubActivity />
+        <Projects />
         <Columbia />
         <Skills />
         <BlogList />
