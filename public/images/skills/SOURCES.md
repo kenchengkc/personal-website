@@ -26,7 +26,6 @@ Devicon is MIT licensed; the complete notice is included in `LICENSE-DEVICON.txt
 - `supabase.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/supabase/supabase-original.svg
 - `linux.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/linux/linux-plain.svg
 - `docker.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/docker/docker-original.svg
-- `terraform.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/terraform/terraform-original.svg
 - `amazonwebservices.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/amazonwebservices/amazonwebservices-original.svg
 - `react.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/react/react-original.svg
 - `nextjs.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/nextjs/nextjs-original.svg
