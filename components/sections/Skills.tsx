@@ -1,4 +1,5 @@
 import { Database } from "lucide-react";
+import { GitHubActivity } from "./GitHubActivity";
 
 const skillGroups = [
   {
@@ -141,6 +142,7 @@ export function Skills() {
             </div>
           ))}
         </div>
+        <GitHubActivity />
       </div>
     </section>
   );
