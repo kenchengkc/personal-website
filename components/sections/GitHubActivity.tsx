@@ -70,7 +70,7 @@ export function GitHubActivity() {
   }
 
   return (
-    <figure ref={root} className="github-activity" aria-busy={days === undefined}>
+    <figure ref={root} id="github-activity" className="narrative-section github-activity" aria-busy={days === undefined}>
       <figcaption>
         <a href={site.socials.github} target="_blank" rel="noopener noreferrer">
           <GitHub size={20} /> GitHub activity <ArrowUpRight />

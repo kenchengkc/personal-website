@@ -28,7 +28,8 @@ for (const width of [1440, 390, 320]) {
     await page.goto("/");
     await expect(page.locator(".hero-binary-art")).toHaveAttribute("data-ready", "true");
     expect(requests).toBe(0);
-    const chart = page.locator("#skills .github-activity");
+    const chart = page.locator("#github-activity");
+    await expect(page.locator("#work + #github-activity + #columbia")).toHaveCount(1);
     const initialHeight = (await chart.boundingBox())!.height;
     await chart.scrollIntoViewIfNeeded();
     await expect(chart).toContainText("1,002 contributions in the last year");
@@ -55,9 +56,9 @@ for (const width of [1440, 390, 320]) {
 
 test("an unavailable calendar leaves a working profile link and no misleading totals", async ({ page }) => {
   await page.route("**/api/github-activity", route => route.fulfill({ status: 502 }));
-  await page.goto("/#skills");
-  const chart = page.locator(".github-activity");
-  await chart.scrollIntoViewIfNeeded();
+  await page.goto("/#github-activity");
+  const chart = page.locator("#github-activity");
+  await expect(chart).toBeInViewport();
   await expect(chart).toContainText("Calendar unavailable");
   await expect(chart.getByRole("link")).toHaveAttribute("href", "https://github.com/kenchengkc");
   await expect(chart.getByRole("slider")).toHaveCount(0);

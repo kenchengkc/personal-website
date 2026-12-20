@@ -9,7 +9,7 @@
 .skills-section .skill-item { align-items: center; gap: 7px; color: var(--ink); min-height: 24px; max-width: 100%; line-height: 1.6; }
 .skills-section .skill-logo { display: block; flex: 0 0 20px; width: 20px; height: 20px; object-fit: contain; }
 
-.github-activity { margin: 30px 0 0; padding-top: 24px; border-top: 1px solid var(--line); font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+.github-activity { margin-block: 0; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .github-activity figcaption, .github-key { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .github-activity figcaption { font-size: 14px; }
 .github-activity a { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: 17px; font-weight: 600; }

@@ -1,5 +1,6 @@
 import { ScrollExperience } from "@/components/motion/ScrollExperience";
 import { Hero } from "@/components/sections/Hero";
+import { GitHubActivity } from "@/components/sections/GitHubActivity";
 import { Columbia } from "@/components/sections/Columbia";
 import { Skills } from "@/components/sections/Skills";
 import { Projects } from "@/components/sections/Projects";
@@ -14,6 +15,7 @@ export default function HomePage() {
       <main className="site-main">
         <Hero />
         <Projects />
+        <GitHubActivity />
         <Columbia />
         <Skills />
         <BlogList />
