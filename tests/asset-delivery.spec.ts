@@ -22,16 +22,22 @@ test("skill gradients have a fallback when WebKit cannot resolve them", async ({
   expect(await response.text()).not.toMatch(/(?:fill|stroke)="url\(#[^)]+\)"/);
 });
 
-test("both ML skill groups fit on two lines on desktop", async ({ page }) => {
+test("ML skill logos fit without adding a line on desktop or mobile", async ({ page }) => {
   await page.goto("/#skills");
   await page.evaluate(() => document.fonts.ready);
   const groups = page.locator(".skill-row").filter({ hasText: /ML Infrastructure|Machine Learning/ });
-  for (const width of [1440, 1240, 1152, 1024]) {
+  const machineLearning = groups.filter({ hasText: "Machine Learning" });
+  for (const skill of ["LightGBM", "XGBoost"]) {
+    const logo = machineLearning.locator(".skill-item").filter({ hasText: skill }).locator("use");
+    await expect(logo).toHaveAttribute("href", `/images/skills.svg#${skill.toLowerCase()}`);
+  }
+  for (const [width, maxLines] of [[1440, 2], [1280, 2], [1240, 2], [1152, 2], [1024, 2], [720, 2], [390, 5], [320, 6]]) {
     await page.setViewportSize({ width, height: 1000 });
-    const lines = await groups.evaluateAll(rows => rows.map(row =>
+    const [infraLines, mlLines] = await groups.evaluateAll(rows => rows.map(row =>
       new Set(Array.from(row.querySelectorAll<HTMLElement>(".skill-item"), item => item.offsetTop)).size,
     ));
-    expect(lines, `ML rows at ${width}px`).toEqual([2, 2]);
+    if (width >= 1024) expect(infraLines, `ML Infrastructure at ${width}px`).toBe(2);
+    expect(mlLines, `Machine Learning at ${width}px`).toBeLessThanOrEqual(maxLines);
   }
 });
 

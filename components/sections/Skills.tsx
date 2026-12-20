@@ -1,7 +1,7 @@
 import { Database } from "lucide-react";
 import { GitHubActivity } from "./GitHubActivity";
 
-const skillGroups = [
+const skillGroups: { label: string; skills: string[]; compact?: boolean }[] = [
   {
     label: "Languages",
     skills: ["Python", "SQL", "C++", "TypeScript", "Java", "Go", "JavaScript", "C", "Bash"],
@@ -45,6 +45,7 @@ const skillGroups = [
   },
   {
     label: "Machine Learning",
+    compact: true,
     skills: [
       "PyTorch",
       "Hugging Face Transformers",
@@ -75,7 +76,7 @@ const skillGroups = [
       "MCP",
     ],
   },
-] as const;
+];
 
 const skillLogos: Record<string, string> = {
   Python: "python",
@@ -97,6 +98,8 @@ const skillLogos: Record<string, string> = {
   "scikit-learn": "scikitlearn",
   NumPy: "numpy",
   SciPy: "scipy",
+  LightGBM: "lightgbm",
+  XGBoost: "xgboost",
   Pandas: "pandas",
   FastAPI: "fastapi",
   PostgreSQL: "postgresql",
@@ -129,7 +132,7 @@ export function Skills() {
           {skillGroups.map((group) => (
             <div className="skill-row" key={group.label}>
               <span className="skill-group-label">{group.label}</span>
-              <div className="skill-items">
+              <div className="skill-items" data-compact={group.compact}>
                 {group.skills.map((skill) => (
                   <span className="skill-item" key={skill}>
                     {skill === "SQL" && <Database className="skill-logo" size={20} strokeWidth={1.75} aria-hidden="true" />}

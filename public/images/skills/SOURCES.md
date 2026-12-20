@@ -38,6 +38,8 @@ Devicon is MIT licensed; the complete notice is included in `LICENSE-DEVICON.txt
 - [Model Context Protocol](https://raw.githubusercontent.com/simple-icons/simple-icons/90646e4bf7f3b89df6c37e65baf3e7bc759a517c/icons/modelcontextprotocol.svg) · `mcp.svg` copied unchanged from Simple Icons under the same CC0 license.
 - [SciPy](https://raw.githubusercontent.com/simple-icons/simple-icons/90646e4bf7f3b89df6c37e65baf3e7bc759a517c/icons/scipy.svg) · `scipy.svg` uses the Simple Icons path under CC0 with a darker blue fill for contrast.
 - [JAX](https://github.com/jax-ml/jax/blob/ebf7c1b6127d6df3a64a4d969297ca70e126a341/images/jax_logo.svg) · `jax.svg` preserves the original polygons and colors. Styles are inline to keep them local to the symbol. The [JAX license](https://github.com/jax-ml/jax/blob/ebf7c1b6127d6df3a64a4d969297ca70e126a341/LICENSE) is Apache 2.0, also included in `LICENSE-MLFLOW.txt`.
+- [LightGBM](https://github.com/lightgbm-org/LightGBM/blob/06ed94479827680bcbf3de502548699bff2c5c8e/docs/logo/LightGBM_logo_no_text.svg) · `lightgbm.svg` retains the four original polygons and inlines their colors. The MIT notice is in `LICENSE-LIGHTGBM.txt`.
+- [XGBoost](https://xgboost.ai/images/logo/xgboost-logo.svg) · `xgboost.svg` uses the blue X and its motion lines from the project logo. The lines are thicker for readability at icon size.
 
 - `huggingface.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/huggingface/huggingface-original.svg — copied unchanged on October 27, 2026, under the Devicon license above.
 - SQL uses the `Database` icon from the existing `lucide-react` package, rendered inline in the site's text color.
