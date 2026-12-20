@@ -33,8 +33,8 @@ export function Hero() {
         <h1>{site.tagline}</h1>
         <p className="hero-education">Columbia Computer Science · Class of 2028</p>
         <p>
-          I like building tools I’d use myself to reproduce a paper’s results
-          or figure out why a model slowed down in production.
+          I like building the data pipelines and backend services that help
+          teams run experiments and put models into production.
           At Columbia, I also study how to detect deception in language models.
         </p>
         <ul className="hero-proof" aria-label="Selected credentials">
