@@ -2,7 +2,7 @@
 
 Run `node scripts/generate-skill-icons.mjs` after changing a logo to rebuild the shared `public/images/skills.svg` file.
 
-SVG artwork copied unchanged from [Devicon](https://github.com/devicons/devicon) at commit `4fbcc685c9a85434bc01b1c236c9076f54806236` on October 26, 2026. Original paths and colors are preserved. Display size is controlled by CSS.
+The following SVGs come from [Devicon](https://github.com/devicons/devicon) at commit `4fbcc685c9a85434bc01b1c236c9076f54806236`. Python, Next.js and Supabase include fallback fills for browsers that cannot resolve gradients in external SVG symbols. Display size is controlled by CSS.
 
 Devicon is MIT licensed; the complete notice is included in `LICENSE-DEVICON.txt`. Product names and marks belong to their respective owners and identify the technologies listed.
 
@@ -26,6 +26,7 @@ Devicon is MIT licensed; the complete notice is included in `LICENSE-DEVICON.txt
 - `supabase.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/supabase/supabase-original.svg
 - `linux.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/linux/linux-plain.svg
 - `docker.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/docker/docker-original.svg
+- `terraform.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/terraform/terraform-original.svg
 - `amazonwebservices.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/amazonwebservices/amazonwebservices-original.svg
 - `react.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/react/react-original.svg
 - `nextjs.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/nextjs/nextjs-original.svg
@@ -35,6 +36,8 @@ Devicon is MIT licensed; the complete notice is included in `LICENSE-DEVICON.txt
 
 - `nvidia.svg`: [Simple Icons NVIDIA mark](https://raw.githubusercontent.com/simple-icons/simple-icons/90646e4bf7f3b89df6c37e65baf3e7bc759a517c/icons/nvidia.svg), used beside CUDA. The original path is retained with NVIDIA green (`#76B900`) applied as the SVG fill. Simple Icons is CC0 licensed; the complete notice is included in `LICENSE-SIMPLE-ICONS.md`.
 - [Model Context Protocol](https://raw.githubusercontent.com/simple-icons/simple-icons/90646e4bf7f3b89df6c37e65baf3e7bc759a517c/icons/modelcontextprotocol.svg) · `mcp.svg` copied unchanged from Simple Icons under the same CC0 license.
+- [SciPy](https://raw.githubusercontent.com/simple-icons/simple-icons/90646e4bf7f3b89df6c37e65baf3e7bc759a517c/icons/scipy.svg) · `scipy.svg` uses the Simple Icons path under CC0 with a darker blue fill for contrast.
+- [JAX](https://github.com/jax-ml/jax/blob/ebf7c1b6127d6df3a64a4d969297ca70e126a341/images/jax_logo.svg) · `jax.svg` preserves the original polygons and colors. Styles are inline to keep them local to the symbol. The [JAX license](https://github.com/jax-ml/jax/blob/ebf7c1b6127d6df3a64a4d969297ca70e126a341/LICENSE) is Apache 2.0, also included in `LICENSE-MLFLOW.txt`.
 
 - `huggingface.svg`: https://raw.githubusercontent.com/devicons/devicon/4fbcc685c9a85434bc01b1c236c9076f54806236/icons/huggingface/huggingface-original.svg — copied unchanged on October 27, 2026, under the Devicon license above.
 - SQL uses the `Database` icon from the existing `lucide-react` package, rendered inline in the site's text color.

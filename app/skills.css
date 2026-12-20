@@ -1,3 +1,4 @@
+.skills-field { container-type: inline-size; }
 .skills-section .skill-row { align-items: start; padding-block: 17px; }
 .skills-section .skill-row + .skill-row { border-top: 1px solid var(--line); }
 .skills-section .skill-row:first-child { padding-top: 0; }
@@ -57,10 +58,15 @@
   .github-months { font-size: 11px; }
   .github-key span:not(:empty) + .github-legend { display: none; }
 }
-@media (max-width: 720px) {
-  .skills-section .skill-row { gap: 11px; padding-block: 16px; }
-  .skills-section .skill-group-label { padding-top: 0; }
-  .skills-section .skill-items { gap: 10px 17px; }
+@container (width < 960px) {
+  .skills-section .skill-items { column-gap: 12px; }
   .skills-section .skill-item { gap: 6px; }
   .skills-section .skill-logo { flex-basis: 18px; width: 18px; height: 18px; }
+}
+@container (width < 900px) {
+  .skills-section .skill-row { grid-template-columns: 1fr; gap: 11px; padding-block: 16px; }
+  .skills-section .skill-group-label { padding-top: 0; }
+}
+@container (width < 640px) {
+  .skills-section .skill-items { column-gap: 17px; }
 }

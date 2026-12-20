@@ -15,6 +15,26 @@ test("the skill logos render from one shared SVG", async ({ page }) => {
   expect(requests).toEqual(["/images/skills.svg"]);
 });
 
+test("skill gradients have a fallback when WebKit cannot resolve them", async ({ request }) => {
+  const response = await request.get("/images/skills.svg");
+  expect(response.ok()).toBe(true);
+  // An unpainted path still has a bounding box in an external SVG symbol.
+  expect(await response.text()).not.toMatch(/(?:fill|stroke)="url\(#[^)]+\)"/);
+});
+
+test("both ML skill groups fit on two lines on desktop", async ({ page }) => {
+  await page.goto("/#skills");
+  await page.evaluate(() => document.fonts.ready);
+  const groups = page.locator(".skill-row").filter({ hasText: /ML Infrastructure|Machine Learning/ });
+  for (const width of [1440, 1240, 1152, 1024]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const lines = await groups.evaluateAll(rows => rows.map(row =>
+      new Set(Array.from(row.querySelectorAll<HTMLElement>(".skill-item"), item => item.offsetTop)).size,
+    ));
+    expect(lines, `ML rows at ${width}px`).toEqual([2, 2]);
+  }
+});
+
 for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
   test(`font files download once at ${viewport.width}px`, async ({ browser }) => {
     const context = await browser.newContext({ viewport });
