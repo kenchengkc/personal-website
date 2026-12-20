@@ -41,7 +41,7 @@ for (const width of [1440, 390, 320]) {
     const initialHeight = (await chart.boundingBox())!.height;
     release();
     await chart.scrollIntoViewIfNeeded();
-    await expect(chart).toContainText(mobile ? "1,001 contributions in the last 6 months" : "1,002 contributions in the last year");
+    await expect(chart).toContainText(mobile ? "1,001 contributions · 6 mo" : "1,002 contributions in the last year");
     expect(requests).toBe(1);
     expect((await chart.boundingBox())!.height).toBeCloseTo(initialHeight, 0);
     expect(await chart.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
@@ -81,11 +81,32 @@ test("resizing switches the calendar range without fetching the data again", asy
   await slider.press("Home");
   await expect(chart).toContainText("Jan 5, 2025");
   await page.setViewportSize({ width: 640, height: 800 });
-  await expect(chart).toContainText("1,001 contributions in the last 6 months");
+  await expect(chart).toContainText("1,001 contributions · 6 mo");
   await expect(chart).not.toContainText("Jan 5, 2025");
   await page.setViewportSize({ width: 641, height: 800 });
   await expect(chart).toContainText("1,002 contributions in the last year");
   expect(requests).toBe(1);
+});
+
+test("a six-digit mobile contribution count fits beside the GitHub link", async ({ page }) => {
+  const activity = days.map((day, index) => index === days.length - 1 ? { ...day, count: 123456 } : day);
+  await page.route("**/api/github-activity", route => route.fulfill({ json: activity }));
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/#github-activity");
+  const caption = page.locator("#github-activity figcaption");
+  await expect(caption).toContainText("123,456 contributions · 6 mo");
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [390, 381, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    const { link, count, fits } = await caption.evaluate(el => ({
+      link: el.querySelector("a")!.getBoundingClientRect().toJSON(),
+      count: el.querySelector("span")!.getBoundingClientRect().toJSON(),
+      fits: el.scrollWidth <= el.clientWidth && el.clientHeight < 30,
+    }));
+    expect(count.x).toBeGreaterThan(link.x + link.width);
+    expect(count.y + count.height / 2).toBeCloseTo(link.y + link.height / 2, 0);
+    expect(fits).toBe(true);
+  }
 });
 
 test("a failed calendar leaves Projects in place with a working profile link and no misleading totals", async ({ page }) => {

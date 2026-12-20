@@ -83,7 +83,7 @@ export function GitHubActivity() {
         <a href={site.socials.github} target="_blank" rel="noopener noreferrer">
           <GitHub size={20} /> GitHub activity <ArrowUpRight />
         </a>
-        {grid && <span>{number.format(grid.total)} contributions in the last {mobile ? "6 months" : "year"}</span>}
+        {grid && <span>{number.format(grid.total)} contributions {mobile ? "· 6 mo" : "in the last year"}</span>}
       </figcaption>
       <div className="github-calendar">
         {grid && days && <input type="range" min={grid.first} max={days.length - 1} value={active ?? days.length - 1}

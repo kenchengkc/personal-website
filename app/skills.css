@@ -50,11 +50,16 @@
 }
 
 @media (max-width: 640px) {
-  .github-activity figcaption { flex-direction: column; align-items: start; gap: 4px; min-height: 52px; }
+  .github-activity figcaption { font-size: 13px; }
+  .github-activity a { gap: 6px; font-size: 16px; }
   .github-calendar { margin-top: 12px; }
   .github-weeks { aspect-ratio: 27 / 7; }
 }
 @media (max-width: 380px) {
+  .github-activity figcaption { font-size: 12px; }
+  .github-activity a { gap: 4px; font-size: 14px; }
+  .github-activity a svg:first-child { width: 16px; height: 16px; }
+  .github-activity a svg:last-child { display: none; }
   .github-months { font-size: 11px; }
   .github-key span:not(:empty) + .github-legend { display: none; }
 }
