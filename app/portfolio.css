@@ -5,7 +5,7 @@
   padding-inline: 0;
   background: transparent;
 }
-.hero { min-height: 0; padding-block: 42px 0; }
+.hero { min-height: 0; padding-block: var(--section-space) 0; }
 .hero-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
 .hero-identity { display: flex; align-items: center; gap: 13px; padding: 0; min-height: 0; }
 .hero-avatar { position: static; width: 46px; height: 46px; border-radius: 50%; object-fit: cover; filter: none; }
@@ -16,19 +16,21 @@
 /* The resume is the one outlined action in the header. */
 .hero-top-links .hero-resume { min-height: 40px; padding-inline: 14px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); }
 .hero-top-links .hero-resume:hover { border-color: var(--ink-2); background: var(--surface); color: var(--ink); text-decoration: none; }
-.hero-copy { margin-top: 46px; }
+.hero-copy { margin-top: var(--section-space); }
 .hero h1 { max-width: 25ch; font-size: clamp(34px, 4vw, 52px); line-height: 1.12; letter-spacing: -.05em; }
 .hero-copy p { max-width: 60ch; margin-top: 12px; font-size: 16px; line-height: 1.65; text-wrap: balance; }
-.hero-copy .hero-education { margin-top: 24px; color: var(--ink); font-weight: 500; }
+.hero-copy .hero-education { margin-top: var(--subsection-space); color: var(--ink); font-weight: 500; }
 /* Credentials are the strongest evidence in the introduction, so they read as labels rather than fine print. */
-.hero-proof { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; color: var(--ink); font-size: 13px; font-weight: 500; line-height: 1.45; }
+.hero-proof { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--subsection-space); color: var(--ink); font-size: 13px; font-weight: 500; line-height: 1.45; }
 .hero-proof li { padding: 5px 11px; border-radius: var(--radius-control); background: var(--surface); }
-.hero-links { gap: 6px 24px; margin-top: 20px; font-size: 14px; font-weight: 500; color: var(--gold); }
+.hero-links { gap: 6px 24px; margin-top: var(--subsection-space); font-size: 14px; font-weight: 500; color: var(--gold); }
 .hero-links a { min-height: 36px; }
-.hero-binary-art { margin-top: 38px; background: #14202c; border-radius: var(--radius-frame); }
+.hero-binary-art { margin-top: var(--section-space); background: #14202c; border-radius: var(--radius-frame); }
 
+/* The sticky tab bar supplies part of the space on both sides of the tabs. */
+.site-main { --tab-inset: 12px; }
 .portfolio-gallery { padding-block: 0 var(--section-space); }
-.portfolio-navigation { position: sticky; top: 0; z-index: 30; padding-block: 12px; margin-bottom: 18px; background: var(--page); }
+.portfolio-navigation { position: sticky; top: 0; z-index: 30; padding-block: var(--tab-inset); margin-bottom: calc(var(--section-space) - var(--tab-inset)); background: var(--page); }
 /* Entries passing beneath the pinned switcher fade out instead of being cut off. */
 .portfolio-navigation::after { content: ""; position: absolute; inset: 100% 0 auto; height: 12px; background: linear-gradient(var(--page), transparent); pointer-events: none; }
 .portfolio-tabs { --tab-gap: 4px; position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--tab-gap); padding: var(--tab-gap); border: 1px solid var(--line); border-radius: 10px; background: var(--surface-sunken); }
@@ -65,9 +67,9 @@
 @media (prefers-reduced-motion: reduce) {
   .portfolio-tab-pill { transition: none; }
 }
-.portfolio-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px 28px; align-items: start; }
+.portfolio-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--section-space) 28px; align-items: start; }
 .portfolio-entry { min-width: 0; }
-.portfolio-details { margin-top: 14px; }
+.portfolio-details { margin-top: var(--subsection-space); }
 /* Title, role, and date share the summary's first column; the toggle holds the corner of the first row. */
 .portfolio-details > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start; cursor: pointer; list-style: none; }
 .portfolio-details > summary::-webkit-details-marker { display: none; }
@@ -87,23 +89,21 @@
 }
 .portfolio-meta { display: block; margin-top: 3px; color: var(--ink-2); font-size: 14px; line-height: 1.5; }
 .portfolio-date { margin-top: 1px; font-size: 13px; font-variant-numeric: tabular-nums; }
-.portfolio-description { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 14px; line-height: 1.7; }
+.portfolio-description { margin-top: var(--subsection-space); padding-top: var(--subsection-space); border-top: 1px solid var(--line); color: var(--ink-2); font-size: 14px; line-height: 1.7; }
 .portfolio-description p { margin: 0 0 14px; }
 .portfolio-description > :last-child { margin-bottom: 0; }
 .portfolio-description .portfolio-lead { color: var(--ink); font-size: 15px; line-height: 1.65; }
 /* Headline numbers read as a row of figures, not as body copy. */
-.portfolio-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0; padding: 14px 16px; border-radius: var(--radius-frame); background: var(--surface); list-style: none; }
+.portfolio-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: var(--subsection-space) 0; padding: 14px 16px; border-radius: var(--radius-frame); background: var(--surface); list-style: none; }
 .portfolio-metrics li { display: grid; align-content: start; gap: 3px; font-size: 13px; line-height: 1.4; }
 .portfolio-metrics strong { color: var(--ink); font-size: 22px; font-weight: 600; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .portfolio-stack { font-size: 13px; line-height: 1.6; }
 .portfolio-stack > span { display: block; color: var(--ink); font-size: 12px; font-weight: 600; }
-.portfolio-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.portfolio-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--subsection-space); }
 .portfolio-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1.3; transition: background-color 160ms ease, border-color 160ms ease; }
 .portfolio-links a:hover { border-color: var(--ink-2); background: var(--surface); }
 
-#awards .portfolio-grid { row-gap: 28px; }
 .award-entry { padding: 20px; border-radius: var(--radius-frame); background: var(--surface); }
-.award-entry .portfolio-details { margin-top: 16px; }
 .award-entry .portfolio-details > summary { align-items: center; min-height: 44px; font-size: 14px; font-weight: 500; color: var(--gold); }
 /* Hover fills use the page color here, because the card already sits on the raised surface. */
 .award-entry .portfolio-links a:hover { background: var(--page); }
@@ -131,13 +131,13 @@
 .award-entry[data-project="usaco"] .portfolio-details { grid-column: 1; margin-top: 8px; }
 @media (min-width: 721px) {
   /* Each research row shares one window height, so the titles beneath line up across columns. */
-  #research .portfolio-entry { display: grid; grid-template-rows: subgrid; grid-row: span 2; row-gap: 14px; }
+  #research .portfolio-entry { display: grid; grid-template-rows: subgrid; grid-row: span 2; row-gap: var(--subsection-space); }
   #research .portfolio-details { margin-top: 0; }
   #research .project-artwork, #research .artwork-content, #research .artwork-window-host { display: grid; grid-template-columns: minmax(0, 1fr); }
   /* A dialog's default fit-content height would opt it out of stretching to the row. */
   #research .artwork-window-dialog:not(:modal) { height: auto; align-self: stretch; }
   /* Shared heading and visual rows keep the project awards aligned as text wraps. */
-  .award-entry:not([data-project="usaco"]) { display: grid; grid-template-rows: subgrid; grid-row: 2 / span 3; row-gap: 16px; }
+  .award-entry:not([data-project="usaco"]) { display: grid; grid-template-rows: subgrid; grid-row: 2 / span 3; row-gap: var(--subsection-space); }
   .award-entry[data-project="speed"] { grid-column: 1; }
   .award-entry[data-project="cvrp"] { grid-column: 2; }
   .award-entry:not([data-project="usaco"]) .award-heading { min-height: 0; padding: 0; }
@@ -171,13 +171,11 @@
 }
 
 .narrative-section, .contact-section { padding-block: var(--section-space); border-top: 1px solid var(--line); }
-.github-activity { padding-block: 32px 20px; border-top: 0; }
-.site-main { --skills-space: 32px; }
-.columbia-section, .skills-section { padding-bottom: var(--skills-space); }
-.skills-section, .writing-section { --subsection-space: 16px; padding-top: var(--skills-space); }
+.github-activity { --activity-space: var(--section-space); padding-block: var(--activity-space) calc(var(--activity-space) - var(--tab-inset)); border-top: 0; }
 .section-kicker { margin-bottom: var(--subsection-space); font-size: 22px; color: var(--ink); }
 .columbia-section > .reading-column { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); column-gap: 48px; }
-.columbia-photo { width: 100%; height: auto; aspect-ratio: 1.5; object-fit: cover; border-radius: var(--radius-frame); grid-column: 2; grid-row: 1 / 3; align-self: start; }
+/* Let the degree and scholarship set the row heights, independent of the photo's intrinsic ratio. */
+.columbia-photo { width: 100%; height: 100%; contain: size; aspect-ratio: auto; object-fit: cover; border-radius: var(--radius-frame); grid-column: 2; grid-row: 1 / 3; }
 .columbia-heading { grid-column: 1; }
 .columbia-heading h2 { font-size: 28px; line-height: 1.25; }
 .columbia-heading p { font-size: 15px; margin-top: 8px; }
@@ -188,8 +186,8 @@
 .columbia-honor .columbia-scholar-title { font-family: var(--font-sans), sans-serif; font-size: clamp(22px, 2.3vw, 26px); font-weight: 700; line-height: 1.25; color: var(--ink); letter-spacing: -.035em; }
 .columbia-honor .columbia-scholar-rank { flex-shrink: 0; padding: 4px 10px; border-radius: var(--radius-control); background: var(--surface); color: var(--ink); font-size: 13px; font-weight: 500; line-height: 1.45; }
 .columbia-honor p { margin-top: 10px; color: var(--ink-2); font-size: 14px; line-height: 1.65; }
-.coursework-block { grid-column: 1 / -1; grid-row: auto; margin-top: 30px; }
-.coursework-label { font-size: 18px; margin-bottom: 14px; }
+.coursework-block { grid-column: 1 / -1; grid-row: auto; margin-top: var(--subsection-space); }
+.coursework-label { font-size: 18px; margin-bottom: var(--subsection-space); }
 .coursework-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 40px; max-width: 76ch; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; }
 .coursework-list li { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
 .coursework-list svg { flex: 0 0 16px; margin-top: 2px; color: var(--gold); }
@@ -198,11 +196,10 @@
 .skill-group-label, .skill-item { font-size: 14px; line-height: 1.7; }
 .skill-group-label { color: var(--ink); }
 .writing-section > .reading-column { display: block; }
-.publication-row { padding-block: 24px; }
 .publication-row h3 { max-width: 48ch; font-size: 21px; line-height: 1.4; }
 .publication-meta, .citation-tag { font-size: 13px; font-family: var(--font-sans), sans-serif; }
 .contact-section { display: block; min-height: 0; }
-.contact-intro { max-width: 54ch; margin: 0 0 16px; color: var(--ink-2); line-height: 1.65; text-wrap: balance; }
+.contact-intro { max-width: 54ch; margin: 0 0 var(--subsection-space); color: var(--ink-2); line-height: 1.65; text-wrap: balance; }
 .contact-email-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
 .contact-email { font-size: 20px; }
 .contact-copy {
@@ -218,7 +215,7 @@
   transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
 }
 .contact-copy:hover { border-color: var(--ink-2); background: var(--surface); color: var(--ink); }
-.contact-links { font-size: 14px; font-weight: 500; margin-top: 24px; }
+.contact-links { font-size: 14px; font-weight: 500; margin-top: var(--subsection-space); }
 .site-main + .site-footer { width: min(calc(100% - 96px), 1000px); padding: var(--section-space) 0; font-family: var(--font-sans), sans-serif; font-size: 13px; border-top: 1px solid var(--line); }
 .ruler-milestone { font-size: 11px; }
 .ruler-number, .ruler-progress-label { font-size: 10px; }
@@ -233,8 +230,8 @@
 }
 @media (max-width: 720px) {
   .hero, .portfolio-gallery, .narrative-section, .contact-section { width: calc(100% - 40px); }
-  .hero { padding-top: 24px; }
-  .github-activity { padding-block: 18px 10px; }
+  .site-main { --tab-inset: 8px; }
+  .github-activity { --activity-space: var(--subsection-space); }
   .hero-header { gap: 12px; }
   .hero-identity { gap: 9px; }
   .hero-avatar { width: 38px; height: 38px; }
@@ -242,14 +239,11 @@
   .hero-top-links { gap: 4px 14px; font-size: 13px; }
   .hero-top-links svg { display: none; }
   .hero-top-links .hero-resume { min-height: 36px; padding-inline: 12px; }
-  .hero-copy { margin-top: 34px; }
   .hero h1 { max-width: 25ch; font-size: clamp(32px, 7vw, 46px); }
   .hero-copy p { font-size: 15px; }
-  .hero-proof { gap: 6px; margin-top: 20px; }
-  .hero-links { gap: 4px 18px; margin-top: 16px; font-size: 13px; }
-  .hero-binary-art { min-height: 265px; margin-top: 28px; }
-  .portfolio-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .portfolio-navigation { padding-block: 8px; margin-bottom: 16px; }
+  .hero-proof { gap: 6px; }
+  .hero-links { gap: 4px 18px; font-size: 13px; }
+  .portfolio-grid { grid-template-columns: minmax(0, 1fr); }
   .portfolio-tabs { --tab-gap: 3px; }
   .portfolio-tabs a { min-height: 46px; padding: 6px 4px; gap: 7px; font-size: 14px; }
   .portfolio-tab-count { min-width: 20px; padding: 1px 6px; font-size: 11px; }
@@ -258,18 +252,16 @@
   .portfolio-details h3, .portfolio-details h4 { font-size: 20px; }
   .portfolio-metrics { gap: 10px; padding: 12px 14px; }
   .portfolio-metrics strong { font-size: 20px; }
-  #awards .portfolio-grid { row-gap: 24px; }
   .award-entry { padding: 16px; }
-  .award-heading { min-height: 0; padding-bottom: 18px; }
+  .award-heading { min-height: 0; padding-bottom: var(--subsection-space); }
   .award-project-title { font-size: 22px; }
   .award-entry[data-project="usaco"] { display: block; }
-  .award-entry[data-project="usaco"] .project-artwork { margin-top: 18px; }
+  .award-entry[data-project="usaco"] .project-artwork { margin-top: var(--subsection-space); }
   .columbia-section > .reading-column { grid-template-columns: minmax(0, 1fr); }
-  .columbia-photo { grid-column: 1; grid-row: 2; margin-top: 22px; }
+  .columbia-photo { grid-column: 1; grid-row: 2; height: auto; contain: none; aspect-ratio: 1.5; margin-top: var(--subsection-space); }
   .columbia-honor { grid-row: 3; }
   .coursework-block { grid-row: 4; grid-column: 1; }
   .coursework-list { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  .site-main { --skills-space: 24px; }
   .site-main + .site-footer { width: calc(100% - 40px); }
 }
 /* Three tabs no longer fit count pills on the narrowest phones, so the counts return to plain figures. */

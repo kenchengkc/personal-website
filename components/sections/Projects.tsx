@@ -265,7 +265,7 @@ export function Projects() {
         ))}
       </nav>
       <noscript>
-        <style>{`.portfolio-navigation, .portfolio-continuation { display: none; } .portfolio-panel[hidden] { display: block !important; } .portfolio-panel + .portfolio-panel { margin-top: 48px; }`}</style>
+        <style>{`.portfolio-navigation, .portfolio-continuation { display: none; } .portfolio-panel[hidden] { display: block !important; } .portfolio-panel + .portfolio-panel { margin-top: var(--section-space); }`}</style>
       </noscript>
     </section>
   );

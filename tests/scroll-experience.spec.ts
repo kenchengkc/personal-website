@@ -7,6 +7,32 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator(".ruler-milestone")).toHaveCount(6);
 });
 
+test("section dividers and subsection headings keep consistent spacing on desktop and mobile", async ({ page }) => {
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1440, 721, 720, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const space = width <= 720 ? 24 : 32;
+    await expect.poll(() => page.evaluate(() => {
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const gap = (above: string, below: string) => Math.round(box(below).top - box(above).bottom);
+      const sections = document.querySelectorAll("#columbia, #skills, #writing, #contact, .site-footer");
+      return {
+        padding: Array.from(sections, section => {
+          const style = getComputedStyle(section);
+          return [parseFloat(style.paddingTop), parseFloat(style.paddingBottom)];
+        }),
+        headings: [
+          gap(".columbia-honor p", ".coursework-label"),
+          gap(".coursework-label", ".coursework-list"),
+          gap("#skills h2", ".skills-field"),
+          gap("#writing h2", ".publication-list"),
+          gap("#contact h2", ".contact-intro"),
+        ],
+      };
+    }), `spacing at ${width}px`).toEqual({ padding: Array(5).fill([space, space]), headings: Array(5).fill(16) });
+  }
+});
+
 test("the sidebar only mounts on desktop homepage views", async ({ page }) => {
   const ruler = page.locator(".scroll-ruler");
   await page.setViewportSize({ width: 980, height: 800 });

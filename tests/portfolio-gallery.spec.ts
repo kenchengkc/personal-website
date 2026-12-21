@@ -295,7 +295,7 @@ test("expanding Need for Speed keeps Best Paper anchored in the other award colu
       const third = panel.querySelector('[data-project="cvrp"]')!.getBoundingClientRect();
       return { gap: third.top - first.bottom, containsLast: panel.getBoundingClientRect().bottom >= third.bottom };
     });
-    expect(bounds.gap).toBeCloseTo(28, 1);
+    expect(bounds.gap).toBeCloseTo(32, 1);
     expect(bounds.containsLast).toBe(true);
   }
 });

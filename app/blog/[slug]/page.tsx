@@ -47,7 +47,7 @@ export default async function BlogPostPage({ params }: Props) {
               display: "inline-flex",
               alignItems: "center",
               gap: 8,
-              marginBottom: 28,
+              marginBottom: "var(--section-space)",
             }}
           >
             ← All writing
@@ -67,14 +67,14 @@ export default async function BlogPostPage({ params }: Props) {
                 fontSize: "clamp(32px, 4.5vw, 52px)",
                 letterSpacing: "-0.02em",
                 lineHeight: 1.1,
-                margin: "16px 0 0",
+                margin: "var(--subsection-space) 0 0",
               }}
             >
               {post.data.title}
             </h1>
             <p
               style={{
-                marginTop: 18,
+                margin: "var(--subsection-space) 0 0",
                 color: "var(--color-text-dim)",
                 fontSize: 17,
                 lineHeight: 1.6,
@@ -83,7 +83,7 @@ export default async function BlogPostPage({ params }: Props) {
               {post.data.summary}
             </p>
             {post.data.tags && post.data.tags.length > 0 && (
-              <div className="v2-chips" style={{ marginTop: 18 }}>
+              <div className="v2-chips" style={{ marginTop: "var(--subsection-space)" }}>
                 {post.data.tags.map((t) => (
                   <span key={t} className="v2-chip">
                     {t}

@@ -25,8 +25,8 @@
   --reading: 1120px;
   --result: 1120px;
   --gutter: clamp(28px, 4.5vw, 80px);
-  --section-space: 48px;
-  --subsection-space: 24px;
+  --section-space: 32px;
+  --subsection-space: 16px;
   --color-bg: var(--page);
   --color-surface: var(--paper);
   --color-text: var(--ink);
@@ -132,7 +132,6 @@ a:hover .link-arrow, a:focus-visible .link-arrow { opacity: 1; }
 .coursework-block { margin-top: 34px; }
 .coursework-label { margin: 0 0 18px; color: var(--ink); font-size: 18px; font-weight: 500; line-height: 1.35; letter-spacing: -.02em; }
 .coursework-list { max-width: 48ch; color: var(--ink-2); font-size: 13px; line-height: 1.85; }
-.skills-section { padding-block: 48px 64px; }
 .skills-field { border-top: 1px solid var(--line); }
 .skill-row { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 24px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--line); }
 .skill-group-label { color: var(--ink-2); font-size: 12px; font-weight: 500; }
@@ -248,6 +247,8 @@ a:hover .link-arrow, a:focus-visible .link-arrow { opacity: 1; }
   margin-bottom: var(--subsection-space);
 }
 
+.v2-sec-head > p:first-child { margin: 0; }
+
 .v2-sec-title {
   margin: 10px 0 0;
   font-size: clamp(34px, 5vw, 48px);
@@ -258,7 +259,7 @@ a:hover .link-arrow, a:focus-visible .link-arrow { opacity: 1; }
 
 .v2-sec-sub {
   max-width: 620px;
-  margin: 16px 0 0;
+  margin: var(--subsection-space) 0 0;
   color: var(--ink-2);
   font-size: 14px;
 }
@@ -347,12 +348,12 @@ a:hover .link-arrow, a:focus-visible .link-arrow { opacity: 1; }
 }
 
 .prose-v2 h2 {
-  margin-top: 44px;
+  margin-top: var(--section-space);
   font-size: 29px;
 }
 
 .prose-v2 h3 {
-  margin-top: 32px;
+  margin-top: var(--subsection-space);
   font-size: 22px;
 }
 
@@ -415,7 +416,7 @@ a:hover .link-arrow, a:focus-visible .link-arrow { opacity: 1; }
   .hero-copy p { max-width: 48ch; }
 }
 @media (max-width: 720px) {
-  :root { --gutter: 22px; --section-space: 36px; }
+  :root { --gutter: 22px; --section-space: 24px; }
   .hero { padding-top: 26px; padding-bottom: 24px; }
   .hero-identity { min-height: 88px; padding-right: 80px; }
   .hero-avatar { width: 62px; height: 78px; }
@@ -431,7 +432,6 @@ a:hover .link-arrow, a:focus-visible .link-arrow { opacity: 1; }
   .hero-binary-art { min-height: 265px; margin-top: 22px; }
   .hero-brain-stage { width: 100%; }
   .narrative-section, .work-section, .contact-section { padding: 56px var(--gutter); }
-  .skills-section { padding-block: 36px 50px; }
   .columbia-honor { grid-template-columns: 100px 1fr; gap: 20px; }
   .skill-row { grid-template-columns: 1fr; gap: 10px; }
   .skill-items { gap: 7px 15px; }
