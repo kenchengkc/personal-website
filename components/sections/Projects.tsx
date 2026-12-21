@@ -196,9 +196,9 @@ export function Projects() {
   }, []);
 
   function selectCategory(next: Category) {
-    prepareCategory(next);
-    setCategory(next);
-    if (window.location.hash !== `#${next}`) {
+    if (next !== category) {
+      prepareCategory(next);
+      setCategory(next);
       const state = window.history.state;
       const galleryPosition = { width: window.innerWidth, top: window.scrollY };
       window.history.replaceState({ ...state, galleryPosition }, "");
@@ -206,9 +206,7 @@ export function Projects() {
     }
     cancelAnimationFrame(navigationFrame.current);
     navigationFrame.current = requestAnimationFrame(() => {
-      if (next !== category) {
-        sectionRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
-      }
+      sectionRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
       tabRefs.current[categories.indexOf(next)]?.focus({ preventScroll: true });
     });
   }

@@ -7,6 +7,11 @@ const categories = [
   { name: "Awards", id: "awards", hash: "awards", count: 3 },
 ] as const;
 
+// Category navigation scrolls on the next frame, after the selected tab changes.
+async function waitForGalleryNavigation(page: Page) {
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+}
+
 async function openReadyGallery(page: Page) {
   await page.goto("/#work");
   await page.evaluate(() => document.fonts.ready);
@@ -17,8 +22,7 @@ async function openReadyGallery(page: Page) {
   const work = page.getByRole("tab", { name: "Work", exact: true });
   await work.click();
   await expect(work).toHaveAttribute("aria-selected", "true");
-  // Let the hash and category navigation frames finish before test-driven scrolling.
-  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await waitForGalleryNavigation(page);
 }
 
 test("gallery categories support keyboard activation, deep links, reload, and browser history", async ({ page }) => {
@@ -87,6 +91,31 @@ test("category switcher stays within the gallery and exposes readable counts at 
   }
 });
 
+test("clicking the active tab returns to the gallery top without adding history", async ({ page }) => {
+  const gallery = page.locator("#work");
+  for (const width of [1440, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto("/");
+    await page.locator("#work[data-prepared]").waitFor();
+    for (const category of categories) {
+      const tab = page.getByRole("tab", { name: category.name, exact: true });
+      if (category.name !== "Work") await tab.click();
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+      await waitForGalleryNavigation(page);
+      await page.locator(`#${category.id} .portfolio-entry`).last().evaluate(entry =>
+        entry.scrollIntoView({ block: "start", behavior: "instant" }),
+      );
+      await expect.poll(() => gallery.evaluate(node => node.getBoundingClientRect().top)).toBeLessThan(-200);
+      const historyLength = await page.evaluate(() => history.length);
+      await tab.click();
+      await expect.poll(() => gallery.evaluate(node => Math.abs(node.getBoundingClientRect().top))).toBeLessThanOrEqual(1);
+      await expect(tab).toHaveAttribute("aria-selected", "true");
+      await expect(tab).toBeFocused();
+      expect(await page.evaluate(() => history.length)).toBe(historyLength);
+    }
+  }
+});
+
 test("switching pinned tabs returns to the gallery top on desktop and mobile", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   const gallery = page.locator("#work");
@@ -106,8 +135,7 @@ test("switching pinned tabs returns to the gallery top on desktop and mobile", a
         await expect(page).toHaveURL(new RegExp(`#${category.hash}$`));
         await expect(tab).toHaveAttribute("aria-selected", "true");
         await expect(page.locator(`#${category.id}`)).toBeVisible();
-        // Check after navigation frames settle, rather than before a delayed scroll can run.
-        await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+        await waitForGalleryNavigation(page);
         await expect(tab).toBeFocused();
         const selected = (await tab.boundingBox())!;
         const pill = (await page.locator(".portfolio-tab-pill").boundingBox())!;
