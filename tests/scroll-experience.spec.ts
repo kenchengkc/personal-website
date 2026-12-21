@@ -159,15 +159,22 @@ test("homepage sections, columns and footer align and stay clear of the sidebar"
       const hero = box("#home");
       const sections = ["#github-activity", ".portfolio-tabs", "#columbia", "#skills", "#writing", "#contact", ".site-footer"];
       const column = box("#portfolio-work .portfolio-entry:nth-child(2)").left;
+      const firstCourse = box(".coursework-list li");
+      const secondCourse = box(".coursework-list li:nth-child(2)");
       const sidebar = document.querySelector(".scroll-ruler");
       return {
         aligned: sections.every(selector => box(selector).left === hero.left && box(selector).right === hero.right),
-        secondColumn: [".columbia-photo", ".coursework-list li:nth-child(2)"].every(selector => box(selector).left === column),
+        photoAligned: box(".columbia-photo").left === column,
+        coursesGrouped: column === hero.left
+          ? secondCourse.left === firstCourse.left && secondCourse.top >= firstCourse.bottom
+          : secondCourse.top === firstCourse.top && secondCourse.left > firstCourse.right && secondCourse.left < column,
         sidebarClear: !sidebar || box(".portfolio-entry").left > sidebar.getBoundingClientRect().right,
         profileLinks: new Set(Array.from(document.querySelectorAll(".hero-links a"), link => link.getBoundingClientRect().top)).size,
         overflow: document.documentElement.scrollWidth > innerWidth,
       };
-    }), `homepage at ${width}px`).toEqual({ aligned: true, secondColumn: true, sidebarClear: true, profileLinks: 1, overflow: false });
+    }), `homepage at ${width}px`).toEqual({
+      aligned: true, photoAligned: true, coursesGrouped: true, sidebarClear: true, profileLinks: 1, overflow: false,
+    });
   }
 });
 
