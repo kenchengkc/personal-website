@@ -38,10 +38,11 @@ function ViewLink({ hash, label, children }: { hash: string; label?: string; chi
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
     changeStudyHash(hash, "push");
+    // Focus the persistent wrapper now, before a new control can receive focus.
+    const view = document.getElementById("study-view");
+    view?.focus({ preventScroll: true });
     // Keep the replacement visible even when the second case was below the fold.
     requestAnimationFrame(() => {
-      const view = document.getElementById("study-view");
-      view?.focus({ preventScroll: true });
       if (view && view.getBoundingClientRect().top < 0) view.scrollIntoView({ behavior: "instant" });
     });
   }}>{children}</a>;

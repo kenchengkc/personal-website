@@ -33,6 +33,20 @@ test("Quantiv discards out-of-range horizons", async ({ page }) => {
 test.describe("Quantiv on a small phone", () => {
   test.use({ viewport: { width: 320, height: 760 }, hasTouch: true });
 
+  test("the forecast slider keeps focus when selected before the first frame of a run", async ({ page }) => {
+    await page.clock.install({ time: 0 });
+    await page.goto("/projects/quantiv");
+    await page.clock.pauseAt(60_000);
+    await page.getByRole("link", { name: "Inspect run for Without options" }).tap();
+    const horizon = page.getByRole("slider", { name: "Forecast horizon" });
+    await horizon.focus();
+    await page.clock.runFor(16);
+    await expect(horizon).toBeFocused();
+    await page.keyboard.press("Home");
+    await expect(horizon).toHaveValue("1");
+    await expect(page).toHaveURL(/#history\/1$/);
+  });
+
   test("one day control updates both plots and follows the selected group into and out of Inspect run", async ({ page }) => {
     await page.goto("/projects/quantiv");
     const days = page.getByRole("slider", { name: "Days before earnings" });
