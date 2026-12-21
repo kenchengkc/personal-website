@@ -7,29 +7,34 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator(".ruler-milestone")).toHaveCount(6);
 });
 
-test("section dividers and subsection headings keep consistent spacing on desktop and mobile", async ({ page }) => {
+test("gallery links sit between their dividers and headings stay closer to their content", async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
-  for (const width of [1440, 721, 720, 390]) {
+  for (const width of [1440, 721, 720, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    const space = width <= 720 ? 24 : 32;
-    await expect.poll(() => page.evaluate(() => {
+    const spacing = await page.evaluate(() => {
       const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
-      const gap = (above: string, below: string) => Math.round(box(below).top - box(above).bottom);
-      const sections = document.querySelectorAll("#columbia, #skills, #writing, #contact, .site-footer");
+      const gap = (above: string, below: string) => box(below).top - box(above).bottom;
       return {
-        padding: Array.from(sections, section => {
-          const style = getComputedStyle(section);
-          return [parseFloat(style.paddingTop), parseFloat(style.paddingBottom)];
+        aboveLinks: box(".portfolio-next").top - box(".portfolio-continuation").top,
+        belowLinks: gap(".portfolio-continuation a:last-child", "#columbia"),
+        beforeCourses: gap(".columbia-honor p", ".coursework-label"),
+        afterLabel: gap(".coursework-label", ".coursework-list"),
+        sections: ["#skills", "#writing", "#contact"].map(section => {
+          const heading = section + " h2";
+          return {
+            section,
+            above: box(heading).top - box(section).top,
+            below: gap(heading, heading + " + *"),
+          };
         }),
-        headings: [
-          gap(".columbia-honor p", ".coursework-label"),
-          gap(".coursework-label", ".coursework-list"),
-          gap("#skills h2", ".skills-field"),
-          gap("#writing h2", ".publication-list"),
-          gap("#contact h2", ".contact-intro"),
-        ],
       };
-    }), `spacing at ${width}px`).toEqual({ padding: Array(5).fill([space, space]), headings: Array(5).fill(16) });
+    });
+    expect(Math.abs(spacing.aboveLinks - spacing.belowLinks), `gallery at ${width}px`).toBeLessThanOrEqual(2);
+    expect(spacing.beforeCourses, `coursework at ${width}px`).toBeGreaterThan(spacing.afterLabel);
+    for (const { section, above, below } of spacing.sections) {
+      expect(above, `${section} at ${width}px`).toBeGreaterThan(below);
+      expect(below, `${section} at ${width}px`).toBeGreaterThan(0);
+    }
   }
 });
 

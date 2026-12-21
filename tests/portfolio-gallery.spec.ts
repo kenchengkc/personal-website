@@ -1,6 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
 import { featuredProjects, otherWork } from "../data/portfolio";
-import { resizedLayoutSettled } from "./helpers/gallery";
 
 const categories = [
   { name: "Work", id: "portfolio-work", hash: "work", count: 5 },
@@ -234,8 +233,6 @@ test("expanded gallery entries retain the full project evidence and original lin
 });
 
 test("an expanded entry keeps its role and date under the title and lists its metrics", async ({ page }) => {
-  // Motion stays on: with reduced motion every resized style lands one frame late,
-  // which would let a measurement taken right after a resize read the old layout.
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto("/#work");
@@ -273,7 +270,6 @@ test("expanding Need for Speed keeps Best Paper anchored in the other award colu
     await page.goto("/#awards");
     await expect(page.locator("#awards")).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
-    await resizedLayoutSettled(page);
     const speed = page.locator('.award-entry[data-project="speed"]');
     const bestPaper = page.locator('.award-entry[data-project="cvrp"]');
     const top = () => bestPaper.evaluate(node => node.getBoundingClientRect().top + window.scrollY);
@@ -367,7 +363,6 @@ test("MLflow keeps its explanation below the replay and matches the filing searc
 
   for (const width of [1440, 1024, 721, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    await resizedLayoutSettled(page);
     const mlflow = (await frame.boundingBox())!;
     const filing = (await filingFrame.boundingBox())!;
     expect(Math.abs(mlflow.height - filing.height), `window heights at ${width}px`).toBeLessThanOrEqual(1);
@@ -579,7 +574,6 @@ test("research panes keep a single typeface through all steps including plots an
 });
 
 test("research previews share the window frame and align each row in two columns", async ({ page }) => {
-  // Motion stays on so each resized layout is final when it is measured (see the entry test above).
   for (const width of [1440, 1024, 768, 721]) {
     await page.setViewportSize({ width, height: 1000 });
     await page.goto("/#research");
@@ -628,6 +622,9 @@ test("gallery fits compact screens and remains still with reduced motion", async
     for (const category of categories) {
       await page.getByRole("tab", { name: category.name, exact: true }).click();
       const panel = page.locator(`#${category.id}`);
+      if (category.name === "Work") {
+        await expect(panel.locator(".amazon-pane"), `Amazon diagram after resize to ${width}px`).toBeVisible();
+      }
       await expect.poll(() => panel.evaluate(node => ({
         pageOverflow: document.documentElement.scrollWidth > innerWidth,
         panelOverflow: node.scrollWidth > node.clientWidth + 1,

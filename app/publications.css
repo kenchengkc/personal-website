@@ -1,5 +1,5 @@
 .publication-list { border-top: 0; }
-.publication-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--subsection-space) var(--column-gap); padding-block: var(--subsection-space); border-bottom: 0; }
+.publication-row { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--subsection-space) var(--column-gap); padding-block: 24px; border-bottom: 0; }
 .publication-row + .publication-row { border-top: 1px solid var(--line); }
 .publication-row:first-child { padding-top: 0; }
 .publication-row:last-child { padding-bottom: 0; }

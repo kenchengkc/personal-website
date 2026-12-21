@@ -1,5 +1,5 @@
 .skills-field { container-type: inline-size; }
-.skills-section .skill-row { align-items: center; padding-block: 14px; }
+.skills-section .skill-row { align-items: center; padding-block: var(--subsection-space); }
 .skills-section .skill-row + .skill-row { border-top: 1px solid var(--line); }
 .skills-section .skill-row:first-child { padding-top: 0; }
 .skills-section .skill-row:last-child { padding-bottom: 0; }
