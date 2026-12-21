@@ -7,7 +7,7 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator(".ruler-milestone")).toHaveCount(6);
 });
 
-test("gallery links sit between their dividers and headings stay closer to their content", async ({ page }) => {
+test("the gallery leads directly into education and headings stay closer to their content", async ({ page }) => {
   await page.evaluate(() => document.fonts.ready);
   for (const width of [1440, 721, 720, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
@@ -15,8 +15,8 @@ test("gallery links sit between their dividers and headings stay closer to their
       const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
       const gap = (above: string, below: string) => box(below).top - box(above).bottom;
       return {
-        aboveLinks: box(".portfolio-next").top - box(".portfolio-continuation").top,
-        belowLinks: gap(".portfolio-continuation a:last-child", "#columbia"),
+        afterGallery: gap("#portfolio-work", "#columbia"),
+        beforeDegree: box(".columbia-heading").top - box("#columbia").top,
         beforeCourses: gap(".columbia-honor p", ".coursework-label"),
         afterLabel: gap(".coursework-label", ".coursework-list"),
         sections: ["#skills", "#writing", "#contact"].map(section => {
@@ -29,7 +29,8 @@ test("gallery links sit between their dividers and headings stay closer to their
         }),
       };
     });
-    expect(Math.abs(spacing.aboveLinks - spacing.belowLinks), `gallery at ${width}px`).toBeLessThanOrEqual(2);
+    expect(spacing.afterGallery, `gallery at ${width}px`).toBeGreaterThan(0);
+    expect(spacing.afterGallery, `gallery at ${width}px`).toBeLessThanOrEqual(spacing.beforeDegree);
     expect(spacing.beforeCourses, `coursework at ${width}px`).toBeGreaterThan(spacing.afterLabel);
     for (const { section, above, below } of spacing.sections) {
       expect(above, `${section} at ${width}px`).toBeGreaterThan(below);

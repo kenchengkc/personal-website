@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
-import { Arrow, ArrowUpRight } from "@/components/icons/Icons";
+import { ArrowUpRight } from "@/components/icons/Icons";
 import { ProjectArtwork, type ArtworkKind } from "@/components/projects/ProjectArtwork";
 import { RecordingGrid } from "@/components/projects/RecordingGrid";
 import { galleryPreviews } from "@/data/gallery-previews";
@@ -145,7 +145,7 @@ export function Projects() {
   const tabRefs = useRef<(HTMLAnchorElement | null)[]>([]);
   const navigationFrame = useRef(0);
   const activeIndex = categories.indexOf(category);
-  const nextCategories = [1, 2].map(offset => categories[(activeIndex + offset) % categories.length]);
+
   useEffect(() => {
     // The atlas can finish decoding after window.load. Keep background figure
     // preparation behind the actual hero handoff, not just document loading.
@@ -195,7 +195,7 @@ export function Projects() {
     };
   }, []);
 
-  function selectCategory(next: Category, scrollToStart = false) {
+  function selectCategory(next: Category) {
     const position = { top: window.scrollY, left: window.scrollX };
     const singleColumn = window.matchMedia("(max-width: 720px)").matches;
     prepareCategory(next);
@@ -209,11 +209,15 @@ export function Projects() {
       window.history.pushState({ ...state, galleryPosition: undefined }, "", `#${next}`);
     }
     cancelAnimationFrame(navigationFrame.current);
-    // A single-column offset can skip several projects in the next category.
     navigationFrame.current = requestAnimationFrame(() => {
-      if (scrollToStart || (singleColumn && next !== category)) sectionRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
-      else window.scrollTo({ ...position, behavior: "instant" });
-      tabRefs.current[categories.indexOf(next)]?.focus({ preventScroll: true });
+      const tab = tabRefs.current[categories.indexOf(next)];
+      // A shorter gallery can push its sticky tabs above the viewport.
+      if (next !== category && (singleColumn || (tab && tab.getBoundingClientRect().top < 0))) {
+        sectionRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
+      } else {
+        window.scrollTo({ ...position, behavior: "instant" });
+      }
+      tab?.focus({ preventScroll: true });
     });
   }
 
@@ -255,17 +259,8 @@ export function Projects() {
           <ProjectGrid category={name} />
         </div>
       ))}
-      <nav className="portfolio-continuation" aria-label="Explore more projects">
-        {nextCategories.map((name, index) => (
-          <a key={name} href={`#${name}`} className={index === 0 ? "portfolio-next" : undefined}
-            onPointerEnter={() => prepareCategory(name)} onFocus={() => prepareCategory(name)}
-            onClick={event => { event.preventDefault(); selectCategory(name, true); }}>
-            View {categoryLabels[name]}{index === 0 && <Arrow size={18} />}
-          </a>
-        ))}
-      </nav>
       <noscript>
-        <style>{`.portfolio-navigation, .portfolio-continuation { display: none; } .portfolio-panel[hidden] { display: block !important; } .portfolio-panel + .portfolio-panel { margin-top: var(--section-space); }`}</style>
+        <style>{`.portfolio-navigation { display: none; } .portfolio-panel[hidden] { display: block !important; } .portfolio-panel + .portfolio-panel { margin-top: var(--section-space); }`}</style>
       </noscript>
     </section>
   );

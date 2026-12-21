@@ -158,27 +158,21 @@ test("Back after rotating a phone lands in the gallery instead of reusing the po
   await expect(page.locator('[data-project="amazon"]')).toBeInViewport();
 });
 
-test("category continuation links reveal the next category and focus its active tab", async ({ page }) => {
+test("switching from the end of Work keeps the tabs and the shorter Awards gallery in view", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [1440, 390]) {
     await page.setViewportSize({ width, height: 900 });
-    await page.goto("/#work");
-    for (const [index, category] of categories.entries()) {
-      const next = categories[(index + 1) % categories.length];
-      const continuation = page.locator(".portfolio-continuation .portfolio-next");
-      await expect(continuation).toContainText(`View ${next.name}`);
-      await continuation.click();
-      const activeTab = page.getByRole("tab", { name: next.name, exact: true });
-      await expect(page).toHaveURL(new RegExp(`#${next.hash}$`));
-      await expect(activeTab).toHaveAttribute("aria-selected", "true");
-      await expect(activeTab).toBeFocused();
-      await expect(page.locator(`#${category.id}`)).toBeHidden();
-      await expect.poll(() => page.locator(`#${next.id} .portfolio-entry`).first().evaluate(entry => {
-        const navigation = document.querySelector(".portfolio-navigation")!.getBoundingClientRect();
-        const box = entry.getBoundingClientRect();
-        return box.top >= navigation.bottom - 1 && box.top < innerHeight;
-      })).toBe(true);
-    }
+    await openReadyGallery(page);
+    await page.locator("#work").evaluate(gallery => window.scrollTo({
+      top: window.scrollY + gallery.getBoundingClientRect().bottom - 360,
+      behavior: "instant",
+    }));
+    const awards = page.getByRole("tab", { name: "Awards", exact: true });
+    await expect(awards).toBeInViewport();
+    await awards.click();
+    await expect(awards).toBeFocused();
+    await expect(awards).toBeInViewport();
+    await expect(page.locator("#awards .portfolio-entry").first()).toBeInViewport();
   }
 });
 

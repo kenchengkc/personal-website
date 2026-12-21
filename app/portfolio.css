@@ -27,7 +27,7 @@
 
 /* The sticky tab bar supplies part of the space on both sides of the tabs. */
 .site-main { --tab-inset: 12px; }
-.portfolio-gallery { padding-bottom: var(--subsection-space); }
+.portfolio-gallery { padding-bottom: var(--section-space); }
 .portfolio-navigation { position: sticky; top: 0; z-index: 30; padding-block: var(--tab-inset); margin-bottom: calc(var(--section-space) - var(--tab-inset)); background: var(--page); }
 /* Entries passing beneath the pinned switcher fade out instead of being cut off. */
 .portfolio-navigation::after { content: ""; position: absolute; inset: 100% 0 auto; height: 12px; background: linear-gradient(var(--page), transparent); pointer-events: none; }
@@ -49,10 +49,6 @@
 .portfolio-tabs a[aria-selected="true"] .portfolio-tab-count { background: #ffffff29; }
 .portfolio-fallback { display: flex; align-items: center; gap: 30px; border-bottom: 1px solid var(--line); margin-bottom: 30px; }
 .portfolio-fallback a { display: inline-flex; align-items: center; padding: 12px 0; min-height: 48px; color: var(--ink-2); font-size: 16px; font-weight: 500; }
-.portfolio-continuation { display: flex; flex-wrap: wrap; align-items: center; gap: 8px clamp(40px, 8vw, 80px); margin-top: var(--section-space); padding-top: var(--subsection-space); border-top: 1px solid var(--line); }
-.portfolio-continuation a { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; color: var(--gold); font-size: 14px; font-weight: 500; }
-.portfolio-continuation .portfolio-next { color: var(--ink); font-size: 20px; font-weight: 600; }
-.portfolio-continuation a:hover { text-decoration: underline; text-underline-offset: 5px; }
 .portfolio-panel[hidden] { display: none; }
 /* Retain each grid's layout between visits without painting it or taking up space. */
 .portfolio-gallery[data-prepared] .portfolio-panel[hidden] { display: block; height: 0; overflow: clip; visibility: hidden; }
@@ -250,7 +246,6 @@
   .portfolio-tabs { --tab-gap: 3px; }
   .portfolio-tabs a { min-height: 46px; padding: 6px 4px; gap: 7px; font-size: 14px; }
   .portfolio-tab-count { min-width: 20px; padding: 1px 6px; font-size: 11px; }
-  .portfolio-continuation .portfolio-next { font-size: 18px; }
   .portfolio-details h3, .portfolio-details h4 { font-size: 20px; }
   .portfolio-metrics { gap: 10px; padding: 12px 14px; }
   .portfolio-metrics strong { font-size: 20px; }
