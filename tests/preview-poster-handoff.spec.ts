@@ -75,7 +75,6 @@ for (const kind of ["quantiv", "fdre"] as const) {
       return time;
     });
     const leave = () => page.getByRole("tab", { name: "Research", exact: true }).click();
-    const resume = () => page.getByRole("tab", { name: "Work", exact: true }).click();
     await leave();
     await expect(video).not.toHaveAttribute("src", { timeout: 2000 });
     await expect(video).toHaveJSProperty("readyState", 0);
@@ -88,13 +87,13 @@ for (const kind of ["quantiv", "fdre"] as const) {
     });
     try {
       const request = page.waitForRequest(url);
-      await resume();
+      await openProductRecording(page, kind);
       await request;
       await expect(saved).toBeVisible();
       const before = await saved.evaluateHandle((canvas: HTMLCanvasElement) => canvas.toDataURL());
       await leave();
       await expect(video).not.toHaveAttribute("src", { timeout: 2000 });
-      await resume();
+      await openProductRecording(page, kind);
       await expect(saved).toBeVisible();
       expect(await saved.evaluate((canvas: HTMLCanvasElement, previous) => canvas.toDataURL() === previous, before)).toBe(true);
       await before.dispose();

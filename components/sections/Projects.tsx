@@ -196,28 +196,20 @@ export function Projects() {
   }, []);
 
   function selectCategory(next: Category) {
-    const position = { top: window.scrollY, left: window.scrollX };
-    const singleColumn = window.matchMedia("(max-width: 720px)").matches;
     prepareCategory(next);
     setCategory(next);
     if (window.location.hash !== `#${next}`) {
       const state = window.history.state;
-      if (singleColumn) {
-        const galleryPosition = { width: window.innerWidth, top: position.top };
-        window.history.replaceState({ ...state, galleryPosition }, "");
-      }
+      const galleryPosition = { width: window.innerWidth, top: window.scrollY };
+      window.history.replaceState({ ...state, galleryPosition }, "");
       window.history.pushState({ ...state, galleryPosition: undefined }, "", `#${next}`);
     }
     cancelAnimationFrame(navigationFrame.current);
     navigationFrame.current = requestAnimationFrame(() => {
-      const tab = tabRefs.current[categories.indexOf(next)];
-      // A shorter gallery can push its sticky tabs above the viewport.
-      if (next !== category && (singleColumn || (tab && tab.getBoundingClientRect().top < 0))) {
+      if (next !== category) {
         sectionRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
-      } else {
-        window.scrollTo({ ...position, behavior: "instant" });
       }
-      tab?.focus({ preventScroll: true });
+      tabRefs.current[categories.indexOf(next)]?.focus({ preventScroll: true });
     });
   }
 

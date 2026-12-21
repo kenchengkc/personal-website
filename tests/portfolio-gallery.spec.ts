@@ -87,19 +87,19 @@ test("category switcher stays within the gallery and exposes readable counts at 
   }
 });
 
-test("pinned tabs preserve desktop position and show the first project on phones", async ({ page }) => {
+test("switching pinned tabs returns to the gallery top on desktop and mobile", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
+  const gallery = page.locator("#work");
   for (const width of [1440, 390, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await openReadyGallery(page);
     for (const input of ["pointer", "keyboard"] as const) {
-      await page.locator("#work").evaluate(gallery => window.scrollTo({
-        top: gallery.getBoundingClientRect().top + window.scrollY + 420,
-        behavior: "instant",
-      }));
-      await expect.poll(() => page.locator("#work").evaluate(node => node.getBoundingClientRect().top)).toBeLessThan(-200);
       for (const category of [categories[1], categories[2], categories[0]]) {
-        const scrollY = await page.evaluate(() => window.scrollY);
+        await gallery.evaluate(node => window.scrollTo({
+          top: node.getBoundingClientRect().top + window.scrollY + 420,
+          behavior: "instant",
+        }));
+        await expect.poll(() => gallery.evaluate(node => node.getBoundingClientRect().top)).toBeLessThan(-200);
         const tab = page.getByRole("tab", { name: category.name, exact: true });
         if (input === "pointer") await tab.click();
         else await page.getByRole("tab", { selected: true }).press("ArrowRight");
@@ -114,37 +114,39 @@ test("pinned tabs preserve desktop position and show the first project on phones
         for (const key of ["x", "y", "width", "height"] as const) {
           expect(Math.abs(pill[key] - selected[key])).toBeLessThan(1);
         }
-        if (width > 720) {
-          const change = await page.evaluate(before => Math.abs(window.scrollY - before), scrollY);
-          expect(change, `${input} switch to ${category.name} moved the page at ${width}px`).toBeLessThanOrEqual(1);
-        } else {
-          const first = page.locator(`#${category.id} .portfolio-entry`).first();
-          const nav = (await page.locator(".portfolio-navigation").boundingBox())!;
-          expect((await first.boundingBox())!.y).toBeGreaterThanOrEqual(nav.y + nav.height - 1);
-          await expect(first).toBeInViewport();
-        }
+        const top = (await gallery.boundingBox())!.y;
+        expect(Math.abs(top), `${input} switch to ${category.name} at ${width}px`).toBeLessThanOrEqual(1);
+        const first = page.locator(`#${category.id} .portfolio-entry`).first();
+        const nav = (await page.locator(".portfolio-navigation").boundingBox())!;
+        expect((await first.boundingBox())!.y).toBeGreaterThanOrEqual(nav.y + nav.height - 1);
+        await expect(first).toBeInViewport();
       }
     }
   }
 });
 
-test("switching from MLflow to Research shows CML and Back returns to MLflow", async ({ browser }) => {
-  const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await page.goto("/#work");
-  await page.locator("#work[data-prepared]").waitFor();
-  await page.evaluate(() => document.fonts.ready);
-  const work = page.locator('[data-project="mlflow"]');
-  await work.evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" }));
-  const before = await page.evaluate(() => window.scrollY);
-  await page.getByRole("tab", { name: "Research" }).tap();
-  await expect(page.locator('[data-project="cml"]')).toBeInViewport({ ratio: .9 });
-  await page.goBack();
-  await expect(work).toBeInViewport({ ratio: .9 });
-  await expect.poll(() => page.evaluate(y => Math.abs(window.scrollY - y), before)).toBeLessThanOrEqual(1);
-  await page.goForward();
-  await expect(page.locator('[data-project="cml"]')).toBeInViewport({ ratio: .9 });
-  await page.close();
-});
+for (const width of [1440, 390]) {
+  test(`switching from MLflow to Research shows CML and Back returns to MLflow at ${width}px`, async ({ browser }) => {
+    const mobile = width === 390;
+    const page = await browser.newPage({ viewport: { width, height: 844 }, isMobile: mobile, hasTouch: mobile });
+    await page.goto("/#work");
+    await page.locator("#work[data-prepared]").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const work = page.locator('[data-project="mlflow"]');
+    await work.evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" }));
+    const before = await page.evaluate(() => window.scrollY);
+    const research = page.getByRole("tab", { name: "Research" });
+    if (mobile) await research.tap();
+    else await research.click();
+    await expect(page.locator('[data-project="cml"]')).toBeInViewport({ ratio: .9 });
+    await page.goBack();
+    await expect(work).toBeInViewport({ ratio: .9 });
+    await expect.poll(() => page.evaluate(y => Math.abs(window.scrollY - y), before)).toBeLessThanOrEqual(1);
+    await page.goForward();
+    await expect(page.locator('[data-project="cml"]')).toBeInViewport({ ratio: .9 });
+    await page.close();
+  });
+}
 
 test("Back after rotating a phone lands in the gallery instead of reusing the portrait offset", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
