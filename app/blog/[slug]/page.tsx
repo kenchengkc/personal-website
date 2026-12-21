@@ -39,7 +39,7 @@ export default async function BlogPostPage({ params }: Props) {
     <>
       <Nav />
       <main className="v2-main">
-        <article style={{ maxWidth: 720, margin: "0 auto" }}>
+        <article style={{ maxWidth: 720 }}>
           <Link
             href="/blog"
             className="v2-mono"

@@ -144,17 +144,40 @@ test("scroll marker follows the scrollable page, including after layout growth",
 });
 
 
-test("sidebar stays outside project content on narrow desktops", async ({ page }) => {
-  for (const width of [1024, 1280, 1440]) {
+test("homepage sections, columns and footer align and stay clear of the sidebar", async ({ page }) => {
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [1440, 1280, 1024, 981, 980, 721, 720, 390, 320]) {
     await page.setViewportSize({ width, height: 800 });
     // Media-query styles settle on the next rendering frame after a resize.
     await expect.poll(() => page.evaluate(() => {
-      const right = document.querySelector(".scroll-ruler")!.getBoundingClientRect().right;
+      const box = (selector: string) => document.querySelector(selector)!.getBoundingClientRect();
+      const hero = box("#home");
+      const sections = ["#github-activity", ".portfolio-tabs", "#columbia", "#skills", "#writing", "#contact", ".site-footer"];
+      const column = box("#portfolio-work .portfolio-entry:nth-child(2)").left;
+      const sidebar = document.querySelector(".scroll-ruler");
       return {
-        projectClear: document.querySelector(".portfolio-entry")!.getBoundingClientRect().left > right,
-        footerClear: document.querySelector(".site-footer")!.getBoundingClientRect().left > right,
+        aligned: sections.every(selector => box(selector).left === hero.left && box(selector).right === hero.right),
+        secondColumn: [".columbia-photo", ".coursework-list li:nth-child(2)"].every(selector => box(selector).left === column),
+        sidebarClear: !sidebar || box(".portfolio-entry").left > sidebar.getBoundingClientRect().right,
+        profileLinks: new Set(Array.from(document.querySelectorAll(".hero-links a"), link => link.getBoundingClientRect().top)).size,
         overflow: document.documentElement.scrollWidth > innerWidth,
       };
-    })).toEqual({ projectClear: true, footerClear: true, overflow: false });
+    }), `homepage at ${width}px`).toEqual({ aligned: true, secondColumn: true, sidebarClear: true, profileLinks: 1, overflow: false });
+  }
+});
+
+test("the blog and studies share page edges without clipping navigation", async ({ page }) => {
+  for (const path of ["/blog", "/projects/mlflow", "/projects/aster", "/projects/quantiv"]) {
+    await page.goto(path);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [1440, 721, 720, 390, 320]) {
+      await page.setViewportSize({ width, height: 850 });
+      const contentWidth = Math.min(1000, width - (width <= 720 ? 40 : 96));
+      await expect.poll(() => page.evaluate(() => {
+        const { left, right } = document.querySelector("main")!.getBoundingClientRect();
+        const nav = document.querySelector("header nav")!;
+        return [left, innerWidth - right, nav.scrollWidth <= nav.clientWidth];
+      }), `${path} at ${width}px`).toEqual([(width - contentWidth) / 2, (width - contentWidth) / 2, true]);
+    }
   }
 });

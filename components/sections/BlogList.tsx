@@ -31,7 +31,7 @@ export function BlogList() {
                   alt={publication.figure.alt}
                   width={publication.figure.width}
                   height={publication.figure.height}
-                  sizes="(max-width: 680px) calc(100vw - 40px), 310px"
+                  sizes="(max-width: 720px) calc(100vw - 40px), 324px"
                   unoptimized
                 />
                 <span>{publication.figure.caption}<ArrowUpRight /></span>

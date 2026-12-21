@@ -1,4 +1,5 @@
 .study {
+  --study-inset: 24px;
   --study-muted: #435767;
   --study-blue: #466d98;
   --study-green: #087964;
@@ -6,7 +7,7 @@
   --study-green-text: #006954;
   --study-line: #d6dfe4;
   --rule: #b0bec8;
-  width: min(calc(100% - 96px), 924px);
+  width: var(--page-width);
   margin-inline: auto;
   padding-bottom: var(--section-space);
   color: #203546;
@@ -20,7 +21,7 @@
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  column-gap: 20px;
+  column-gap: var(--link-gap);
   border-bottom: 1px solid var(--rule);
   font-size: 13px;
   font-weight: 600;
@@ -36,7 +37,7 @@
 .study a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .header .brand { font-size: 17px; font-weight: 700; gap: 10px; letter-spacing: -.035em; justify-self: start; }
 .brand img { width: 35px; height: 35px; border-radius: 50%; object-fit: cover; }
-.header nav { display: flex; gap: clamp(14px, 2.65vw, 30px); height: 71px; }
+.header nav { display: flex; gap: var(--link-gap); height: 71px; }
 .header nav a {
   position: relative;
   color: var(--study-muted);
@@ -54,7 +55,7 @@
   background: var(--navy);
 }
 .header nav a:hover { text-decoration: none; color: var(--study-green-text); }
-.actions { display: flex; justify-self: end; gap: 20px; }
+.actions { display: flex; justify-self: end; gap: var(--link-gap); }
 .actions a { gap: 1px; }
 .share {
   justify-content: center;
@@ -71,7 +72,7 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 12px;
-  padding: 14px 18px;
+  padding: 14px var(--study-inset);
   margin-top: var(--subsection-space);
   background: #fcfdfd;
   border-radius: 9px;
@@ -94,7 +95,7 @@
 .intro {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 21%;
-  gap: 14px;
+  column-gap: var(--column-gap);
   align-items: center;
   padding-block: var(--section-space);
 }
@@ -143,8 +144,8 @@
 
 .finding {
   display: grid;
-  grid-template-columns: minmax(150px, .8fr) minmax(0, 1.9fr);
-  gap: 36px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  column-gap: var(--column-gap);
   padding-top: var(--section-space);
 }
 .finding h2 {
@@ -174,21 +175,18 @@
 .method summary::-webkit-details-marker { display: none; }
 .method[open] summary svg { transform: rotate(180deg); }
 .method p { margin: 0; line-height: 1.65; color: var(--study-muted); }
-.sources { display: flex; flex-wrap: wrap; gap: 6px 24px; margin: 10px 0 var(--subsection-space); }
+.sources { display: flex; flex-wrap: wrap; gap: 6px var(--link-gap); margin: 10px 0 var(--subsection-space); }
 .sources a, .back { min-height: 33px; color: var(--study-blue-text); font-size: 14px; font-weight: 650; }
 .back { margin-top: var(--subsection-space); }
 
 @media (max-width: 820px) {
-  .study { width: calc(100% - 56px); }
-  .header, .actions { column-gap: 14px; }
-  .intro { grid-template-columns: 1fr 17%; gap: 9px; }
+  .study { --study-inset: 16px; }
+  .intro { grid-template-columns: 1fr 17%; }
   .study h1 { font-size: 3.98vw; }
-  .finding { gap: 20px; }
   .finding h2 { font-size: 19px; }
 }
 
-@media (max-width: 700px) {
-  .study { width: calc(100% - 34px); }
+@media (max-width: 720px) {
   .header { grid-template-columns: 1fr auto; padding-top: 8px; }
   .header .brand { font-size: 16px; gap: 7px; min-height: 44px; }
   .brand img { width: 30px; height: 30px; }
@@ -203,7 +201,7 @@
     height: 45px;
   }
   .header nav a { justify-content: center; }
-  .sharing { padding: 12px; gap: 7px; }
+  .sharing { padding-block: 12px; gap: 7px; }
   .sharing input, .sharing select { font-size: 16px; }
   .sharing strong, .sharing select { width: 100%; }
   .intro { display: block; }
@@ -215,12 +213,12 @@
   .finding { display: block; }
   .finding h2 { margin-bottom: var(--subsection-space); }
   .finding p { font-size: 14px; }
-  .sources { gap: 3px 16px; }
+  .sources { row-gap: 3px; }
   .sources a, .back { min-height: 44px; }
 }
 @media (max-width: 380px) {
+  .study { --study-inset: 12px; }
   .toggle { gap: 1px; font-size: 11px; }
-  .study { width: calc(100% - 26px); }
   .header, .actions { column-gap: 9px; font-size: 12px; }
   .header .brand { font-size: 15px; }
 }

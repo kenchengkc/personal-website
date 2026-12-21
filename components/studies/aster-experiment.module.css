@@ -12,12 +12,12 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 12px;
-  padding: 13px 22px;
+  padding: 13px var(--study-inset);
   border-bottom: 1px solid #dcded7;
 }
 
 .workload { --toggle-selected-bg: #195e51; }
-.figure { margin: 0; padding: 22px 30px 12px; }
+.figure { margin: 0; padding: 22px var(--study-inset) 12px; }
 .paths { margin-bottom: 13px; font-size: 15px; font-weight: 500; }
 .plot, .plot dd { margin: 0; }
 
@@ -63,18 +63,18 @@
 .ticks div { grid-column: 2; display: flex; justify-content: space-between; }
 .ticks span { width: 0; display: flex; justify-content: center; }
 .figure figcaption { text-align: center; font-size: 13px; margin-top: 6px; color: #39443f; }
-.note { padding: 12px 25px; background: #f0f1eb; color: #475651; text-align: center; font-size: 12px; }
+.note { padding: 12px var(--study-inset); background: #f0f1eb; color: #475651; text-align: center; font-size: 12px; }
 
 @media (max-width: 720px) {
-  .controls { padding: 12px 14px; gap: 8px; }
-  .figure { padding: 17px 15px; }
+  .controls { padding-block: 12px; gap: 8px; }
+  .figure { padding-block: 17px; }
   .paths { font-size: 13px; text-wrap: balance; }
   .row, .ticks { grid-template-columns: 85px 1fr 61px; font-size: 12px; gap: 8px; }
   .row { min-height: 43px; }
   .grid span::after { width: 9px; }
   .ticks { font-size: 10px; }
   .figure figcaption, .note { font-size: 12px; text-wrap: balance; }
-  .note { padding: 11px; }
+  .note { padding-block: 11px; }
 }
 @media (max-width: 380px) {
   .row, .ticks { grid-template-columns: 66px 1fr 54px; }

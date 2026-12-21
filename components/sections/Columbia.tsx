@@ -34,7 +34,7 @@ export function Columbia() {
       data-scroll-label="COLUMBIA"
     >
       <div className="reading-column">
-        <Image src="/images/butler-library.jpg" alt="Butler Library at Columbia University" width={960} height={640} sizes="(max-width: 720px) 90vw, 360px" className="columbia-photo" />
+        <Image src="/images/butler-library.jpg" alt="Butler Library at Columbia University" width={960} height={640} sizes="(max-width: 720px) calc(100vw - 40px), 486px" className="columbia-photo" />
         <div className="columbia-heading">
           <div>
             <h2>Columbia University</h2>
