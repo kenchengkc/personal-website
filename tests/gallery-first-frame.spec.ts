@@ -1,4 +1,4 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page } from "@playwright/test";
 
 for (const width of [390, 1440]) {
   test(`category artwork is present on its first visible frame at ${width}px`, async ({ page }) => {
@@ -119,15 +119,33 @@ test("heavy work images wait until nearby and compact frames survive slow tab ch
   }
 });
 
-test("rotating during Detect keeps the preloaded Embers images through Track", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/#work");
+async function openEmbersAtDetect(page: Page) {
+  await page.clock.install({ time: 0 });
+  await page.goto("/");
+  await page.clock.pauseAt(60_000);
   const embers = page.locator('[data-artwork="embers"]');
-  await embers.getByRole("button", { name: "Expand Embers preview" }).click();
+  await embers.scrollIntoViewIfNeeded();
+  await expect(embers.locator(".animated-artwork")).toHaveAttribute("data-stage", "0");
   await expect(embers.locator('.eflow-detection-view image[href="/media/embers-1.webp"]')).toBeAttached();
-  await page.setViewportSize({ width: 844, height: 390 });
+  return embers;
+}
+
+async function expectLastEmbersStrip(embers: Locator) {
+  const animation = embers.locator(".animated-artwork");
+  await expect(animation).toHaveAttribute("data-running", "true");
+  // The last strip is only mounted briefly during Track.
+  await embers.page().clock.runFor(3800);
+  await expect(animation).toHaveAttribute("data-stage", "1");
   await expect(embers.locator('.eflow-detection-view image[href="/media/embers-4.webp"]')).toBeAttached();
   await expect(embers.locator(".eflow-detection-view canvas")).toHaveCount(0);
+}
+
+test("rotating during Detect keeps the preloaded Embers images through Track", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const embers = await openEmbersAtDetect(page);
+  await embers.getByRole("button", { name: "Expand Embers preview" }).click();
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expectLastEmbersStrip(embers);
 });
 
 test("Embers uses the original images when bitmap decoding is unavailable", async ({ page }) => {
@@ -137,13 +155,10 @@ test("Embers uses the original images when bitmap decoding is unavailable", asyn
     requests.push(route.request().url());
     return route.continue();
   });
-  await page.goto("/#work");
-  const embers = page.locator('[data-artwork="embers"]');
-  await embers.scrollIntoViewIfNeeded();
-  await expect(embers.locator('.eflow-detection-view image[href="/media/embers-1.webp"]')).toBeAttached();
+  const embers = await openEmbersAtDetect(page);
   await expect(embers.locator(".eflow-detection-view canvas")).toHaveCount(0);
-  await expect(embers.locator('.eflow-detection-view image[href="/media/embers-4.webp"]')).toBeAttached();
-  expect(new Set(requests).size).toBe(4);
+  await expectLastEmbersStrip(embers);
+  await expect.poll(() => new Set(requests).size).toBe(4);
   expect(requests).toHaveLength(4);
 });
 

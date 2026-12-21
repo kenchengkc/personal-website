@@ -205,9 +205,10 @@ export function Projects() {
       window.history.pushState({ ...state, galleryPosition: undefined }, "", `#${next}`);
     }
     cancelAnimationFrame(navigationFrame.current);
+    // The next keystroke can arrive before the new panel is painted.
+    tabRefs.current[categories.indexOf(next)]?.focus({ preventScroll: true });
     navigationFrame.current = requestAnimationFrame(() => {
       sectionRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
-      tabRefs.current[categories.indexOf(next)]?.focus({ preventScroll: true });
     });
   }
 

@@ -107,10 +107,15 @@ test("the illustrative fleet serves every customer once with valid capacity and 
 });
 
 test("dispatch motion pauses and suspends outside the active gallery", async ({ page }) => {
+  await page.clock.install({ time: 0 });
   const artwork = await openRouting(page);
   await artwork.getByRole("button", { name: "Select", exact: true }).click();
+  await page.clock.pauseAt(60_000);
   await artwork.getByRole("button", { name: "Play animation", exact: true }).click();
   await expect(artwork).toHaveAttribute("data-running", "true");
+  // Advance to Dispatch, then measure the vehicles' real CSS animations.
+  await page.clock.fastForward(4000);
+  await expect(artwork.locator(".cvrp-scene")).toHaveAttribute("data-phase", "3");
   const times = () => artwork.locator(".cvrp-vehicle").evaluateAll(markers => markers.flatMap(marker => marker.getAnimations().map(animation => Number(animation.currentTime))));
   await expect.poll(async () => (await times()).length).toBeGreaterThan(0);
   const initial = await times();

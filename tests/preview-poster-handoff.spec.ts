@@ -85,16 +85,16 @@ for (const kind of ["quantiv", "fdre"] as const) {
       await held;
       await route.continue();
     });
-    try {
-      const request = page.waitForRequest(url);
-      await openProductRecording(page, kind);
-      await request;
+    async function returnToRecording() {
+      await Promise.all([page.waitForRequest(url), openProductRecording(page, kind)]);
       await expect(saved).toBeVisible();
+    }
+    try {
+      await returnToRecording();
       const before = await saved.evaluateHandle((canvas: HTMLCanvasElement) => canvas.toDataURL());
       await leave();
       await expect(video).not.toHaveAttribute("src", { timeout: 2000 });
-      await openProductRecording(page, kind);
-      await expect(saved).toBeVisible();
+      await returnToRecording();
       expect(await saved.evaluate((canvas: HTMLCanvasElement, previous) => canvas.toDataURL() === previous, before)).toBe(true);
       await before.dispose();
       const position = await video.evaluate((player: HTMLVideoElement) => player.currentTime);

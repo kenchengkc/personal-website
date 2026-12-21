@@ -23,14 +23,28 @@ export function usePageVisible() {
   return useSyncExternalStore(subscribeVisibility, () => !document.hidden, () => true);
 }
 
+export function useArtworkInView(root: RefObject<HTMLElement | null>, threshold: number) {
+  const [inView, setInView] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(entries => {
+      // A quick scroll can queue several changes for the same artwork.
+      const latest = entries.at(-1)!;
+      setInView(latest.isIntersecting && latest.intersectionRatio >= threshold);
+    }, { threshold });
+    if (root.current) observer.observe(root.current);
+    return () => observer.disconnect();
+  }, [root, threshold]);
+  return inView;
+}
+
 // Upgrade the lightweight first frame about one card before it enters view.
 // Once loaded, keep the full artwork across category switches.
 export function useFullPreview(root: RefObject<HTMLElement | null>) {
   const [full, setFull] = useState(false);
   useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => {
+    const observer = new IntersectionObserver(entries => {
       // A collapsed gallery panel can touch the viewport with zero visible area.
-      if (!entry.intersectionRatio) return;
+      if (!entries.at(-1)?.intersectionRatio) return;
       setFull(true);
       observer.disconnect();
     }, { rootMargin: "320px 0px", threshold: .001 });

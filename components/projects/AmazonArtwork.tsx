@@ -3,7 +3,7 @@
 import { ArrowDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { ArtworkWindow } from "./ArtworkWindow";
-import { usePageVisible, useReducedMotion } from "./playback-preferences";
+import { useArtworkInView, usePageVisible, useReducedMotion } from "./playback-preferences";
 import { ConfigurationDiff } from "./amazon/ConfigurationDiff";
 import { ConfigurationRoutes } from "./amazon/ConfigurationRoutes";
 import { buildRelease, clock, files, initialRun, routes, stageState, type FileId, type Frame, type Value } from "./amazon/forecast";
@@ -15,7 +15,7 @@ export function AmazonArtwork() {
   const root = useRef<HTMLDivElement>(null);
   const pane = useRef<HTMLDivElement>(null);
   const diffStart = useRef<HTMLDivElement>(null);
-  const [inView, setInView] = useState(false);
+  const inView = useArtworkInView(root, 0);
   const [showDiffArrow, setShowDiffArrow] = useState(false);
   const [author, setAuthor] = useState(2);
   const [id, setId] = useState<FileId>("window");
@@ -45,12 +45,6 @@ export function AmazonArtwork() {
     const state = stageState(frame, config.readers.includes(stage), stage);
     return { state, version: state === "other" ? null : base.version + Number(state === "applied"), time: clock(target, route.minute) };
   });
-
-  useEffect(() => {
-    const viewport = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting));
-    viewport.observe(root.current!);
-    return () => viewport.disconnect();
-  }, []);
 
   useEffect(() => {
     const viewport = pane.current;

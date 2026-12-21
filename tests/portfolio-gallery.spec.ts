@@ -59,6 +59,19 @@ test("gallery categories support keyboard activation, deep links, reload, and br
   await expect(page.locator("#portfolio-work")).toBeVisible();
 });
 
+test("tabbing into a newly selected gallery keeps focus on the first preview", async ({ page }) => {
+  await page.clock.install({ time: 0 });
+  await page.goto("/#work");
+  await page.locator("#work[data-prepared]").waitFor();
+  await page.clock.pauseAt(60_000);
+  await page.getByRole("tab", { name: "Research" }).click();
+  await page.keyboard.press("Tab");
+  const expand = page.getByRole("button", { name: "Expand Creative Machines Lab preview" });
+  await expect(expand).toBeFocused();
+  await page.clock.runFor(16);
+  await expect(expand).toBeFocused();
+});
+
 test("category switcher stays within the gallery and exposes readable counts at every screen size", async ({ page }) => {
   await page.emulateMedia({ reducedMotion: "reduce" });
   for (const width of [1440, 390, 320]) {
@@ -422,7 +435,12 @@ test("MLflow scans individual traces or filters in bulk before returning the sam
   await expect(replay.getByRole("button", { name: "Pause benchmark" })).toBeAttached();
   await page.clock.pauseAt(new Date("2026-01-01T12:05:00Z"));
   await replay.evaluate(node => node.scrollIntoView({ block: "center", behavior: "instant" }));
-  await page.clock.runFor(160);
+  // The browser reports visibility independently of Playwright's clock.
+  const elapsed = original.locator(".mlflow-time");
+  await expect.poll(async () => {
+    await page.clock.runFor(64);
+    return parseFloat(await elapsed.innerText());
+  }).toBeGreaterThan(0);
   await expect(original).toHaveAttribute("data-scan-phase", "individual");
   await expect(faster).toHaveAttribute("data-scan-phase", "probe");
   await expect(faster.locator(".mlflow-plan")).toContainText("200");
@@ -435,11 +453,11 @@ test("MLflow scans individual traces or filters in bulk before returning the sam
   await expect(faster.locator("[data-trace-id]")).toHaveCount(0);
   await expect.poll(() => scan.innerHTML()).not.toBe(firstScan);
   await replay.getByRole("button", { name: "Pause benchmark" }).click();
-  const pausedTime = await original.locator(".mlflow-time").innerText();
+  const pausedTime = await elapsed.innerText();
   const pausedScans = await replay.locator(".mlflow-plan").evaluateAll(nodes => nodes.map(node => node.innerHTML));
   await page.clock.fastForward(3000);
   expect(await replay.locator(".mlflow-plan").evaluateAll(nodes => nodes.map(node => node.innerHTML))).toEqual(pausedScans);
-  await expect(original.locator(".mlflow-time")).toHaveText(pausedTime);
+  await expect(elapsed).toHaveText(pausedTime);
   await replay.getByRole("button", { name: "Resume benchmark" }).click();
   await page.clock.fastForward(2000);
   await expect(faster).toHaveAttribute("data-scan-phase", "done");

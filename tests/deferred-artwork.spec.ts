@@ -1,6 +1,27 @@
 import { expect, test } from "@playwright/test";
 import { openProjectAnimation } from "./helpers/gallery";
 
+test("Embers loads and plays when offscreen and visible observations arrive together", async ({ page }) => {
+  await page.addInitScript(() => {
+    // Deliver the browser's first two visibility changes in a single callback.
+    window.IntersectionObserver = class extends IntersectionObserver {
+      constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+        const pending: IntersectionObserverEntry[] = [];
+        super((entries, observer) => {
+          if (!entries[0].target.closest('[data-artwork="embers"]')) return callback(entries, observer);
+          pending.push(...entries);
+          if (pending.some(entry => entry.isIntersecting)) callback(pending.splice(0), observer);
+        }, options);
+      }
+    };
+  });
+  await page.goto("/");
+  await page.locator("#work[data-prepared]").waitFor();
+  const embers = await openProjectAnimation(page, "embers");
+  await expect(embers).toHaveAttribute("data-running", "true");
+  await expect(embers.locator('defs image[href="/media/embers-0.webp"]')).toBeAttached();
+});
+
 test("offscreen videos stay out of the initial load and hidden animations stay paused", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 640 });
   const mediaRequests: string[] = [];

@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Pause, Play, RotateCcw } from "lucide-react";
-import { usePageVisible, useReducedMotion } from "./playback-preferences";
+import { useArtworkInView, usePageVisible, useReducedMotion } from "./playback-preferences";
 
 type Tick = { stage: number; at: number };
 
@@ -32,7 +32,7 @@ export function AnimatedArtwork({ label, steps, duration = 3400, cycleSteps = tr
   const inspectionFrame = useRef(0);
   const elapsed = useRef(0);
   const startedAt = useRef(0);
-  const [inView, setInView] = useState(false);
+  const inView = useArtworkInView(root, .25);
   const [playing, setPlaying] = useState(true);
   const [automatic, setAutomatic] = useState(0);
   const [selected, setSelected] = useState<number | null>(null);
@@ -47,12 +47,6 @@ export function AnimatedArtwork({ label, steps, duration = 3400, cycleSteps = tr
     : automatic;
   const finished = frames !== undefined && frame === frames.length - 1;
   const running = inView && visible && playing && !reducedMotion && !finished;
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting && entry.intersectionRatio >= .25), { threshold: .25 });
-    if (root.current) observer.observe(root.current);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     if (!running || !cycleSteps || frames) return;

@@ -69,10 +69,10 @@ test.describe("Quantiv on a small phone", () => {
 
   test("opens a shared comparison and scrubs by touch without overflowing", async ({ page }) => {
     await page.goto("/projects/quantiv#history/1");
-    const chart = page.getByRole("img", { name: /Forecast error/ });
     const comparison = page.getByRole("status", { name: "Forecast comparison" });
-    await expect(chart).toHaveAccessibleName(/1 day before earnings.*5\.17.*Historical move 5\.77/);
     await expect(comparison).toContainText("4,917 observations");
+    const chart = page.getByRole("img", { name: /Forecast error/ });
+    await expect(chart).toHaveAccessibleName(/1 day before earnings.*5\.17.*Historical move 5\.77/);
     await chart.tap();
     await expect(page).toHaveURL(/#history\/13$/);
     await expect(comparison).toContainText("5,245 observations");

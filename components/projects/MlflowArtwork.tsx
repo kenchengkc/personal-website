@@ -5,7 +5,7 @@ import { FileCheck2, FileMinus2, FileX2, Pause, Play, RotateCcw } from "lucide-r
 import { mlflowBenchmark } from "@/data/mlflow-benchmark";
 import { ArtworkWindow } from "./ArtworkWindow";
 import { MlflowScan, probeFraction } from "./MlflowScan";
-import { usePageVisible, useReducedMotion } from "./playback-preferences";
+import { useArtworkInView, usePageVisible, useReducedMotion } from "./playback-preferences";
 
 const { originalMs, fasterMs, originalScan, fasterScan, traceIds } = mlflowBenchmark;
 const playbackRate = 1 / 8;
@@ -96,7 +96,7 @@ function Benchmark() {
   const figure = useRef<HTMLElement>(null);
   const savedTime = useRef(0);
   const [elapsed, setElapsed] = useState(0);
-  const [inView, setInView] = useState(false);
+  const inView = useArtworkInView(figure, .25);
   const [paused, setPaused] = useState(false);
   const [selected, setSelected] = useState(0);
   const [retries, setRetries] = useState(false);
@@ -108,12 +108,6 @@ function Benchmark() {
   const searchMs = time * playbackRate;
   const finished = time >= duration;
   const running = inView && visible && !paused && !finished;
-
-  useEffect(() => {
-    const observer = new IntersectionObserver(([entry]) => setInView(entry.isIntersecting && entry.intersectionRatio >= 0.25), { threshold: 0.25 });
-    if (figure.current) observer.observe(figure.current);
-    return () => observer.disconnect();
-  }, []);
 
   useEffect(() => {
     if (!running) return;

@@ -40,9 +40,13 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
 }
 
 test("play, replay and expanded windows take priority over automatic playback", async ({ page }) => {
+  // Scrolling to reach Play can start FDRE and turn the button into Pause.
+  await page.setViewportSize({ width: 1440, height: 1100 });
   await page.goto("/#work");
   await expectOnlyPlaying(page, "quantiv");
-  await page.getByRole("button", { name: "Play FDRE demo", exact: true }).click();
+  const play = page.getByRole("button", { name: "Play FDRE demo", exact: true });
+  await expect(play).toBeInViewport({ ratio: 1 });
+  await play.click();
   await expectOnlyPlaying(page, "fdre");
   await page.getByRole("button", { name: "Replay Quantiv demo", exact: true }).click();
   await expectOnlyPlaying(page, "quantiv");
@@ -72,7 +76,9 @@ test("pausing a manually selected recording lets the other one take over on scro
 });
 
 test("play from a visible footer brings a covered recording back into view", async ({ page }) => {
-  await page.goto("/#work");
+  await page.goto("/");
+  await openProductRecording(page, "quantiv");
+  await expectOnlyPlaying(page, "quantiv");
   const video = player(page, "quantiv");
   await video.evaluate(video => {
     const bar = document.querySelector(".portfolio-navigation")!;
