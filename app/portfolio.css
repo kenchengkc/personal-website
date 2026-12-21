@@ -171,7 +171,7 @@
 }
 
 .narrative-section, .contact-section { padding-block: clamp(32px, 4vw, 44px); border-top: 1px solid var(--line); }
-.github-activity { --activity-space: var(--section-space); padding-block: var(--activity-space) calc(var(--activity-space) - var(--tab-inset)); border-top: 0; }
+.github-activity { --activity-space: calc(var(--section-space) + 8px); padding-block: var(--activity-space) calc(var(--activity-space) - var(--tab-inset)); border-top: 0; }
 .section-kicker { margin-bottom: 24px; font-size: 22px; color: var(--ink); }
 /* Let the degree and scholarship set the row heights, independent of the photo's intrinsic ratio. */
 .columbia-photo { width: 100%; height: 100%; contain: size; aspect-ratio: auto; object-fit: cover; border-radius: var(--radius-frame); grid-column: 2; grid-row: 1 / 3; }
@@ -229,7 +229,7 @@
 }
 @media (max-width: 720px) {
   .site-main { --tab-inset: 8px; }
-  .github-activity { --activity-space: var(--subsection-space); }
+  .github-activity { --activity-space: var(--section-space); }
   .hero-header { gap: 12px; }
   .hero-identity { gap: 9px; }
   .hero-avatar { width: 38px; height: 38px; }
