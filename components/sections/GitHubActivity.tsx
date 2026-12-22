@@ -19,8 +19,12 @@ function subscribeWidth(notify: () => void) {
   return () => media.removeEventListener("change", notify);
 }
 
-function describe(day: ContributionDay, format = dayLabel) {
-  return `${format.format(Date.parse(day.date))} · ${number.format(day.count)} contribution${day.count === 1 ? "" : "s"}`;
+function formatDay(day: ContributionDay, mobile = false) {
+  return (mobile ? shortDayLabel : dayLabel).format(Date.parse(day.date));
+}
+
+function contributions(count: number) {
+  return `${number.format(count)} contribution${count === 1 ? "" : "s"}`;
 }
 
 function calendar(days: ContributionDay[], mobile: boolean) {
@@ -67,9 +71,9 @@ export function GitHubActivity() {
   }, [nearby]);
 
   const grid = useMemo(() => days && calendar(days, mobile), [days, mobile]);
-  const total = grid && `${number.format(grid.total)} contributions ${mobile ? "· 6 mo" : "in the last year"}`;
   const active = grid && selected !== null && selected >= grid.first ? selected : null;
-  const readout = days && active !== null ? describe(days[active], mobile ? shortDayLabel : dayLabel) : null;
+  const activeDay = days && active !== null ? days[active] : null;
+  const sliderDay = activeDay ?? days?.at(-1);
   const hasMobileSelection = mobile && active !== null;
 
   useEffect(() => {
@@ -102,11 +106,15 @@ export function GitHubActivity() {
         <a href={site.socials.github} target="_blank" rel="noopener noreferrer">
           <GitHub size={20} /> GitHub activity <ArrowUpRight />
         </a>
-        {grid && <span>{readout ?? total}</span>}
+        {grid && <span>
+          {activeDay && `${formatDay(activeDay, mobile)} · `}
+          <strong>{contributions(activeDay?.count ?? grid.total)}</strong>
+          {!activeDay && (mobile ? " · 6 mo" : " in the last year")}
+        </span>}
       </figcaption>
       <div className="github-calendar">
-        {grid && days && <input type="range" min={grid.first} max={days.length - 1} value={active ?? days.length - 1}
-          aria-label="GitHub contributions by day" aria-valuetext={describe(days[active ?? days.length - 1])}
+        {grid && days && sliderDay && <input type="range" min={grid.first} max={days.length - 1} value={active ?? days.length - 1}
+          aria-label="GitHub contributions by day" aria-valuetext={`${formatDay(sliderDay)} · ${contributions(sliderDay.count)}`}
           onFocus={() => setSelected(days.length - 1)} onBlur={() => setSelected(null)}
           onChange={event => setSelected(event.target.valueAsNumber)} />}
         <div className="github-months" aria-hidden="true">

@@ -11,6 +11,7 @@
 
 .github-activity { margin: 0; font-size: 12px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .github-activity figcaption { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+.github-activity figcaption strong { color: #825900; font-weight: 700; }
 .github-activity a { display: inline-flex; align-items: center; gap: 8px; color: var(--ink); font-size: 17px; font-weight: 600; }
 .github-activity a:hover { color: var(--gold-bright); }
 .github-calendar { position: relative; margin: 18px 0 0 36px; }
