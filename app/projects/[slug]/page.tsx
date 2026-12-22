@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowUpRight, ChevronDown } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { AsterExperiment } from "@/components/studies/AsterExperiment";
 import { MlflowExperiment } from "@/components/studies/MlflowExperiment";
 import { QuantivExperiment } from "@/components/studies/QuantivExperiment";
@@ -90,7 +90,7 @@ export default async function StudyPage({ params }: Props) {
     <main className={styles.study}>
       <StudyHeader key={slug} slug={slug}>
         <Link className={styles.brand} href="/">
-          <Image src="/images/profile-photo.jpg" alt="" width={35} height={35} />
+          <ProfileAvatar />
           {site.name}
         </Link>
         <nav aria-label="Interactive studies">

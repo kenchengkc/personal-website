@@ -82,9 +82,25 @@ em, i { font-style: normal; }
 .reading-column { width: 100%; max-width: var(--reading); margin-inline: auto; }
 .hero { position: relative; min-height: 92svh; padding: 40px var(--gutter) 42px; }
 .hero-identity { position: relative; display: grid; align-content: start; gap: 4px; min-height: 92px; padding-right: 120px; }
-.hero-avatar { position: absolute; right: 0; top: 0; width: 88px; height: 104px; object-fit: cover; object-position: 50% 38%; filter: saturate(.7); }
+.profile-avatar {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  overflow: hidden;
+  border-radius: 50%;
+  background: var(--navy);
+  color: var(--surface);
+  font-size: calc(var(--avatar-size) * .38);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -.03em;
+}
+/* An unavailable background stays transparent over the initials. */
+.profile-avatar > span { position: absolute; inset: 0; background: center / cover no-repeat; }
 .hero-identity strong { font-size: 19px; font-weight: 600; letter-spacing: -.03em; }
-.hero-identity span { color: var(--ink-3); font-size: 11px; }
 .scroll-prompt { position: absolute; top: 194px; right: var(--gutter); display: flex; align-items: center; gap: 12px; writing-mode: vertical-rl; }
 .scroll-prompt span { color: var(--ink-3); font-family: var(--font-mono), monospace; font-size: 9px; letter-spacing: .12em; }
 .scroll-prompt i { width: 1px; height: 68px; background: var(--line-strong); }
@@ -410,9 +426,7 @@ a:hover .link-arrow, a:focus-visible .link-arrow { opacity: 1; }
   :root { --gutter: 20px; --link-gap: 16px; --section-space: 24px; }
   .hero { padding-top: 26px; padding-bottom: 24px; }
   .hero-identity { min-height: 88px; padding-right: 80px; }
-  .hero-avatar { width: 62px; height: 78px; }
   .hero-identity strong { font-size: 17px; }
-  .hero-identity span { max-width: 25ch; font-size: 10px; }
   .scroll-prompt { top: 150px; right: 22px; }
   .scroll-prompt i { height: 36px; }
   .hero-copy { margin-top: 40px; }

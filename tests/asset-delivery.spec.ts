@@ -1,5 +1,27 @@
 import { expect, test } from "@playwright/test";
 
+for (const [path, width] of [["/", 1440], ["/projects/quantiv", 320]] as const) {
+  test(`the profile portrait falls back to KC without shifting the header at ${width}px`, async ({ browser }) => {
+    // Use separate caches so WebKit cannot reuse a previous photo or failed request.
+    async function capture(blockPhoto: boolean) {
+      const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width, height: 800 } });
+      if (blockPhoto) await page.route(/profile-photo\.jpg/, route => route.abort());
+      await page.goto(path);
+      const avatar = page.getByText("KC", { exact: true });
+      await expect(avatar).toBeVisible();
+      const pixels = await avatar.screenshot();
+      const box = await avatar.boundingBox();
+      await page.close();
+      return { pixels, box };
+    }
+
+    const initials = await capture(true);
+    const portrait = await capture(false);
+    expect(portrait.box).toEqual(initials.box);
+    expect(portrait.pixels.equals(initials.pixels)).toBe(false);
+  });
+}
+
 test("the skill logos render from one shared SVG", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", request => {

@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { BinaryRainArtwork } from "@/components/hero/BinaryRainArtwork";
 import { ArrowUpRight, GitHub, LinkedIn, Resume, Scholar } from "@/components/icons/Icons";
 import { site } from "@/lib/site";
@@ -13,15 +13,8 @@ export function Hero() {
     >
       <div className="hero-header">
         <div className="hero-identity">
-        <Image
-          src="/images/profile-photo.jpg"
-          alt="Ken Cheng"
-          width={192}
-          height={192}
-          className="hero-avatar"
-          priority
-        />
-        <strong>Ken Cheng</strong>
+          <ProfileAvatar />
+          <strong>{site.name}</strong>
         </div>
         <div className="hero-top-links">
           <a href={`mailto:${site.email}`}>Email<ArrowUpRight /></a>

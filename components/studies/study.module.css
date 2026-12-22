@@ -35,8 +35,7 @@
 }
 
 .study a:hover { text-decoration: underline; text-underline-offset: 4px; }
-.header .brand { font-size: 17px; font-weight: 700; gap: 10px; letter-spacing: -.035em; justify-self: start; }
-.brand img { width: 35px; height: 35px; border-radius: 50%; object-fit: cover; }
+.header .brand { --avatar-size: 35px; font-size: 17px; font-weight: 700; gap: 10px; letter-spacing: -.035em; justify-self: start; }
 .header nav { display: flex; gap: var(--link-gap); height: 71px; }
 .header nav a {
   position: relative;
@@ -188,8 +187,7 @@
 
 @media (max-width: 720px) {
   .header { grid-template-columns: 1fr auto; padding-top: 8px; }
-  .header .brand { font-size: 16px; gap: 7px; min-height: 44px; }
-  .brand img { width: 30px; height: 30px; }
+  .header .brand { --avatar-size: 30px; font-size: 16px; gap: 7px; min-height: 44px; }
   .actions a, .share, .sharing button, .sharing select { min-height: 44px; }
   .header .share { border: none; padding: 0; gap: 4px; background: none; }
   .header nav {

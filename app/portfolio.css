@@ -5,8 +5,7 @@
 }
 .hero { min-height: 0; padding-block: var(--section-space) 0; }
 .hero-header { display: flex; align-items: center; justify-content: space-between; gap: 24px; }
-.hero-identity { display: flex; align-items: center; gap: 13px; padding: 0; min-height: 0; }
-.hero-avatar { position: static; width: 46px; height: 46px; border-radius: 50%; object-fit: cover; filter: none; }
+.hero-identity { --avatar-size: 46px; display: flex; align-items: center; gap: 13px; padding: 0; min-height: 0; }
 .hero-identity strong { font-size: 19px; letter-spacing: -.03em; }
 .hero-top-links { display: flex; align-items: center; flex-wrap: wrap; gap: 8px var(--link-gap); color: var(--ink); font-size: 14px; font-weight: 500; }
 .hero-top-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; transition: color 160ms ease, background-color 160ms ease, border-color 160ms ease; }
@@ -231,8 +230,7 @@
   .site-main { --tab-inset: 8px; }
   .github-activity { --activity-space: var(--section-space); }
   .hero-header { gap: 12px; }
-  .hero-identity { gap: 9px; }
-  .hero-avatar { width: 38px; height: 38px; }
+  .hero-identity { --avatar-size: 38px; gap: 9px; }
   .hero-identity strong { font-size: 16px; }
   .hero-top-links { row-gap: 4px; font-size: 13px; }
   .hero-top-links svg { display: none; }
