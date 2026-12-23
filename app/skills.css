@@ -50,13 +50,19 @@
   .github-calendar { margin-top: 12px; }
   .github-weeks { aspect-ratio: 27 / 7; }
 }
-@media (max-width: 380px) {
+@media (max-width: 400px) {
   .github-activity figcaption { font-size: 12px; }
   .github-activity figcaption > span { letter-spacing: -.04em; }
+}
+@media (max-width: 380px) {
   .github-activity a { gap: 4px; font-size: 14px; }
   .github-activity a svg:first-child { width: 16px; height: 16px; }
   .github-activity a svg:last-child { display: none; }
   .github-months { font-size: 11px; }
+}
+@media (max-width: 340px) {
+  .github-activity figcaption { font-size: 11px; }
+  .github-activity a { font-size: 13px; }
 }
 @container (width < 960px) {
   .skills-section .skill-items { column-gap: 12px; }

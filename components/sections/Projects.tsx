@@ -70,6 +70,7 @@ function ResearchEntry({ item, artwork }: { item: typeof otherWork[number]; artw
           <h3>{item.title}</h3>
           <span className="portfolio-more" aria-hidden="true" />
           {item.meta && <span className="portfolio-meta">{item.meta}</span>}
+          {item.date && <span className="portfolio-meta portfolio-date">{item.date}</span>}
         </summary>
         <div className="portfolio-description">
           <p>{item.detail}</p>

@@ -68,7 +68,7 @@ export const featuredProjects: FeaturedProject[] = [
   },
   {
     name: "Quantiv",
-    eyebrow: "Founder & Lead Engineer · Earnings Forecasting",
+    eyebrow: "Founder & Lead Engineer, Earnings Forecasting",
     date: "Jul 2025 – Present",
     summary:
       "I built Quantiv to estimate how far a stock might move after earnings. It saves each forecast before the announcement so readers can check it against what happened.",
@@ -169,7 +169,7 @@ export const featuredProjects: FeaturedProject[] = [
   {
     name: "Embers",
     eyebrow: "Computer Vision for Property Insurance",
-    date: "Apr 2025 · LA Hacks",
+    date: "LA Hacks, Apr 2025",
     summary:
       "Co-led a four-person team at LA Hacks that turned 30-second home videos into photo inventories for insurance claims. Each entry includes an item image and an estimated replacement cost.",
     details: [
@@ -207,6 +207,7 @@ export const featuredProjects: FeaturedProject[] = [
 type OtherWork = {
   title: string;
   meta: string;
+  date?: string;
   detail: string;
   href?: string;
   award?: { distinction: string; organization: string; year: string; highlight?: string };
@@ -215,24 +216,28 @@ type OtherWork = {
 export const otherWork: OtherWork[] = [
   {
     title: "Creative Machines Lab",
-    meta: "Columbia · Undergraduate Deep Learning Researcher · Sep 2026 – Present",
+    meta: "Undergraduate Deep Learning Researcher at Columbia",
+    date: "Sep 2026 – Present",
     detail: "I’m building a deception detector for language models. I replay the same two replies through Llama and Qwen, changing one fact in the record. The detector reads the model’s internal signals at the final token. If it follows the evidence, it should switch which reply it flags. Across 24 scenarios, a classifier that read the record and reply switched correctly more often. It led by 7.6 percentage points on Llama replies and 22.8 points on Qwen replies.",
   },
   {
     title: "Wasserstein Regimes",
-    meta: "Optimal Transport for Market Regime Clustering & Risk Forecasting · Sep 2026 – Present",
+    meta: "Optimal Transport for Market Regime Clustering & Risk Forecasting",
+    date: "Sep 2026 – Present",
     detail: "Two periods can have similar volatility and very different losses. I used Wasserstein distance to compare distributions of returns across five exchange-traded funds. The scenario report finds similar historical periods and shows which holdings drove a portfolio’s losses. An exploratory study of 600 five-session forecasts did not demonstrate an advantage over four simpler baselines.",
     href: "https://wasserstein-regimes.vercel.app",
   },
   {
     title: "Aster",
-    meta: "Parallel Hyperparameter Tuning for Noisy Simulations · Sep 2026 – Present",
+    meta: "Parallel Hyperparameter Tuning for Noisy Simulations",
+    date: "Sep 2026 – Present",
     detail: "A simulation can look promising by chance. I built Aster to test settings in parallel on the same random samples, drop weaker candidates early and check the winner on fresh samples. In one synthetic experiment with 16 candidates, Aster picked the same winner as a full search in 72 evaluations, down from 432.",
     href: site.links.aster,
   },
   {
     title: "GC-INF Traffic Forecasting",
-    meta: "Sole-Author Publication · IEEE Intelligent Transportation Systems Conference, 2023",
+    meta: "Sole author, IEEE Intelligent Transportation Systems Conference",
+    date: "2023",
     detail: "Built a PyTorch model to predict the share of traffic turning in each direction at an intersection. Chebyshev graph convolutions capture relationships across the road network, and the Informer’s ProbSparse attention learns patterns in traffic history. Compared GC-INF with four baselines at 15, 30, and 45 minutes on SUMO-simulated traffic. At 15 minutes, GC-INF reduced turning-ratio root mean square error by 24% versus STGCN. Served as a conference Session Chair and was a Team Canada finalist for the International Science and Engineering Fair (Top 30).",
     href: "https://ieeexplore.ieee.org/abstract/document/10422188",
   },
@@ -244,7 +249,7 @@ export const otherWork: OtherWork[] = [
   },
   {
     title: "Need for Speed",
-    meta: "Formula 1 Aerodynamics · CFD & Neural Surrogates",
+    meta: "Formula 1 Aerodynamics with CFD and Neural Surrogates",
     award: { distinction: "Gold Medal", organization: "Canada-Wide Science Fair", year: "2022" },
     detail: "I used airflow simulations and a neural network to study how rear-wing shape affects drag on a Formula 1 model. At 33 m/s, the optimized wing reduced the simulated drag coefficient from 0.9865 to 0.5619 compared with the model without a rear wing.",
   },
@@ -271,7 +276,7 @@ export const publications = [
       width: 816,
       height: 528,
       alt: "Original GC-INF architecture: spatial and temporal inputs feed graph convolutional networks and Informer layers to predict traffic.",
-      caption: "Figure 5 · Model architecture",
+      caption: "Model architecture (Figure 5)",
       label: "GC-INF model architecture",
     },
   },
@@ -289,7 +294,7 @@ export const publications = [
       width: 935,
       height: 707,
       alt: "Original ANSYS pressure contours around an airfoil cross-section, with a pressure legend in pascals and a length scale in metres.",
-      caption: "ANSYS · Airfoil pressure field",
+      caption: "Airfoil pressure field in ANSYS",
       label: "Need for Speed airfoil pressure field",
     },
   },

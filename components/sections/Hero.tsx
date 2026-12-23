@@ -24,7 +24,7 @@ export function Hero() {
 
       <div className="hero-copy">
         <h1>{site.tagline}</h1>
-        <p className="hero-education">Columbia Computer Science · Class of 2028</p>
+        <p className="hero-education">Computer Science at Columbia, Class&nbsp;of&nbsp;2028</p>
         <p>
           I like building the data pipelines and backend services that help
           teams run experiments and put models into production.
@@ -33,7 +33,7 @@ export function Hero() {
         <ul className="hero-proof" aria-label="Selected credentials">
           <li>Former Amazon Software Development Engineer Intern</li>
           <li>IEEE Sole Author</li>
-          <li>USACO Platinum · 1000/1000 Gold</li>
+          <li>USACO Platinum <span>1000/1000 in Gold</span></li>
         </ul>
       </div>
 

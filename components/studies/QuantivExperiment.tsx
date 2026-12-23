@@ -169,7 +169,7 @@ function ForecastRun({ cohort, days, choose }: ForecastProps) {
       I compared the model and its benchmark on the same held-out observations at each lead time.
       The chart measures forecast error in percentage points (pp). It does not measure trading returns.
     </StudyFinding>
-    <div className={styles.date}>December 13, 2026 validation report · 25 horizons · Two cohorts</div>
+    <div className={styles.date}>Validation report for 25 horizons and two cohorts, December 13, 2026</div>
   </InspectedRun>;
 }
 

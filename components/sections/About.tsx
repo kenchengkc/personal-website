@@ -17,8 +17,8 @@ export function About() {
         <dl className="profile-facts">
           <div><dt>Core</dt><dd>Python, C++</dd></div>
           <div><dt>Focus</dt><dd>LLM evaluation, forecasting, retrieval</dd></div>
-          <div><dt>Signal</dt><dd>IEEE published · USACO Platinum</dd></div>
-          <div><dt>Degree</dt><dd>Columbia CS · Expected May 2028</dd></div>
+          <div><dt>Signal</dt><dd>IEEE author, USACO Platinum</dd></div>
+          <div><dt>Degree</dt><dd>Computer Science at Columbia, expected May 2028</dd></div>
         </dl>
       </div>
     </section>

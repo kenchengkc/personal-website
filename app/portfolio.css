@@ -16,10 +16,11 @@
 .hero-copy { margin-top: var(--section-space); }
 .hero h1 { max-width: 25ch; font-size: clamp(34px, 4vw, 52px); line-height: 1.12; letter-spacing: -.05em; }
 .hero-copy p { max-width: 60ch; margin-top: 12px; font-size: 16px; line-height: 1.65; text-wrap: balance; }
-.hero-copy .hero-education { margin-top: var(--subsection-space); color: var(--ink); font-weight: 500; }
+.hero-copy .hero-education { margin-top: var(--subsection-space); color: var(--ink); font-weight: 500; text-wrap: wrap; }
 /* Credentials are the strongest evidence in the introduction, so they read as labels rather than fine print. */
 .hero-proof { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--subsection-space); color: var(--ink); font-size: 13px; font-weight: 500; line-height: 1.45; }
 .hero-proof li { padding: 5px 11px; border-radius: var(--radius-control); background: var(--surface); }
+.hero-proof span { margin-left: 6px; color: var(--ink-2); font-weight: 400; white-space: nowrap; }
 .hero-links { gap: 6px var(--link-gap); margin-top: var(--subsection-space); font-size: 14px; font-weight: 500; color: var(--gold); }
 .hero-links a { min-height: 36px; }
 .hero-binary-art { margin-top: var(--section-space); background: #14202c; border-radius: var(--radius-frame); }
@@ -68,10 +69,8 @@
 .portfolio-grid { row-gap: 40px; align-items: start; }
 .portfolio-entry { min-width: 0; }
 .portfolio-details { margin-top: var(--subsection-space); }
-/* Title, role, and date share the summary's first column; the toggle holds the corner of the first row. */
 .portfolio-details > summary { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 16px; align-items: start; cursor: pointer; list-style: none; }
 .portfolio-details > summary::-webkit-details-marker { display: none; }
-.portfolio-details > summary > * { grid-column: 1; }
 .portfolio-details > summary > .portfolio-more { grid-column: 2; grid-row: 1; }
 .portfolio-details h3, .portfolio-details h4 { margin: 0; font-size: 20px; line-height: 1.4; font-weight: 600; letter-spacing: -.035em; transition: color 160ms ease; }
 .portfolio-company-logo { display: block; width: 96px; height: auto; }
@@ -85,7 +84,7 @@
   .portfolio-details > summary:hover .portfolio-more { border-color: var(--ink-2); background: var(--surface); color: var(--ink); }
   .award-entry .portfolio-details > summary:hover .portfolio-more { background: var(--page); }
 }
-.portfolio-meta { display: block; margin-top: 3px; color: var(--ink-2); font-size: 14px; line-height: 1.5; }
+.portfolio-meta { grid-column: 1 / -1; margin-top: 3px; color: var(--ink-2); font-size: 14px; line-height: 1.5; text-wrap: balance; }
 .portfolio-date { margin-top: 1px; font-size: 13px; font-variant-numeric: tabular-nums; }
 .portfolio-description { margin-top: var(--subsection-space); padding-top: var(--subsection-space); border-top: 1px solid var(--line); color: var(--ink-2); font-size: 14px; line-height: 1.7; }
 .portfolio-description p { margin: 0 0 14px; }
@@ -177,7 +176,7 @@
 .columbia-heading { grid-column: 1; }
 .columbia-heading h2 { font-size: 28px; line-height: 1.25; }
 .columbia-heading p { font-size: 15px; margin-top: 8px; }
-.columbia-heading p + p { margin-top: 2px; }
+.columbia-heading p + p { display: flex; flex-wrap: wrap; column-gap: 26px; margin-top: 2px; }
 .columbia-honor { grid-column: 1; display: block; margin-top: 22px; padding-top: 22px; }
 .columbia-honor > div { display: flex; align-items: center; gap: 12px; }
 /* The honor uses the page's sans face like every other heading. */
@@ -238,6 +237,7 @@
   .hero h1 { max-width: 25ch; font-size: clamp(32px, 7vw, 46px); }
   .hero-copy p { font-size: 15px; }
   .hero-proof { gap: 6px; }
+  .hero-proof li { padding-inline: 9px; }
   .hero-links { row-gap: 4px; font-size: 13px; }
   .portfolio-grid, .columbia-section > .reading-column, .coursework-list { grid-template-columns: minmax(0, 1fr); }
   .portfolio-grid { row-gap: 32px; }

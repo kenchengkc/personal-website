@@ -46,7 +46,7 @@
 }
 
 .outcome { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--study-line); font-size: 14px; }
-.outcome strong { font-weight: 650; letter-spacing: -.023em; }
+.outcome strong { display: flex; flex-wrap: wrap; column-gap: 8px; font-weight: 650; letter-spacing: -.023em; }
 .outcome b { color: var(--study-green-text); white-space: nowrap; }
 .outcome .blue { color: var(--study-blue-text); }
 .outcome a, .back a {

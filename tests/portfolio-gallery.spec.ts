@@ -259,6 +259,9 @@ test("expanded gallery entries retain the full project evidence and original lin
     const items = category === "Research" ? otherWork.slice(0, 4) : otherWork.slice(4);
     for (const item of items) {
       const details = panel.locator(".portfolio-entry").filter({ has: page.getByRole("heading", { name: item.title, exact: true }) }).locator(".portfolio-details");
+      if (item.date) {
+        await expect(details.locator("summary .portfolio-meta")).toHaveText([item.meta, item.date]);
+      }
       await details.locator(":scope > summary").click();
       await expect(details).toContainText(item.detail);
       if (item.href) await expect(details.locator(`a[href="${item.href}"]`)).toBeVisible();

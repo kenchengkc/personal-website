@@ -72,7 +72,7 @@ async function getStudy(params: Props["params"]) {
 
 export async function generateMetadata({ params }: Props) {
   const study = await getStudy(params);
-  const title = `${study.name} · ${study.title} – ${site.name}`;
+  const title = `${study.title} – ${study.name} study by ${site.name}`;
   const url = `/projects/${study.slug}`;
   return {
     title,

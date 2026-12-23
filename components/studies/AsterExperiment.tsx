@@ -108,7 +108,9 @@ export function AsterExperiment() {
         </figcaption>
       </figure>
       <div className={styles.note}>
-        {kernels ? "NVIDIA Nsight Systems · One objective, width 8" : "Three seeds · Four candidates · Four replications each"} · A100 PCIe 40 GB
+        {kernels
+          ? "Profiled with NVIDIA Nsight Systems on an A100 PCIe 40 GB (one objective, width 8)."
+          : "Three seeds, four candidates and four replications each on an A100 PCIe 40 GB."}
       </div>
     </div>
     {kernels ? (

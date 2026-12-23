@@ -107,14 +107,13 @@ export function GitHubActivity() {
           <GitHub size={20} /> GitHub activity <ArrowUpRight />
         </a>
         {grid && <span>
-          {activeDay && `${formatDay(activeDay, mobile)} · `}
           <strong>{contributions(activeDay?.count ?? grid.total)}</strong>
-          {!activeDay && (mobile ? " · 6 mo" : " in the last year")}
+          {activeDay ? ` on ${formatDay(activeDay, mobile)}` : mobile ? " in 6 mo" : " in the last year"}
         </span>}
       </figcaption>
       <div className="github-calendar">
         {grid && days && sliderDay && <input type="range" min={grid.first} max={days.length - 1} value={active ?? days.length - 1}
-          aria-label="GitHub contributions by day" aria-valuetext={`${formatDay(sliderDay)} · ${contributions(sliderDay.count)}`}
+          aria-label="GitHub contributions by day" aria-valuetext={`${contributions(sliderDay.count)} on ${formatDay(sliderDay)}`}
           onFocus={() => setSelected(days.length - 1)} onBlur={() => setSelected(null)}
           onChange={event => setSelected(event.target.valueAsNumber)} />}
         <div className="github-months" aria-hidden="true">

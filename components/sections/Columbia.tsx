@@ -38,8 +38,8 @@ export function Columbia() {
         <div className="columbia-heading">
           <div>
             <h2>Columbia University</h2>
-            <p>B.S. Computer Science · Statistics Minor</p>
-            <p>GPA 3.8 · Expected May 2028</p>
+            <p>B.S. in Computer Science, Statistics minor</p>
+            <p>Expected May 2028 <span>3.8 GPA</span></p>
           </div>
         </div>
 

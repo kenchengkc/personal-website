@@ -38,10 +38,8 @@ export function BlogList() {
               </a>
               <div className="publication-copy">
                 <div className="publication-meta">
-                  <span>
-                    {publication.venue} · {publication.date}
-                    {publication.authorship ? ` · ${publication.authorship}` : ""}
-                  </span>
+                  <span>{publication.venue}, {publication.date}</span>
+                  {publication.authorship && <span>{publication.authorship}</span>}
                   <span className="citation-tag">
                     {publication.citations} citation{publication.citations === 1 ? "" : "s"}
                   </span>

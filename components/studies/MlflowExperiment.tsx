@@ -118,7 +118,7 @@ function Benchmark({ fresh }: { fresh: boolean }) {
       </label>
       <span title={id}>…{id.slice(-5)}</span>
     </div>
-    <p className={styles.note}>Illustrative scans · Median time across six runs · Buffer counts include repeat visits</p>
+    <p className={styles.note}>The scans are illustrative. Times are medians of six runs. Buffer counts include repeat visits.</p>
   </>;
 }
 

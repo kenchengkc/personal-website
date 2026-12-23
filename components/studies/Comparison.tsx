@@ -85,7 +85,7 @@ export function BarComparison({ labels, values, format, maximum = Math.max(...va
   const speedup = Math.max(...values) / Math.min(...values);
   return (
     <ComparisonCase {...props} result={<>
-      {winner ?? labels[faster]} · <b className={faster === 0 ? styles.blue : undefined}>{difference ?? `${speedup.toFixed(2)}× faster`}</b>
+      {winner ?? labels[faster]} <b className={faster === 0 ? styles.blue : undefined}>{difference ?? `${speedup.toFixed(2)}× faster`}</b>
     </>}>
       <dl className={styles.bars}>
         {labels.map((label, index) => (
