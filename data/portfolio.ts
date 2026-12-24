@@ -17,15 +17,20 @@ export type FeaturedMetric = {
   award?: boolean;
 };
 
+type ProjectLink = { href: string; label: string };
+
 export type FeaturedProject = {
   name: string;
   eyebrow: string;
   date: string;
   summary: string;
-  details?: string[];
+  highlight: string;
+  detailsLabel: string;
+  details: string[];
   metrics: FeaturedMetric[];
   stack: string;
-  links?: { href: string; label: string }[];
+  action: ProjectLink;
+  sources?: ProjectLink[];
   demo: "amazon" | "quantiv" | "fdre" | "mlflow" | "embers";
 };
 
@@ -42,8 +47,10 @@ export const featuredProjects: FeaturedProject[] = [
     date: "Jun–Aug 2026",
     summary:
       "Built a Python service on AWS Lambda and S3 that traces forecasting model outputs to the configurations that depend on them. In user surveys, Amazon forecasting teams reported spending about 90% less time comparing model dependencies.",
-    details: [
+    highlight:
       "Connected a shared Python layer to internal data-library APIs so repositories across Amazon’s supply-chain forecasting pipelines loaded configuration the same way. Led testing, rollout, and developer documentation.",
+    detailsLabel: "Implementation",
+    details: [
       "Designed versioned REST endpoints so internal users could access forecasting data through a web client. Wrote unit and integration tests and deployed the backend with TypeScript and AWS CDK.",
     ],
     metrics: [
@@ -64,6 +71,7 @@ export const featuredProjects: FeaturedProject[] = [
       },
     ],
     stack: "Python, TypeScript, AWS Lambda, S3, CDK",
+    action: { href: "#work", label: "Try a configuration change" },
     demo: "amazon",
   },
   {
@@ -72,9 +80,11 @@ export const featuredProjects: FeaturedProject[] = [
     date: "Jul 2025 – Present",
     summary:
       "I built Quantiv to estimate how far a stock might move after earnings. It saves each forecast before the announcement so readers can check it against what happened.",
+    highlight:
+      "I trained LightGBM models for 25 lead times. Across 130,236 comparisons on held-out data, they cut weighted mean absolute error by 17.7% relative to forecasts based on options prices or past earnings moves.",
+    detailsLabel: "Method and sources",
     details: [
       "Before Broadcom reported on December 9, 2026, Quantiv estimated a 7.2% move in either direction. Options prices implied 12.8%. The stock rose 2.0%.",
-      "I trained LightGBM models for 25 lead times. Across 130,236 comparisons on held-out data, they cut weighted mean absolute error by 17.7% relative to forecasts based on options prices or past earnings moves.",
       "A nightly job checks that the calendar and company pages show the same forecasts before publishing them together. If a check fails, readers keep seeing the last verified release.",
     ],
     metrics: [
@@ -95,11 +105,11 @@ export const featuredProjects: FeaturedProject[] = [
       },
     ],
     stack: "Next.js, TypeScript, Python, LightGBM, DuckDB, Parquet, PostgreSQL, Redis, FastAPI",
-    links: [
-      studyLinks.quantiv,
+    action: studyLinks.quantiv,
+    sources: [
       { href: site.links.quantiv, label: "Open Quantiv" },
       { href: site.links.quantivValidation, label: "Check past forecasts" },
-      { href: site.links.quantivRepo, label: "Source" },
+      { href: site.links.quantivRepo, label: "Source code" },
     ],
     demo: "quantiv",
   },
@@ -109,8 +119,10 @@ export const featuredProjects: FeaturedProject[] = [
     date: "Jun 2026 – Present",
     summary:
       "I built a search engine for comparing SEC filings and checking answers against the original text. Pick a date to see only reports the SEC had accepted by then.",
-    details: [
+    highlight:
       "The engine identified 277 rewritten passages between Apple’s 2024 and 2025 annual reports. The demo highlights one change to the iPhone lineup.",
+    detailsLabel: "Retrieval and code",
+    details: [
       "Company searches match both keywords and meaning. The engine checks every quote against the filing and withholds answers it can’t support.",
       "I switched to half-precision search vectors, shrinking the database from 15 GB to 11 GB. On ten company-specific queries, the index returned the same top ten passages as an exhaustive search.",
     ],
@@ -132,9 +144,9 @@ export const featuredProjects: FeaturedProject[] = [
       },
     ],
     stack: "Python, FastAPI, PostgreSQL, pgvector, Next.js",
-    links: [
-      { href: "https://thefdre.com", label: "Search filings" },
-      { href: "https://github.com/kenchengkc/the-financial-document-retrieval-engine", label: "Source" },
+    action: { href: site.links.fdre, label: "Search filings" },
+    sources: [
+      { href: site.links.fdreRepo, label: "Source code" },
     ],
     demo: "fdre",
   },
@@ -144,8 +156,10 @@ export const featuredProjects: FeaturedProject[] = [
     date: "Nov 2026 – Present",
     summary:
       "A trace records the steps an AI application took to handle a request. I tested how MLflow finds traces to archive and recovers them when a file is damaged.",
-    details: [
+    highlight:
       "With the oldest 95% of eligible traces already archived, the original search made 853,678 individual span lookups. When none of the first 200 candidates qualified, my query matched records across three tables in bulk. Both found the same 100 oldest eligible traces in order. Median search time fell from 1.32 seconds to 285 milliseconds.",
+    detailsLabel: "Method and sources",
+    details: [
       "The animation runs at one-eighth speed using median times from six runs. The lookup paths and timing of the initial check are illustrative. Drag the slider to compare trace IDs.",
       "In Retries, one unreadable file blocked a batch of ten. MLflow downloaded the entire batch eight times and returned nothing. My prototype returned nine traces immediately and retried just the damaged file, cutting downloads from 80 to 17.",
       "I also proposed saving both archive tags together. That cut median time to archive a batch by 4.7–11.5% across four PostgreSQL test systems.",
@@ -156,8 +170,8 @@ export const featuredProjects: FeaturedProject[] = [
       { value: "100", label: "traces per batch" },
     ],
     stack: "Python, PostgreSQL, MLflow, S3",
-    links: [
-      studyLinks.mlflow,
+    action: studyLinks.mlflow,
+    sources: [
       { href: "/media/research/mlflow-query-latency.png", label: "View timing chart" },
       { href: site.links.mlflowPlans, label: "Compare query plans" },
       { href: site.links.mlflowRetries, label: "Read the retry study" },
@@ -172,9 +186,11 @@ export const featuredProjects: FeaturedProject[] = [
     date: "LA Hacks, Apr 2025",
     summary:
       "Co-led a four-person team at LA Hacks that turned 30-second home videos into photo inventories for insurance claims. Each entry includes an item image and an estimated replacement cost.",
+    highlight:
+      "Placed Top 5 of 172 teams and won the Google Gemini and Financial Tech prizes at LA Hacks 2025.",
+    detailsLabel: "How we built it",
     details: [
       "The camera sees the same fridge in dozens of frames. YOLO tracks it under one ID, and Embers saves the clearest snapshot to Supabase. Gemini estimates the replacement cost, and Whisper lets homeowners search the inventory by voice.",
-      "Placed Top 5 of 172 teams and won the Google Gemini and Financial Tech prizes at LA Hacks 2025.",
     ],
     metrics: [
       {
@@ -196,9 +212,9 @@ export const featuredProjects: FeaturedProject[] = [
       },
     ],
     stack: "Python, YOLOv11, Gemini, React, Flask, Supabase",
-    links: [
-      { href: "https://devpost.com/software/insurefire", label: "View project" },
-      { href: "https://github.com/kenchengkc/embers", label: "Source" },
+    action: { href: "https://devpost.com/software/insurefire", label: "View project" },
+    sources: [
+      { href: "https://github.com/kenchengkc/embers", label: "Source code" },
     ],
     demo: "embers",
   },

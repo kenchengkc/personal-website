@@ -1,77 +1,55 @@
-import { Database } from "lucide-react";
+"use client";
 
-const skillGroups: { label: string; skills: string[]; compact?: boolean }[] = [
+import { useState } from "react";
+import { ChartScatter, ChevronDown, Database } from "lucide-react";
+import { ArrowUpRight } from "@/components/icons/Icons";
+import { studyLinks } from "@/data/portfolio";
+import { site } from "@/lib/site";
+
+type SkillGroup = {
+  label: string;
+  skills: string[];
+  additional?: string[];
+  example: { href: string; label: string };
+};
+
+const skillGroups: SkillGroup[] = [
   {
     label: "Languages",
     skills: ["Python", "SQL", "C++", "TypeScript", "Java", "Go", "JavaScript", "C", "Bash"],
+    example: { href: site.links.mlflowPlans, label: "MLflow query plans" },
   },
   {
     label: "ML Infrastructure",
-    skills: [
-      "MLflow",
-      "CUDA",
-      "Kubernetes",
-      "Docker",
-      "AWS (Lambda, S3, EC2, CDK)",
-      "Linux",
-      "Distributed Systems",
-      "Batch Inference",
-      "LLM Tracing",
-      "Inference Optimization",
-      "GPU Profiling",
-      "Kernel Fusion",
-    ],
+    skills: ["MLflow", "CUDA", "Kubernetes", "Docker", "AWS (Lambda, S3, EC2, CDK)", "Linux"],
+    additional: ["Distributed Systems", "Batch Inference", "LLM Tracing", "Inference Optimization", "GPU Profiling", "Kernel Fusion"],
+    example: { href: `${studyLinks.aster.href}#kernels`, label: "Aster GPU study" },
   },
   {
     label: "Data + Retrieval",
-    skills: [
-      "Apache Spark",
-      "Pandas",
-      "DuckDB",
-      "PostgreSQL",
-      "Redis",
-      "PyArrow",
-      "Parquet",
-      "pgvector",
-      "Query Optimization",
-      "Embeddings",
-      "Vector & Hybrid Search",
-      "RAG",
-    ],
+    skills: ["Apache Spark", "Pandas", "DuckDB", "PostgreSQL", "Redis", "pgvector"],
+    additional: ["PyArrow", "Parquet", "Query Optimization", "Embeddings", "Vector & Hybrid Search", "RAG"],
+    example: { href: site.links.fdre, label: "SEC filing search" },
   },
   {
     label: "Machine Learning",
-    compact: true,
-    skills: [
-      "PyTorch",
-      "Hugging Face Transformers",
-      "JAX",
-      "scikit-learn",
-      "NumPy",
-      "SciPy",
-      "LightGBM",
-      "XGBoost",
-      "LLM Evaluation",
-      "Activation Probing",
-      "Walk-Forward Validation",
-      "Backtesting",
-    ],
+    skills: ["PyTorch", "Hugging Face Transformers", "JAX", "scikit-learn", "NumPy", "SciPy", "LightGBM", "XGBoost"],
+    additional: ["LLM Evaluation", "Activation Probing", "Walk-Forward Validation", "Backtesting"],
+    example: { href: studyLinks.quantiv.href, label: "Quantiv forecasts" },
   },
   {
     label: "Web + Tools",
-    skills: [
-      "FastAPI",
-      "React",
-      "Next.js",
-      "Flask",
-      "Supabase",
-      "Git",
-      "pytest",
-      "CI/CD Pipelines",
-      "MCP",
-    ],
+    skills: ["FastAPI", "React", "Next.js", "Flask", "Git", "Supabase", "pytest", "CI/CD Pipelines", "MCP"],
+    example: { href: site.links.fdreRepo, label: "FDRE source" },
   },
 ];
+
+const skillCount = skillGroups.reduce((total, group) => total + group.skills.length + (group.additional?.length ?? 0), 0);
+
+const shortLabels: Record<string, string> = {
+  "AWS (Lambda, S3, EC2, CDK)": "AWS",
+  "Hugging Face Transformers": "Transformers",
+};
 
 const skillLogos: Record<string, string> = {
   Python: "python",
@@ -113,6 +91,7 @@ const skillLogos: Record<string, string> = {
 };
 
 export function Skills() {
+  const [expanded, setExpanded] = useState(false);
   return (
     <section
       className="narrative-section skills-section"
@@ -121,24 +100,36 @@ export function Skills() {
       data-scroll-label="SKILLS"
     >
       <div className="reading-column">
-        <h2 className="section-kicker">Skills</h2>
-        <div className="skills-field">
-          {skillGroups.map((group) => (
-            <div className="skill-row" key={group.label}>
-              <span className="skill-group-label">{group.label}</span>
-              <div className="skill-items" data-compact={group.compact}>
-                {group.skills.map((skill) => (
+        <header className="skills-heading">
+          <h2 className="section-kicker">Skills</h2>
+          <button type="button" aria-controls="skill-groups" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>
+            {expanded ? "Show fewer" : `Show all ${skillCount}`}<ChevronDown size={14} aria-hidden />
+          </button>
+        </header>
+        <div className="skills-field" id="skill-groups">
+          {skillGroups.map(({ label, skills, additional, example }) => (
+            <div className="skill-row" key={label}>
+              <h3 className="skill-group-label">{label}</h3>
+              <div className="skill-items">
+                {skills.map(skill => (
                   <span className="skill-item" key={skill}>
-                    {skill === "SQL" && <Database className="skill-logo" size={20} strokeWidth={1.75} aria-hidden="true" />}
+                    {skill === "SQL" && <Database className="skill-logo" strokeWidth={1.75} aria-hidden />}
+                    {skill === "pgvector" && <ChartScatter className="skill-logo" aria-hidden />}
                     {skillLogos[skill] && (
-                      <svg className="skill-logo" width="20" height="20" aria-hidden="true">
+                      <svg className="skill-logo" aria-hidden="true">
                         <use href={`/images/skills.svg#${skillLogos[skill]}`} />
                       </svg>
                     )}
-                    <span>{skill}</span>
+                    <span title={shortLabels[skill] && !expanded ? skill : undefined}>
+                      {expanded ? skill : shortLabels[skill] ?? skill}
+                    </span>
                   </span>
                 ))}
+                {additional?.map(skill => <span className="skill-item skill-extra" hidden={!expanded} key={skill}>{skill}</span>)}
               </div>
+              <a className="skill-example" href={example.href} target="_blank" rel="noopener noreferrer">
+                {example.label}<ArrowUpRight />
+              </a>
             </div>
           ))}
         </div>

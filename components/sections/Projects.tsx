@@ -2,6 +2,7 @@
 
 import { memo, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import Image from "next/image";
+import { ArrowUp, ChevronDown } from "lucide-react";
 import { ArrowUpRight } from "@/components/icons/Icons";
 import { ProjectArtwork, type ArtworkKind } from "@/components/projects/ProjectArtwork";
 import { RecordingGrid } from "@/components/projects/RecordingGrid";
@@ -29,6 +30,7 @@ function prepareFigures(root: ParentNode | null) {
 // The role and date live in the summary so they stay under the title when an
 // entry is open, instead of dropping below the whole description.
 function FeaturedEntry({ project }: { project: FeaturedProject }) {
+  const { action } = project;
   return (
     <article className="portfolio-entry" data-project={project.demo}>
       <ProjectArtwork kind={project.demo} />
@@ -46,15 +48,28 @@ function FeaturedEntry({ project }: { project: FeaturedProject }) {
           <ul className="portfolio-metrics" aria-label={`${project.name} metrics`}>
             {project.metrics.map(metric => <li key={metric.label}><strong>{metric.value}</strong> <span>{metric.label}</span></li>)}
           </ul>
-          {project.details?.map(detail => <p key={detail}>{detail}</p>)}
-          <p className="portfolio-stack"><span>Stack</span> {project.stack}</p>
-          {project.links && (
-            <div className="portfolio-links">
-              {project.links.map(({ href, label }) => (
-                <a key={href} href={href} target="_blank" rel="noopener noreferrer">{label}<ArrowUpRight /></a>
-              ))}
-            </div>
-          )}
+          <p>{project.highlight}</p>
+          <div className="portfolio-links">
+            {action.href.startsWith("#") ? (
+              <a href={action.href}>{action.label}<ArrowUp size={14} aria-hidden /></a>
+            ) : (
+              <a href={action.href} target="_blank" rel="noopener noreferrer">{action.label}<ArrowUpRight /></a>
+            )}
+            <details className="portfolio-method">
+              <summary>{project.detailsLabel}<ChevronDown size={14} aria-hidden /></summary>
+              <div className="portfolio-notes">
+                {project.details.map(detail => <p key={detail}>{detail}</p>)}
+                <p className="portfolio-stack"><span>Stack</span> {project.stack}</p>
+                {project.sources && (
+                  <div className="portfolio-sources">
+                    {project.sources.map(({ href, label }) => (
+                      <a key={href} href={href} target="_blank" rel="noopener noreferrer">{label}</a>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </details>
+          </div>
         </div>
       </details>
     </article>

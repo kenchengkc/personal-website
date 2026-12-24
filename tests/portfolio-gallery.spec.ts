@@ -245,11 +245,22 @@ test("expanded gallery entries retain the full project evidence and original lin
     const details = entry.locator(".portfolio-details");
     await details.locator(":scope > summary").click();
     await expect(details).toContainText(project.summary);
-    await expect(details).toContainText(project.stack);
-    for (const paragraph of project.details ?? []) await expect(details).toContainText(paragraph);
-    for (const { href, label } of project.links ?? []) {
+    await expect(details.getByText(project.highlight, { exact: true })).toBeVisible();
+    const action = details.getByRole("link", { name: project.action.label, exact: true });
+    await expect(action).toHaveAttribute("href", project.action.href);
+    const notes = details.locator(".portfolio-notes");
+    const disclosure = details.getByText(project.detailsLabel, { exact: true });
+    await expect(notes).toBeHidden();
+    await disclosure.press("Enter");
+    await expect(notes).toBeVisible();
+    await expect(notes).toContainText(project.stack);
+    for (const paragraph of project.details) await expect(notes).toContainText(paragraph);
+    for (const { href, label } of project.sources ?? []) {
       await expect(details.getByRole("link", { name: label, exact: true })).toHaveAttribute("href", href);
     }
+    await disclosure.click();
+    await expect(notes).toBeHidden();
+    await expect(action).toBeVisible();
     await details.locator(":scope > summary").click();
   }
 
@@ -425,6 +436,7 @@ test("MLflow keeps its explanation below the replay and matches the filing searc
   await expect(description).toBeVisible();
   await expect(description).toContainText(/1\.32\s*(s|seconds)\b/);
   await expect(description).toContainText(/285\s*(ms|milliseconds)\b/);
+  await description.getByText("Method and sources").click();
   await expect(description).toContainText(/4\.7%?\s*(–|-|to)\s*11\.5%/);
   await expect(description.getByRole("link", { name: "View timing chart" })).toHaveAttribute("href", "/media/research/mlflow-query-latency.png");
 });

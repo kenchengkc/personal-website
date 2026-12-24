@@ -96,15 +96,31 @@
 .portfolio-metrics strong { color: var(--ink); font-size: 22px; font-weight: 600; line-height: 1.15; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .portfolio-stack { font-size: 13px; line-height: 1.6; }
 .portfolio-stack > span { display: block; color: var(--ink); font-size: 12px; font-weight: 600; }
-.portfolio-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: var(--subsection-space); }
-.portfolio-links a { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 6px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-control); color: var(--ink); font-size: 13px; font-weight: 600; line-height: 1.3; transition: background-color 160ms ease, border-color 160ms ease; }
-.portfolio-links a:hover { border-color: var(--ink-2); background: var(--surface); }
+.portfolio-links { display: flex; flex-wrap: wrap; justify-content: space-between; column-gap: var(--link-gap); }
+.portfolio-links a, .portfolio-method > summary { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; color: var(--ink-2); font-size: 13px; font-weight: 500; line-height: 1.4; cursor: pointer; }
+.portfolio-links > a:first-child { color: var(--gold-bright); font-weight: 650; }
+.portfolio-links a:hover, .portfolio-method > summary:hover { color: var(--navy); text-decoration: underline; text-underline-offset: 4px; }
+/* The summary sits beside the action, while its open notes use the full column. */
+#portfolio-work .portfolio-links { display: flow-root; container-type: inline-size; }
+#portfolio-work .portfolio-links > a { float: left; margin-right: 12px; }
+.portfolio-method > summary { display: flex; width: fit-content; margin-left: auto; list-style: none; }
+.portfolio-method > summary::-webkit-details-marker { display: none; }
+.portfolio-method[open] > summary svg { transform: rotate(180deg); }
+.portfolio-notes { clear: both; margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--line); }
+.portfolio-notes > :last-child { margin-bottom: 0; }
+.portfolio-sources { display: flex; flex-wrap: wrap; column-gap: 20px; }
+.portfolio-sources a { color: var(--gold); text-decoration: underline; text-underline-offset: 4px; }
+@container (width < 325px) {
+  #portfolio-work .portfolio-links > a { float: none; }
+  .portfolio-method > summary { margin-left: 0; }
+}
+@media (pointer: coarse) {
+  .portfolio-links a, .portfolio-method > summary { min-height: 44px; }
+}
 
 #awards .portfolio-grid { row-gap: var(--section-space); }
 .award-entry { padding: 20px; border-radius: var(--radius-frame); background: var(--surface); }
 .award-entry .portfolio-details > summary { align-items: center; min-height: 44px; font-size: 14px; font-weight: 500; color: var(--gold); }
-/* Hover fills use the page color here, because the card already sits on the raised surface. */
-.award-entry .portfolio-links a:hover { background: var(--page); }
 .award-heading { display: flex; align-items: flex-start; gap: 16px; min-height: 148px; padding-bottom: 20px; }
 .award-heading-copy { flex: 1; min-width: 0; }
 .award-label-row { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
@@ -188,10 +204,6 @@
 .coursework-list { width: fit-content; gap: 12px clamp(48px, 7vw, 96px); margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; }
 .coursework-list li { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
 .coursework-list svg { flex: 0 0 16px; margin-top: 2px; color: var(--gold); }
-.skills-field { border-top: 0; }
-.skill-row { grid-template-columns: 150px minmax(0, 1fr); column-gap: var(--column-gap); border-bottom: 0; }
-.skill-group-label, .skill-item { font-size: 14px; line-height: 1.7; }
-.skill-group-label { color: var(--ink); }
 .writing-section > .reading-column { display: block; }
 .publication-row h3 { max-width: 48ch; font-size: 21px; line-height: 1.4; }
 .publication-meta, .citation-tag { font-size: 13px; font-family: var(--font-sans), sans-serif; }

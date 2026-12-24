@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { site } from "../lib/site";
 
 for (const [path, width] of [["/", 1440], ["/projects/quantiv", 320]] as const) {
   test(`the profile portrait falls back to KC without shifting the header at ${width}px`, async ({ browser }) => {
@@ -44,8 +45,30 @@ test("skill gradients have a fallback when WebKit cannot resolve them", async ({
   expect(await response.text()).not.toMatch(/(?:fill|stroke)="url\(#[^)]+\)"/);
 });
 
+test("each skill group links to an example and expands without losing its tools", async ({ page }) => {
+  await page.goto("/#skills");
+  const skills = page.locator("#skills");
+  const items = skills.locator(".skill-item:visible");
+  for (const width of [1440, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    await expect(items).toHaveCount(38);
+    const examples = skills.getByRole("link");
+    await expect(examples).toHaveCount(5);
+    expect(await examples.evaluateAll(links => links.map(link => link.getAttribute("href")))).toEqual([
+      site.links.mlflowPlans, "/projects/aster#kernels", site.links.fdre, "/projects/quantiv", site.links.fdreRepo,
+    ]);
+    await skills.getByRole("button", { name: "Show all 54" }).click();
+    await expect(items).toHaveCount(54);
+    await expect(skills.getByText("Kernel Fusion")).toBeVisible();
+    await expect(skills.getByText("Hugging Face Transformers")).toBeVisible();
+    await skills.getByRole("button", { name: "Show fewer" }).press("Enter");
+    await expect(items).toHaveCount(38);
+  }
+});
+
 test("ML and data skills fit their desktop and mobile layouts", async ({ page }) => {
   await page.goto("/#skills");
+  await page.getByRole("button", { name: "Show all 54" }).click();
   await page.evaluate(() => document.fonts.ready);
   const groups = page.locator(".skill-row").filter({ hasText: /ML Infrastructure|Data \+ Retrieval|Machine Learning/ });
   const machineLearning = groups.filter({ hasText: "Machine Learning" });

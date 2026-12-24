@@ -24,7 +24,7 @@ test("the gallery leads directly into education and headings stay closer to thei
           return {
             section,
             above: box(heading).top - box(section).top,
-            below: gap(heading, heading + " + *"),
+            below: gap(heading, section === "#skills" ? "#skill-groups" : heading + " + *"),
           };
         }),
       };

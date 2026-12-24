@@ -151,13 +151,6 @@ a:hover .link-arrow, a:focus-visible .link-arrow { opacity: 1; }
 .coursework-block { margin-top: 34px; }
 .coursework-label { margin: 0 0 18px; color: var(--ink); font-size: 18px; font-weight: 500; line-height: 1.35; letter-spacing: -.02em; }
 .coursework-list { color: var(--ink-2); font-size: 13px; line-height: 1.85; }
-.skills-field { border-top: 1px solid var(--line); }
-.skill-row { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 24px; align-items: baseline; padding: 16px 0; border-bottom: 1px solid var(--line); }
-.skill-group-label { color: var(--ink-2); font-size: 12px; font-weight: 500; }
-.skill-items { display: flex; flex-wrap: wrap; gap: 7px 18px; align-items: center; }
-.skill-item { display: inline-flex; color: var(--ink-2); font-size: 12px; line-height: 1.6; }
-.skill-item i { display: none; }
-.skill-item:hover { color: var(--ink); }
 
 /* Projects read as individual spreads; their diagrams share the scroll with the copy. */
 .work-section { padding-top: 76px; padding-bottom: 0; }
@@ -438,9 +431,6 @@ a:hover .link-arrow, a:focus-visible .link-arrow { opacity: 1; }
   .hero-brain-stage { width: 100%; }
   .narrative-section, .work-section, .contact-section { padding: 56px var(--gutter); }
   .columbia-honor { grid-template-columns: 100px 1fr; gap: 20px; }
-  .skill-row { grid-template-columns: 1fr; gap: 10px; }
-  .skill-items { gap: 7px 15px; }
-  .skill-item { font-size: 11px; }
   .work-section { padding-bottom: 0; }
   .work-section > .reading-column > .section-kicker { margin-bottom: 40px; font-size: 58px; }
   .project-chapter { padding-block: 38px 66px; }

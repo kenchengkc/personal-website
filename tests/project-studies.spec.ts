@@ -20,9 +20,10 @@ test("each study opens directly from the preview while the project notes stay cl
     await expect(study.locator(".scroll-ruler")).toBeHidden();
     await study.close();
     await expect(notesLink).toBeHidden();
-    await project.locator("summary").click();
+    const toggle = project.locator(".portfolio-details > summary");
+    await toggle.click();
     await expect(notesLink).toBeVisible();
-    await project.locator("summary").click();
+    await toggle.click();
   }
 });
 
