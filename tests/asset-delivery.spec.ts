@@ -29,10 +29,12 @@ test("each skill group links to an example and expands without losing its tools"
   const items = skills.locator(".skill-item:visible");
   const concepts = skills.locator(".skill-row").filter({ hasText: "ML Infrastructure" })
     .locator(".skill-concepts .skill-item:visible");
+  const data = skills.locator(".skill-row").filter({ hasText: "Data + Retrieval" });
   for (const width of [1440, 390, 360, 320]) {
     await page.setViewportSize({ width, height: 900 });
     await expect(items).toHaveCount(41);
-    await expect(concepts).toHaveText(["Distributed Systems", "GPU Profiling", "Query Optimization"]);
+    await expect(concepts).toHaveText(["Distributed Systems", "GPU Profiling"]);
+    await expect(data.getByText("Query Optimization", { exact: true })).toBeVisible();
     expect(await concepts.evaluateAll(([first, second]) => first.getBoundingClientRect().top === second.getBoundingClientRect().top)).toBe(true);
     const examples = skills.getByRole("link");
     await expect(examples).toHaveCount(5);
@@ -50,19 +52,28 @@ test("each skill group links to an example and expands without losing its tools"
 
 test("ML and data skills fit their desktop and mobile layouts", async ({ page }) => {
   await page.goto("/#skills");
-  await page.getByRole("button", { name: "Show all 54" }).click();
   await page.evaluate(() => document.fonts.ready);
   const groups = page.locator(".skill-row").filter({ hasText: /ML Infrastructure|Data \+ Retrieval|Machine Learning/ });
+  const lineCounts = () => groups.evaluateAll(rows => rows.map(row =>
+    new Set(Array.from(row.querySelectorAll<HTMLElement>(".skill-item:not([hidden])"), item => item.offsetTop)).size,
+  ));
+  const desktopWidths = [1440, 1280, 1240, 1152, 1024];
+  for (const width of [...desktopWidths, 390]) {
+    await page.setViewportSize({ width, height: 1000 });
+    const [infraLines, dataLines] = await lineCounts();
+    const expectedLines = width === 390 ? 2 : 1;
+    expect(infraLines, `ML Infrastructure at ${width}px`).toBe(expectedLines);
+    expect(dataLines, `Data + Retrieval at ${width}px`).toBe(expectedLines);
+  }
+  await page.getByRole("button", { name: "Show all 54" }).click();
   const machineLearning = groups.filter({ hasText: "Machine Learning" });
   for (const skill of ["LightGBM", "XGBoost"]) {
     const logo = machineLearning.locator(".skill-item").filter({ hasText: skill }).locator("use");
     await expect(logo).toHaveAttribute("href", `/images/skills.svg#${skill.toLowerCase()}`);
   }
-  for (const [width, maxLines] of [[1440, 2], [1280, 2], [1240, 2], [1152, 2], [1024, 2], [720, 2], [390, 5], [320, 6]]) {
+  for (const [width, maxLines] of [...desktopWidths.map(width => [width, 2]), [720, 2], [390, 5], [320, 6]]) {
     await page.setViewportSize({ width, height: 1000 });
-    const [infraLines, dataLines, mlLines] = await groups.evaluateAll(rows => rows.map(row =>
-      new Set(Array.from(row.querySelectorAll<HTMLElement>(".skill-item"), item => item.offsetTop)).size,
-    ));
+    const [infraLines, dataLines, mlLines] = await lineCounts();
     if (width >= 1024) expect(infraLines, `ML Infrastructure at ${width}px`).toBe(2);
     expect(dataLines, `Data + Retrieval at ${width}px`).toBeLessThanOrEqual(maxLines);
     expect(mlLines, `Machine Learning at ${width}px`).toBeLessThanOrEqual(maxLines);
