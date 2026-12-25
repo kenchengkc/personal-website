@@ -1,25 +1,41 @@
+import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { site } from "../lib/site";
 
-for (const [path, width] of [["/", 1440], ["/projects/quantiv", 320]] as const) {
-  test(`the profile portrait falls back to KC without shifting the header at ${width}px`, async ({ browser }) => {
-    // Use separate caches so WebKit cannot reuse a previous photo or failed request.
-    async function capture(blockPhoto: boolean) {
-      const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width, height: 800 } });
-      if (blockPhoto) await page.route(/profile-photo\.jpg/, route => route.abort());
-      await page.goto(path);
-      const avatar = page.getByText("KC", { exact: true });
-      await expect(avatar).toBeVisible();
-      const pixels = await avatar.screenshot();
-      const box = await avatar.boundingBox();
-      await page.close();
-      return { pixels, box };
-    }
+const portrait = readFileSync("public/images/profile-photo.jpg", "base64");
 
-    const initials = await capture(true);
-    const portrait = await capture(false);
-    expect(portrait.box).toEqual(initials.box);
-    expect(portrait.pixels.equals(initials.pixels)).toBe(false);
+for (const [path, width] of [["/", 1440], ["/", 390], ["/projects/quantiv", 320]] as const) {
+  test(`the avatar shows the portrait despite a white image response, or KC if images are blocked at ${width}px`, async ({ browser }) => {
+    const options = { javaScriptEnabled: false, viewport: { width, height: 800 } };
+    const page = await browser.newPage(options);
+    await page.route(/profile-photo\.jpg/, route => route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="white"/></svg>',
+    }));
+    await page.goto(path);
+    const avatar = page.getByText("KC", { exact: true });
+    const rendered = await avatar.screenshot();
+    const reference = await avatar.screenshot({
+      style: `.profile-avatar > span { background-image: url("data:image/jpeg;base64,${portrait}") !important; }`,
+    });
+    expect(rendered.equals(reference), "the visible image should match the checked-in photo").toBe(true);
+    const box = await avatar.boundingBox();
+    await page.close();
+
+    const blocked = await browser.newPage(options);
+    await blocked.route(url => url.pathname === path, async route => {
+      const response = await route.fetch();
+      await route.fulfill({ response, headers: { ...response.headers(), "content-security-policy": "img-src 'none'" } });
+    });
+    await blocked.goto(path);
+    const initials = blocked.getByText("KC", { exact: true });
+    expect(await initials.boundingBox()).toEqual(box);
+    const fallback = await initials.screenshot();
+    expect(fallback.equals(rendered)).toBe(false);
+    // Text can be present in the DOM but completely obscured by an opaque layer.
+    const withoutText = await initials.screenshot({ style: ".profile-avatar { color: transparent !important; }" });
+    expect(fallback.equals(withoutText), "KC should be painted when images are blocked").toBe(false);
+    await blocked.close();
   });
 }
 
