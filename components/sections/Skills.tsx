@@ -23,14 +23,14 @@ const skillGroups: SkillGroup[] = [
   {
     label: "ML Infrastructure",
     skills: ["MLflow", "CUDA", "Kubernetes", "Docker", "AWS (Lambda, S3, EC2, CDK)", "Linux"],
-    concepts: ["Distributed Systems", "GPU Profiling"],
-    additional: ["Batch Inference", "LLM Tracing", "Inference Optimization", "Kernel Fusion"],
+    concepts: ["Distributed Systems", "GPU Profiling", "Query Optimization"],
+    additional: ["LLM Tracing", "Batch Inference", "Inference Optimization", "Kernel Fusion"],
     example: { href: `${studyLinks.aster.href}#kernels`, label: "Aster GPU study" },
   },
   {
     label: "Data + Retrieval",
     skills: ["Apache Spark", "Pandas", "DuckDB", "PostgreSQL", "Redis", "pgvector"],
-    additional: ["PyArrow", "Parquet", "Query Optimization", "Embeddings", "Vector & Hybrid Search", "RAG"],
+    additional: ["PyArrow", "Parquet", "Embeddings", "Vector & Hybrid Search", "RAG"],
     example: { href: site.links.fdre, label: "SEC filing search" },
   },
   {
@@ -129,12 +129,12 @@ export function Skills() {
                     </span>
                   </span>
                 ))}
+                {additional?.map(skill => <span className="skill-item skill-extra" hidden={!expanded} key={skill}>{skill}</span>)}
                 {concepts && (
                   <span className="skill-concepts">
                     {concepts.map(skill => <span className="skill-item" key={skill}>{skill}</span>)}
                   </span>
                 )}
-                {additional?.map(skill => <span className="skill-item skill-extra" hidden={!expanded} key={skill}>{skill}</span>)}
               </div>
               <a className="skill-example" href={example.href} target="_blank" rel="noopener noreferrer">
                 {example.label}<ArrowUpRight />

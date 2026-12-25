@@ -28,11 +28,11 @@ test("each skill group links to an example and expands without losing its tools"
   const skills = page.locator("#skills");
   const items = skills.locator(".skill-item:visible");
   const concepts = skills.locator(".skill-row").filter({ hasText: "ML Infrastructure" })
-    .locator(".skill-item:visible").filter({ hasText: /Distributed Systems|GPU Profiling/ });
+    .locator(".skill-concepts .skill-item:visible");
   for (const width of [1440, 390, 360, 320]) {
     await page.setViewportSize({ width, height: 900 });
-    await expect(items).toHaveCount(40);
-    await expect(concepts).toHaveText(["Distributed Systems", "GPU Profiling"]);
+    await expect(items).toHaveCount(41);
+    await expect(concepts).toHaveText(["Distributed Systems", "GPU Profiling", "Query Optimization"]);
     expect(await concepts.evaluateAll(([first, second]) => first.getBoundingClientRect().top === second.getBoundingClientRect().top)).toBe(true);
     const examples = skills.getByRole("link");
     await expect(examples).toHaveCount(5);
@@ -44,7 +44,7 @@ test("each skill group links to an example and expands without losing its tools"
     await expect(skills.getByText("Kernel Fusion")).toBeVisible();
     await expect(skills.getByText("Hugging Face Transformers")).toBeVisible();
     await skills.getByRole("button", { name: "Show fewer" }).press("Enter");
-    await expect(items).toHaveCount(40);
+    await expect(items).toHaveCount(41);
   }
 });
 
