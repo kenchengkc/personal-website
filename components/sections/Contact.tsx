@@ -28,8 +28,8 @@ export function Contact() {
         <h2 className="section-kicker">Contact</h2>
 
         <p className="contact-intro">
-          I’m always open to new projects and opportunities. If you think I’d be
-          a good fit, I’d love to hear from you.
+          I’m always curious about what other people are building. If you think
+          we’d work well together, I’d love to hear from you.
         </p>
 
         <div className="contact-email-row">
