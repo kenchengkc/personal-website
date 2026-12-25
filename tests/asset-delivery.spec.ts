@@ -1,52 +1,5 @@
-import { readFileSync } from "node:fs";
 import { expect, test } from "@playwright/test";
 import { site } from "../lib/site";
-
-const portrait = readFileSync("public/images/profile-photo.jpg");
-
-test("the portrait JPEG includes its end-of-image marker", () => {
-  expect(portrait.subarray(-2)).toEqual(Buffer.from([0xff, 0xd9]));
-});
-
-for (const [path, width] of [["/", 1440], ["/", 390], ["/projects/quantiv", 320]] as const) {
-  test(`the avatar shows the portrait despite a white image response, or KC if images are blocked at ${width}px`, async ({ browser }) => {
-    const options = { javaScriptEnabled: false, deviceScaleFactor: 2, viewport: { width, height: 800 } };
-    const page = await browser.newPage(options);
-    await page.route(/profile-photo\.jpg/, route => route.fulfill({
-      contentType: "image/svg+xml",
-      body: '<svg xmlns="http://www.w3.org/2000/svg" width="1" height="1"><rect width="1" height="1" fill="white"/></svg>',
-    }));
-    await page.goto(path);
-    const avatar = page.getByText("KC", { exact: true });
-    const box = (await avatar.boundingBox())!;
-    // Check only the interior so differences in rounding the circular edge don't count.
-    const clip = { x: box.x + box.width / 4, y: box.y + box.height / 4, width: box.width / 2, height: box.height / 2 };
-    const rendered = await page.screenshot({ clip });
-    const reference = await page.screenshot({
-      clip,
-      style: `.profile-avatar > span { background-image: url("data:image/jpeg;base64,${portrait.toString("base64")}") !important; }`,
-    });
-    expect(rendered.equals(reference), "the visible image should match the checked-in photo").toBe(true);
-    // Firefox can paint both the portrait and the reference white for a truncated JPEG.
-    const blank = await page.screenshot({ clip, style: ".profile-avatar > span { background: white !important; }" });
-    expect(rendered.equals(blank), "the portrait should not be a white circle").toBe(false);
-    await page.close();
-
-    const blocked = await browser.newPage(options);
-    await blocked.route(url => url.pathname === path, async route => {
-      const response = await route.fetch();
-      await route.fulfill({ response, headers: { ...response.headers(), "content-security-policy": "img-src 'none'" } });
-    });
-    await blocked.goto(path);
-    const initials = blocked.getByText("KC", { exact: true });
-    expect(await initials.boundingBox()).toEqual(box);
-    const fallback = await blocked.screenshot({ clip });
-    // Text can be present in the DOM but completely obscured by an opaque layer.
-    const withoutText = await blocked.screenshot({ clip, style: ".profile-avatar { color: transparent !important; }" });
-    expect(fallback.equals(withoutText), "KC should be painted when images are blocked").toBe(false);
-    await blocked.close();
-  });
-}
 
 test("the skill logos render from one shared SVG", async ({ page }) => {
   const requests: string[] = [];

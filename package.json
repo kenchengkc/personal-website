@@ -13,7 +13,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "test:avatar": "playwright test tests/profile-avatar.spec.ts --browser all"
   },
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",

@@ -88,7 +88,9 @@ pnpm test:e2e
 Configured for **Vercel** (`vercel.json`). Add the Resend-related env vars in
 the dashboard and redeploy after changes.
 
-Browser checks use Playwright. Install its browser once with `pnpm exec playwright install chromium --only-shell`; `pnpm test:e2e` starts the local server when needed.
+Browser checks use Playwright. Install Chromium once with `pnpm exec playwright install chromium --only-shell`. The test commands start the local server when needed.
+
+To verify the profile photo and KC fallback across Chromium, Firefox, and WebKit, install the other engines once with `pnpm exec playwright install firefox webkit`, then run `pnpm test:avatar`. The checks cover the homepage and all three study headers on initial load, after a reload, and with images blocked.
 
 The hero draws each strand from a single image of pre-rendered digits. The browser loads one resolution and keeps the matching poster visible while the image decodes. When changing the artwork or its starting arrangement, bump the version in `components/hero/brain-assets.ts`, update the cache headers in `next.config.mjs`, and run `node scripts/generate-brain-posters.mjs` to regenerate both sizes and their posters.
 
