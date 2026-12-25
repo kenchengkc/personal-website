@@ -9,6 +9,7 @@ import { site } from "@/lib/site";
 type SkillGroup = {
   label: string;
   skills: string[];
+  concepts?: string[];
   additional?: string[];
   example: { href: string; label: string };
 };
@@ -22,7 +23,8 @@ const skillGroups: SkillGroup[] = [
   {
     label: "ML Infrastructure",
     skills: ["MLflow", "CUDA", "Kubernetes", "Docker", "AWS (Lambda, S3, EC2, CDK)", "Linux"],
-    additional: ["Distributed Systems", "Batch Inference", "LLM Tracing", "Inference Optimization", "GPU Profiling", "Kernel Fusion"],
+    concepts: ["Distributed Systems", "GPU Profiling"],
+    additional: ["Batch Inference", "LLM Tracing", "Inference Optimization", "Kernel Fusion"],
     example: { href: `${studyLinks.aster.href}#kernels`, label: "Aster GPU study" },
   },
   {
@@ -44,7 +46,9 @@ const skillGroups: SkillGroup[] = [
   },
 ];
 
-const skillCount = skillGroups.reduce((total, group) => total + group.skills.length + (group.additional?.length ?? 0), 0);
+const skillCount = skillGroups.reduce(
+  (total, { skills, concepts = [], additional = [] }) => total + skills.length + concepts.length + additional.length, 0,
+);
 
 const shortLabels: Record<string, string> = {
   "AWS (Lambda, S3, EC2, CDK)": "AWS",
@@ -107,7 +111,7 @@ export function Skills() {
           </button>
         </header>
         <div className="skills-field" id="skill-groups">
-          {skillGroups.map(({ label, skills, additional, example }) => (
+          {skillGroups.map(({ label, skills, concepts, additional, example }) => (
             <div className="skill-row" key={label}>
               <h3 className="skill-group-label">{label}</h3>
               <div className="skill-items">
@@ -125,6 +129,11 @@ export function Skills() {
                     </span>
                   </span>
                 ))}
+                {concepts && (
+                  <span className="skill-concepts">
+                    {concepts.map(skill => <span className="skill-item" key={skill}>{skill}</span>)}
+                  </span>
+                )}
                 {additional?.map(skill => <span className="skill-item skill-extra" hidden={!expanded} key={skill}>{skill}</span>)}
               </div>
               <a className="skill-example" href={example.href} target="_blank" rel="noopener noreferrer">

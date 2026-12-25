@@ -15,6 +15,7 @@
 .skill-group-label { margin: 0; font-size: 14px; font-weight: 600; }
 .skill-example { justify-self: end; }
 .skill-items { display: flex; flex-wrap: wrap; gap: 6px 14px; }
+.skill-concepts { display: flex; flex-wrap: wrap; gap: inherit; }
 .skill-item { display: inline-flex; gap: 6px; align-items: center; max-width: 100%; min-height: 24px; font-size: 13px; line-height: 1.5; }
 .skill-logo { flex: none; width: 18px; height: 18px; }
 .skill-extra { color: var(--ink-2); }
