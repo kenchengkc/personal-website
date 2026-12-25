@@ -1,13 +1,23 @@
 import { readFileSync } from "node:fs";
-import { createRequire } from "node:module";
+import { writeFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
+import { loadProfilePhoto } from "../components/ProfileAvatar";
 
-const sharp = createRequire(require.resolve("next/package.json"))("sharp");
 const portrait = readFileSync("public/images/profile-photo.jpg");
 
 test("the entire portrait decodes without warnings", async () => {
-  // A JPEG can have its end marker even when data is missing inside a scan.
   await sharp(portrait, { failOn: "warning" }).raw().toBuffer();
+});
+
+test("a truncated portrait never covers KC, even with a JPEG end marker", async ({}, testInfo) => {
+  const file = testInfo.outputPath("truncated.jpg");
+  const partial = portrait.subarray(0, Math.floor(portrait.length * 0.75));
+  await writeFile(file, partial);
+  expect(await loadProfilePhoto(file)).toBeNull();
+
+  await writeFile(file, Buffer.concat([partial, Buffer.from([0xff, 0xd9])]));
+  expect(await loadProfilePhoto(file)).toBeNull();
 });
 
 async function checkPortrait(page: Page) {
