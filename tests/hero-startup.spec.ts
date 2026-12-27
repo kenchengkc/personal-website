@@ -59,6 +59,28 @@ test("hero does not hide or move when JavaScript hydrates", async ({ page }) => 
   expect(Math.max(...samples.map(sample => sample.y)) - Math.min(...samples.map(sample => sample.y))).toBeLessThan(1);
 });
 
+test("the mobile artwork stays in place while the heading font loads", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/*.woff2*", async route => {
+    await gate;
+    await route.continue();
+  });
+  const art = page.locator(".hero-binary-art");
+  const position = () => art.evaluate(element => element.getBoundingClientRect().top);
+  let before: number;
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(art).toBeVisible();
+    before = await position();
+  } finally {
+    release();
+  }
+  await page.evaluate(() => document.fonts.ready);
+  expect(Math.abs(await position() - before)).toBeLessThan(1);
+});
+
 test("the poster stays visible while the digit atlas loads", async ({ page }) => {
   let release!: () => void;
   const ready = new Promise<void>(resolve => { release = resolve; });
