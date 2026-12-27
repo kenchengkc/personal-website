@@ -7,6 +7,20 @@ import { Projects } from "@/components/sections/Projects";
 import { BlogList } from "@/components/sections/BlogList";
 import { Contact } from "@/components/sections/Contact";
 import { Footer } from "@/components/sections/Footer";
+import "./project-artwork.css";
+import "./animated-artwork.css";
+import "./amazon-artwork.css";
+import "./model-artwork.css";
+import "./mlflow-artwork.css";
+import "./study-figures.css";
+import "./speed-artwork.css";
+import "./cvrp-artwork.css";
+import "./product-flow-artwork.css";
+import "./product-browser-preview.css";
+import "./artwork-window.css";
+import "./portfolio.css";
+import "./skills.css";
+import "./publications.css";
 
 export default function HomePage() {
   return (

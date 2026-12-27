@@ -171,7 +171,9 @@ export function Projects() {
     function prepare() {
       if (document.readyState !== "complete") return;
       if (brain && brain.dataset.ready !== "true" && brain.dataset.phase !== "complete") return;
-      prepareFigures(sectionRef.current);
+      // Phones keep the embedded first frames until the visitor chooses a
+      // tab. Warming every hidden figure here competes with the moving rain.
+      if (window.matchMedia("(min-width: 721px)").matches) prepareFigures(sectionRef.current);
       // Keep layout off the initial render and out of the click handler.
       const warmPanels = () => sectionRef.current?.setAttribute("data-prepared", "");
       if (window.requestIdleCallback) idle = window.requestIdleCallback(warmPanels);

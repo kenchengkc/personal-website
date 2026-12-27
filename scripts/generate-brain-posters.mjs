@@ -34,15 +34,15 @@ try {
     const { BRAIN_ASSET_PATH } = window.require("brain-assets");
     return { path: BRAIN_ASSET_PATH, source: image.toDataURL(), width: image.width, tiles };
   });
-  const output = new URL(`../public${atlas.path}/`, import.meta.url);
-  await mkdir(output, { recursive: true });
   const source = Buffer.from(atlas.source.split(",")[1], "base64");
 
   const retina = await sharp(source).webp({ quality: 85, alphaQuality: 100, effort: 6 }).toBuffer();
-  const small = await sharp(retina).resize(atlas.width / 2).webp({ quality: 90, alphaQuality: 100, effort: 6 }).toBuffer();
+  const small = await sharp(retina).resize(atlas.width / 2).webp({ quality: 76, alphaQuality: 65, effort: 6 }).toBuffer();
 
   // Render posters with the same compressed sheet and source rectangles as the page.
   for (const scale of [1, 2]) {
+    const output = new URL(`../public${atlas.path[scale]}/`, import.meta.url);
+    await mkdir(output, { recursive: true });
     const sheet = scale === 1 ? small : retina;
     const frames = await page.evaluate(async ({ tiles, url, scale }) => {
       const { ASSEMBLY_DURATION, BRAIN_WIDTH, BRAIN_HEIGHT } = window.require("brain-particles");
@@ -84,7 +84,7 @@ try {
         flatContext.fillStyle = "#14202c";
         flatContext.fillRect(0, 0, flattened.width, flattened.height);
         flatContext.drawImage(canvas, 0, 0);
-        frames[name] = flattened.toDataURL("image/webp", .9);
+        frames[name] = flattened.toDataURL("image/webp", scale === 1 ? .78 : .9);
       }
       canvas.remove();
       return frames;

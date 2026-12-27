@@ -50,8 +50,10 @@
 .portfolio-fallback { display: flex; align-items: center; gap: 30px; border-bottom: 1px solid var(--line); margin-bottom: 30px; }
 .portfolio-fallback a { display: inline-flex; align-items: center; padding: 12px 0; min-height: 48px; color: var(--ink-2); font-size: 16px; font-weight: 500; }
 .portfolio-panel[hidden] { display: none; }
-/* Retain each grid's layout between visits without painting it or taking up space. */
-.portfolio-gallery[data-prepared] .portfolio-panel[hidden] { display: block; height: 0; overflow: clip; visibility: hidden; }
+/* On phones a hidden but laid-out panel can still trigger lazy image loads. */
+@media (min-width: 721px) {
+  .portfolio-gallery[data-prepared] .portfolio-panel[hidden] { display: block; height: 0; overflow: clip; visibility: hidden; }
+}
 @media (prefers-reduced-motion: no-preference) {
   .portfolio-panel:not([hidden]) .portfolio-grid { animation: portfolio-grid-in 180ms ease-out; }
   .portfolio-details[open] > .portfolio-description { animation: portfolio-panel-in 260ms ease-out; }
@@ -280,6 +282,7 @@
 }
 /* Three tabs no longer fit count pills on the narrowest phones, so the counts return to plain figures. */
 @media (max-width: 360px) {
+  .hero-links { column-gap: 12px; }
   .portfolio-tabs a { gap: 6px; }
   .portfolio-tab-count, .portfolio-tabs a[aria-selected="true"] .portfolio-tab-count { min-width: 0; padding: 0; background: none; }
 }
