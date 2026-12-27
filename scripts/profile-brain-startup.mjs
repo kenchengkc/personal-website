@@ -6,17 +6,23 @@ import { chromium } from "@playwright/test";
 // node scripts/profile-brain-startup.mjs /tmp/brain-audit [CPU slowdown, default 4]
 const output = resolve(process.argv[2] ?? "/tmp/brain-audit");
 const slowdown = Number(process.argv[3] ?? 4);
+const mobile = process.env.AUDIT_MOBILE === "1";
 const traceTiles = process.env.AUDIT_TILES === "1";
 const url = process.env.AUDIT_URL ?? "http://localhost:3001";
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch();
 try {
-  const page = await browser.newPage({ viewport: { width: 1440, height: 1400 }, deviceScaleFactor: 2 });
+  const page = await browser.newPage(mobile
+    ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
+    : { viewport: { width: 1440, height: 1400 }, deviceScaleFactor: 2 });
   const client = await page.context().newCDPSession(page);
   await client.send("Network.enable");
   await client.send("Network.setCacheDisabled", { cacheDisabled: true });
   await client.send("Emulation.setCPUThrottlingRate", { rate: slowdown });
-  await client.send("Network.emulateNetworkConditions", { offline: false, latency: 80, downloadThroughput: 1250000, uploadThroughput: 1250000 });
+  const network = mobile
+    ? { latency: 110, downloadThroughput: 200000, uploadThroughput: 100000 }
+    : { latency: 80, downloadThroughput: 1250000, uploadThroughput: 1250000 };
+  await client.send("Network.emulateNetworkConditions", { offline: false, ...network });
   await page.addInitScript(({ traceTiles }) => {
     const audit = window.brainAudit = { frames: [], paints: [], longTasks: [], shifts: [], jumps: [], setupStart: 0 };
     new PerformanceObserver(list => { for (const entry of list.getEntries()) audit.longTasks.push({ t: entry.startTime, duration: entry.duration }); }).observe({ type: "longtask", buffered: true });
@@ -56,6 +62,7 @@ try {
       const art = document.querySelector(".hero-binary-art");
       const canvas = document.querySelector(".hero-brain-canvas");
       const poster = document.querySelector(".hero-brain-poster");
+      if (!audit.calendarReadyMs && document.querySelector(".github-weeks svg")) audit.calendarReadyMs = performance.now();
       if (art && canvas && poster) {
         audit.frames.push({ t: performance.now(), rafTime: time, dt: last ? time - last : 0, phase: art.dataset.phase, ready: art.dataset.ready, artY: art.getBoundingClientRect().top + scrollY, width: canvas.getBoundingClientRect().width, posterDecoded: poster.complete && poster.naturalWidth > 0, canvasOpacity: getComputedStyle(canvas).opacity, posterVisibility: getComputedStyle(poster).visibility });
       }
@@ -73,7 +80,29 @@ try {
   const times = audit.frames.filter(frame => frame.ready && frame.phase !== "complete").map(frame => frame.dt).sort((a, b) => a - b);
   const firstReady = audit.frames.find(frame => frame.ready);
   const visiblePops = audit.jumps.filter(jump => jump.phase === "raining" && jump.from < 588 && jump.from + 124 > 12);
-  const summary = { slowdown, frames: audit.frames.length, artworkWaitMs: audit.paints[0].t - audit.setupStart, firstReadyMs: firstReady?.t, posterDecodedAtHandoff: firstReady?.posterDecoded, medianFrameMs: times[Math.floor(times.length * .5)], p95FrameMs: times[Math.floor(times.length * .95)], maxFrameMs: times.at(-1), framesOver34ms: times.filter(t => t > 34).length, longTaskCount: audit.longTasks.length, longestTaskMs: Math.max(...audit.longTasks.map(task => task.duration)), heroPositionRange: Math.max(...audit.frames.map(frame => frame.artY)) - Math.min(...audit.frames.map(frame => frame.artY)), visibleRainResets: traceTiles ? visiblePops.length : null };
+  const startup = await page.evaluate(() => ({
+    firstContentfulPaintMs: performance.getEntriesByName("first-contentful-paint")[0]?.startTime,
+    artworkBytes: performance.getEntriesByType("resource")
+      .filter(entry => new URL(entry.name).pathname.startsWith("/images/brain/"))
+      .reduce((sum, entry) => sum + entry.encodedBodySize, 0),
+  }));
+  const summary = {
+    mobile, slowdown, ...startup,
+    posterReadyMs: audit.frames.find(frame => frame.posterDecoded)?.t,
+    calendarReadyMs: audit.calendarReadyMs ?? null,
+    frames: audit.frames.length,
+    artworkWaitMs: audit.paints[0].t - audit.setupStart,
+    firstReadyMs: firstReady?.t,
+    posterDecodedAtHandoff: firstReady?.posterDecoded,
+    medianFrameMs: times[Math.floor(times.length * .5)],
+    p95FrameMs: times[Math.floor(times.length * .95)],
+    maxFrameMs: times.at(-1),
+    framesOver34ms: times.filter(t => t > 34).length,
+    longTaskCount: audit.longTasks.length,
+    longestTaskMs: Math.max(0, ...audit.longTasks.map(task => task.duration)),
+    heroPositionRange: Math.max(...audit.frames.map(frame => frame.artY)) - Math.min(...audit.frames.map(frame => frame.artY)),
+    visibleRainResets: traceTiles ? visiblePops.length : null,
+  };
   await writeFile(`${output}/timings.json`, JSON.stringify({ summary, ...audit }, null, 2));
   console.log(JSON.stringify(summary, null, 2));
 

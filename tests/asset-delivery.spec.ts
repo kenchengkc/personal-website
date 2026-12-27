@@ -9,7 +9,7 @@ test("the skill logos render from one shared SVG", async ({ page }) => {
   });
   await page.goto("/#skills");
   const logos = page.locator("#skills .skill-logo use");
-  expect(await logos.count()).toBeGreaterThan(0);
+  await expect(logos.first()).toBeAttached();
   await expect.poll(() => logos.evaluateAll(elements =>
     elements.filter(element => !(element as SVGUseElement).getBBox().width).map(element => element.getAttribute("href")),
   )).toEqual([]);
@@ -96,10 +96,15 @@ for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844
     const preloads = await page.locator('link[rel="preload"][as="font"]').evaluateAll(elements =>
       elements.map(element => (element as HTMLLinkElement).href),
     );
-    expect(preloads).toHaveLength(2);
-    expect(fonts).toHaveLength(2);
-    expect(new Set(fonts.map(url => new URL(url).pathname)).size).toBe(2);
-    expect(fonts.toSorted()).toEqual(preloads.toSorted());
+    // Only the text face is critical. The desktop ruler uses a second
+    // face, which should never be requested on the phone.
+    expect(preloads).toHaveLength(1);
+    expect(fonts).toContain(preloads[0]);
+    await page.locator("#work[data-prepared]").waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const expected = viewport.width === 390 ? 1 : 2;
+    expect(fonts).toHaveLength(expected);
+    expect(new Set(fonts.map(url => new URL(url).pathname)).size).toBe(expected);
     await context.close();
   });
 }
@@ -131,4 +136,22 @@ test("dedicated icons preserve their dimensions and use immutable versioned URLs
   // The original unversioned logo must remain replaceable between deployments.
   const original = await request.head("/images/kclogo.png");
   expect(original.headers()["cache-control"]).not.toContain("immutable");
+});
+
+test("on phones the hidden gallery and skills wait for a visit", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const images = new Set<string>();
+  page.on("request", request => {
+    const { pathname } = new URL(request.url());
+    if (/^\/(images\/(awards\/|skills\.svg)|media\/research\/)/.test(pathname)) images.add(pathname);
+  });
+  await page.goto("/");
+  await page.locator("#work[data-prepared]").waitFor();
+  await page.waitForLoadState("networkidle");
+  expect([...images]).toEqual([]);
+  await page.getByRole("tab", { name: "Awards" }).click();
+  await expect.poll(() => images.has("/images/awards/usaco-platinum-tree.webp")).toBe(true);
+  await expect.poll(() => images.has("/media/research/f1-optimized-pressure.webp")).toBe(true);
+  await page.locator("#skills").scrollIntoViewIfNeeded();
+  await expect.poll(() => images.has("/images/skills.svg")).toBe(true);
 });

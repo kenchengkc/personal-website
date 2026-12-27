@@ -1,7 +1,8 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ChartScatter, ChevronDown, Database } from "lucide-react";
+import { useFullPreview } from "@/components/projects/playback-preferences";
 import { ArrowUpRight } from "@/components/icons/Icons";
 import { studyLinks } from "@/data/portfolio";
 import { site } from "@/lib/site";
@@ -96,9 +97,12 @@ const skillLogos: Record<string, string> = {
 };
 
 export function Skills() {
+  const root = useRef<HTMLElement>(null);
+  const nearby = useFullPreview(root);
   const [expanded, setExpanded] = useState(false);
   return (
     <section
+      ref={root}
       className="narrative-section skills-section"
       id="skills"
       data-scroll-section
@@ -121,9 +125,11 @@ export function Skills() {
                     {skill === "SQL" && <Database className="skill-logo" strokeWidth={1.75} aria-hidden />}
                     {skill === "pgvector" && <ChartScatter className="skill-logo" aria-hidden />}
                     {skillLogos[skill] && (
-                      <svg className="skill-logo" aria-hidden="true">
-                        <use href={`/images/skills.svg#${skillLogos[skill]}`} />
-                      </svg>
+                      <span className="skill-logo" aria-hidden="true">
+                        {nearby
+                          ? <svg><use href={`/images/skills.svg#${skillLogos[skill]}`} /></svg>
+                          : <noscript><svg><use href={`/images/skills.svg#${skillLogos[skill]}`} /></svg></noscript>}
+                      </span>
                     )}
                     <span title={shortLabels[skill] && !expanded ? skill : undefined}>
                       {expanded ? skill : shortLabels[skill] ?? skill}

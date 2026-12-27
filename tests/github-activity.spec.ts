@@ -22,6 +22,30 @@ test("a six-month window ending on August 31 starts on March 1", () => {
   expect(throughAugust[sixMonthStart(throughAugust)].date).toBe("2025-03-01");
 });
 
+test("mobile starts one calendar request before hydration and reuses it for the tiles", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let release!: () => void;
+  const ready = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/_next/static/**/*.js", async route => {
+    await ready;
+    await route.continue();
+  });
+  let requests = 0;
+  await page.route("**/api/github-activity", route => {
+    requests++;
+    return route.fulfill({ json: days });
+  });
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(page.locator("#github-activity")).toHaveAttribute("aria-busy", "true");
+    await expect.poll(() => requests).toBe(1);
+  } finally {
+    release();
+  }
+  await expect(page.locator("#github-activity svg path[data-level]")).toHaveCount(5);
+  expect(requests).toBe(1);
+});
+
 for (const width of [1440, 390, 320]) {
   test(`GitHub activity above Projects shows the correct dates and total at ${width}px`, async ({ page }) => {
     const mobile = width <= 640;

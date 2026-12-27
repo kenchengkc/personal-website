@@ -33,7 +33,13 @@ test("hero does not hide or move when JavaScript hydrates", async ({ page }) => 
   });
   await page.goto("/", { waitUntil: "commit" });
   await expect(page.locator(".hero-copy")).toBeVisible();
-  await page.evaluate(() => document.fonts.ready);
+  // With scripts deliberately stalled, WebKit may wait for window.load
+  // before resolving fonts.ready. Wait for the actual hero face instead.
+  await page.locator(".hero-copy h1").evaluate(async heading => {
+    const style = getComputedStyle(heading);
+    const [primary] = style.fontFamily.split(",");
+    await document.fonts.load(`${style.fontWeight} ${style.fontSize} ${primary}`);
+  });
   await page.evaluate(() => {
     const samples: { y: number; opacity: number }[] = [];
     (window as unknown as { heroSamples: typeof samples }).heroSamples = samples;
@@ -51,6 +57,28 @@ test("hero does not hide or move when JavaScript hydrates", async ({ page }) => 
   const samples = await page.evaluate(() => (window as unknown as { heroSamples: { y: number; opacity: number }[] }).heroSamples);
   expect(Math.min(...samples.map(sample => sample.opacity))).toBe(1);
   expect(Math.max(...samples.map(sample => sample.y)) - Math.min(...samples.map(sample => sample.y))).toBeLessThan(1);
+});
+
+test("the mobile artwork stays in place while the heading font loads", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/*.woff2*", async route => {
+    await gate;
+    await route.continue();
+  });
+  const art = page.locator(".hero-binary-art");
+  const position = () => art.evaluate(element => element.getBoundingClientRect().top);
+  let before: number;
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(art).toBeVisible();
+    before = await position();
+  } finally {
+    release();
+  }
+  await page.evaluate(() => document.fonts.ready);
+  expect(Math.abs(await position() - before)).toBeLessThan(1);
 });
 
 test("the poster stays visible while the digit atlas loads", async ({ page }) => {

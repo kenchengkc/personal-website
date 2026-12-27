@@ -3,20 +3,6 @@ import localFont from "next/font/local";
 import { Analytics } from "@vercel/analytics/next";
 import { site } from "@/lib/site";
 import "./globals.css";
-import "./project-artwork.css";
-import "./animated-artwork.css";
-import "./amazon-artwork.css";
-import "./model-artwork.css";
-import "./mlflow-artwork.css";
-import "./study-figures.css";
-import "./speed-artwork.css";
-import "./cvrp-artwork.css";
-import "./product-flow-artwork.css";
-import "./product-browser-preview.css";
-import "./artwork-window.css";
-import "./portfolio.css";
-import "./skills.css";
-import "./publications.css";
 
 const manrope = localFont({
   src: "./fonts/manrope-latin.woff2",
@@ -28,6 +14,7 @@ const geistMono = localFont({
   src: "./fonts/geist-mono-latin.woff2",
   weight: "100 900",
   variable: "--font-mono",
+  preload: false,
   display: "swap",
 });
 

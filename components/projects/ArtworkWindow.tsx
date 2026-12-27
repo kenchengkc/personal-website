@@ -40,7 +40,8 @@ export function ArtworkWindow({ name, title = name, study, className, children }
     const page = document.documentElement;
     const overflow = page.style.overflow;
     const gutter = page.style.scrollbarGutter;
-    page.style.setProperty("scrollbar-gutter", "stable");
+    // Reserving a new gutter shifts the preview on screens without one.
+    if (page.clientWidth < globalThis.innerWidth) page.style.setProperty("scrollbar-gutter", "stable");
     page.style.setProperty("overflow", "hidden");
     restorePage.current = () => {
       page.style.setProperty("overflow", overflow);

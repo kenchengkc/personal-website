@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { EarlyFetch, takeRequest, type EarlyRequest } from "@/components/EarlyFetch";
 import { ASSEMBLY_DURATION, BRAIN_HEIGHT, BRAIN_WIDTH } from "./brain-particles";
 import { createBrainRenderer } from "./brain-renderer";
-import { loadBrainAtlas } from "./load-brain-atlas";
+import { atlasUrl, loadBrainAtlas } from "./load-brain-atlas";
 import { BRAIN_ASSET_PATH, SMALL_POSTER_MEDIA, brainPosterMedia, type AtlasScale } from "./brain-assets";
 
 const PLAYBACK_RATE = 1.2;
@@ -11,6 +12,7 @@ const RETURN_MARGIN = 32;
 
 export function BinaryRainArtwork() {
   const ref = useRef<HTMLDivElement>(null);
+  const request = useRef<EarlyRequest>(null);
   const stageRef = useRef<HTMLPictureElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [still, setStill] = useState(false);
@@ -18,6 +20,7 @@ export function BinaryRainArtwork() {
   useEffect(() => {
     const node = ref.current;
     const stage = stageRef.current;
+    const early = request.current;
     const canvas = canvasRef.current;
     if (!node || !stage || !canvas) return;
 
@@ -113,7 +116,8 @@ export function BinaryRainArtwork() {
       }
       if (requestedScale === scale) return;
       requestedScale = scale;
-      loadBrainAtlas(scale).then(atlas => {
+      const smallSheet = takeRequest(early);
+      loadBrainAtlas(scale, scale === 1 ? smallSheet : undefined).then(atlas => {
         if (disposed || requestedScale !== scale) return atlas.image.close();
         requestedScale = undefined;
         if (reducedMotion.matches) return atlas.image.close();
@@ -217,8 +221,8 @@ export function BinaryRainArtwork() {
       prepareRenderer();
     }
 
-    // Prioritize the matching poster, then prepare the animation at its final
-    // resolution. The 2x desktop atlas is never requested by a small phone.
+    // The small sheet can already be in flight. Check the actual canvas
+    // dimensions before decoding in case the device has rotated.
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
     const observer = new IntersectionObserver(() => updateVisibility(), { threshold: [0, 1] });
@@ -247,16 +251,16 @@ export function BinaryRainArtwork() {
 
   return (
     <div ref={ref} className="hero-binary-art" data-phase="raining" aria-hidden="true">
-      {([1, 2] as const).map(scale => <link key={`rain-${scale}`} rel="preload" as="image" href={`${BRAIN_ASSET_PATH}/rain-${scale}x.webp`} media={brainPosterMedia("no-preference", scale)} fetchPriority="high" />)}
-      {([1, 2] as const).map(scale => <link key={`still-${scale}`} rel="preload" as="image" href={`${BRAIN_ASSET_PATH}/still-${scale}x.webp`} media={brainPosterMedia("reduce", scale)} fetchPriority="high" />)}
+      {([1, 2] as const).map(scale => <link key={`rain-${scale}`} rel="preload" as="image" href={`${BRAIN_ASSET_PATH[scale]}/rain-${scale}x.webp`} media={brainPosterMedia("no-preference", scale)} fetchPriority="high" />)}
+      {([1, 2] as const).map(scale => <link key={`still-${scale}`} rel="preload" as="image" href={`${BRAIN_ASSET_PATH[scale]}/still-${scale}x.webp`} media={brainPosterMedia("reduce", scale)} fetchPriority="high" />)}
       <picture className="hero-brain-stage" ref={stageRef}>
-        <source media={still ? SMALL_POSTER_MEDIA : brainPosterMedia("reduce", 1)} srcSet={`${BRAIN_ASSET_PATH}/still-1x.webp`} />
-        <source media={still ? undefined : "(prefers-reduced-motion: reduce)"} srcSet={`${BRAIN_ASSET_PATH}/still-2x.webp`} />
-        <source media={SMALL_POSTER_MEDIA} srcSet={`${BRAIN_ASSET_PATH}/rain-1x.webp`} />
+        <source media={still ? SMALL_POSTER_MEDIA : brainPosterMedia("reduce", 1)} srcSet={`${BRAIN_ASSET_PATH[1]}/still-1x.webp`} />
+        <source media={still ? undefined : "(prefers-reduced-motion: reduce)"} srcSet={`${BRAIN_ASSET_PATH[2]}/still-2x.webp`} />
+        <source media={SMALL_POSTER_MEDIA} srcSet={`${BRAIN_ASSET_PATH[1]}/rain-1x.webp`} />
         {/* Native picture URLs match the preload exactly, including on deployed builds. */}
         <img
           className={still ? "hero-brain-poster is-still" : "hero-brain-poster"}
-          src={`${BRAIN_ASSET_PATH}/rain-2x.webp`}
+          src={`${BRAIN_ASSET_PATH[2]}/rain-2x.webp`}
           alt=""
           width={BRAIN_WIDTH}
           height={BRAIN_HEIGHT}
@@ -265,6 +269,7 @@ export function BinaryRainArtwork() {
           decoding="async"
         />
       </picture>
+      <EarlyFetch ref={request} url={atlasUrl(1)} media={brainPosterMedia("no-preference", 1)} />
       <canvas ref={canvasRef} width={BRAIN_WIDTH} height={BRAIN_HEIGHT} className="hero-brain-canvas" />
     </div>
   );

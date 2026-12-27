@@ -2,9 +2,9 @@ import { expect, test } from "@playwright/test";
 import { BRAIN_ASSET_PATH } from "../components/hero/brain-assets";
 
 for (const profile of [
-  { name: "mobile Retina", viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, atlas: "atlas-1x.webp" },
-  { name: "desktop Retina", viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2, atlas: "atlas-2x.webp" },
-]) {
+  { name: "mobile Retina", viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, scale: 1 },
+  { name: "desktop Retina", viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2, scale: 2 },
+] as const) {
   test(`${profile.name} downloads one poster and the right atlas, preserving resolution through assembly`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: profile.viewport, deviceScaleFactor: profile.deviceScaleFactor });
     const page = await context.newPage();
@@ -36,7 +36,7 @@ for (const profile of [
 
       const atlasRequests = requests.filter(url => /\/atlas-/.test(url));
       const posterRequests = requests.filter(url => /\/(rain|still)-/.test(url));
-      expect(atlasRequests.map(url => new URL(url).pathname)).toEqual([`${BRAIN_ASSET_PATH}/${profile.atlas}`]);
+      expect(atlasRequests.map(url => new URL(url).pathname)).toEqual([`${BRAIN_ASSET_PATH[profile.scale]}/atlas-${profile.scale}x.webp`]);
       expect(posterRequests).toEqual([posterSource]);
       expect(new URL(posterSource).pathname).toMatch(/\/rain-[12]x\.webp$/);
 
@@ -118,11 +118,11 @@ for (const hash of ["work", "research"]) {
     await expect(page.locator(`#gallery-tab-${hash}`)).toHaveAttribute("aria-selected", "true");
     await expect(hero).toHaveAttribute("data-phase", "complete");
     await expect.poll(() => hero.evaluate(node => node.getBoundingClientRect().bottom)).toBeLessThan(0);
-    expect(requests).toEqual([`${BRAIN_ASSET_PATH}/rain-1x.webp`]);
+    expect(requests).toEqual([`${BRAIN_ASSET_PATH[1]}/rain-1x.webp`]);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     const poster = hero.locator("img");
     await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0 ? img.currentSrc : ""))
-      .toContain(`${BRAIN_ASSET_PATH}/still-1x.webp`);
+      .toContain(`${BRAIN_ASSET_PATH[1]}/still-1x.webp`);
     await expect(poster).toBeVisible();
     await expect(hero.locator("canvas")).toHaveCSS("opacity", "0");
     expect(requests.some(url => url.includes("/atlas-"))).toBe(false);
@@ -138,4 +138,42 @@ test("scrolling past the animation settles it without running a hidden assembly"
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await expect(hero.locator("canvas")).toHaveCSS("opacity", "1");
   await expect(hero).toHaveAttribute("data-phase", "complete");
+});
+
+test("mobile fetches the small atlas during script download and reuses it on hydration", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const sheets: string[] = [];
+  page.on("request", request => {
+    const { pathname } = new URL(request.url());
+    if (pathname.includes("/atlas-")) sheets.push(pathname);
+  });
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/_next/static/**/*.js", async route => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(page.locator(".hero-brain-poster")).toBeVisible();
+    await expect.poll(() => sheets).toEqual([`${BRAIN_ASSET_PATH[1]}/atlas-1x.webp`]);
+  } finally {
+    release();
+  }
+  await expect(page.locator(".hero-binary-art")).toHaveAttribute("data-ready", "true");
+  expect(sheets).toHaveLength(1);
+});
+
+test("mobile reduced motion only requests the finished artwork", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const requests: string[] = [];
+  page.on("request", request => {
+    const { pathname } = new URL(request.url());
+    if (pathname.startsWith("/images/brain/")) requests.push(pathname);
+  });
+  await page.goto("/");
+  await expect(page.locator(".hero-binary-art")).toHaveAttribute("data-phase", "complete");
+  await expect(page.locator(".hero-brain-poster")).toBeVisible();
+  expect(requests).toEqual([`${BRAIN_ASSET_PATH[1]}/still-1x.webp`]);
 });

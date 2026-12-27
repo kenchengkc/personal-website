@@ -92,6 +92,8 @@ Browser checks use Playwright. Install Chromium once with `pnpm exec playwright 
 
 To verify the profile photo and KC fallback across Chromium, Firefox, and WebKit, install the other engines once with `pnpm exec playwright install firefox webkit`, then run `pnpm test:avatar`. The checks cover the homepage and all three study headers on initial load, after a reload, and with images blocked.
 
-The hero draws each strand from a single image of pre-rendered digits. The browser loads one resolution and keeps the matching poster visible while the image decodes. When changing the artwork or its starting arrangement, bump the version in `components/hero/brain-assets.ts`, update the cache headers in `next.config.mjs`, and run `node scripts/generate-brain-posters.mjs` to regenerate both sizes and their posters.
+The hero draws each strand from a single image of pre-rendered digits. The browser loads one resolution and keeps the matching poster visible while the image decodes. When changing the artwork or its starting arrangement, bump both versioned paths in `components/hero/brain-assets.ts`, update the cache headers in `next.config.mjs`, and run `node scripts/generate-brain-posters.mjs` to regenerate both sizes and their posters.
 
 To inspect first-load animation frame timing and a frame-by-frame filmstrip, run a production server on port 3001, then `node scripts/profile-brain-startup.mjs /tmp/brain-audit 4`. The last argument sets CPU slowdown; use `1` for normal speed. `AUDIT_URL` overrides the server URL. Timing measurements and compositor recordings run separately to avoid screenshot overhead skewing the results.
+
+Set `AUDIT_MOBILE=1` to profile a 390 × 844 phone at 3× pixel density, 110 ms latency and 1.6 Mbps download speed. The report includes first contentful paint, the first decoded poster frame, the first animated frame, hero image bytes and the first frame with GitHub tiles. The calendar time is null if the tiles never load during the run.

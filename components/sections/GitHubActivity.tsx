@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent } from "react";
+import { EarlyFetch, takeRequest, type EarlyRequest } from "@/components/EarlyFetch";
 import { ArrowUpRight, GitHub } from "@/components/icons/Icons";
 import { useFullPreview } from "@/components/projects/playback-preferences";
 import { sixMonthStart, type ContributionDay } from "@/lib/github-calendar";
@@ -12,6 +13,7 @@ const shortDayLabel = new Intl.DateTimeFormat("en-US", { month: "short", day: "n
 const monthLabel = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
 const number = new Intl.NumberFormat("en-US");
 const mobileQuery = "(max-width: 640px)";
+const calendarUrl = "/api/github-activity";
 
 function subscribeWidth(notify: () => void) {
   const media = window.matchMedia(mobileQuery);
@@ -50,6 +52,7 @@ function calendar(days: ContributionDay[], mobile: boolean) {
 
 export function GitHubActivity() {
   const root = useRef<HTMLElement>(null);
+  const request = useRef<EarlyRequest>(null);
   const tiles = useRef<SVGSVGElement>(null);
   const nearby = useFullPreview(root);
   const mobile = useSyncExternalStore(subscribeWidth, () => window.matchMedia(mobileQuery).matches, () => false);
@@ -60,9 +63,10 @@ export function GitHubActivity() {
     if (!nearby) return;
     const controller = new AbortController();
     async function load() {
-      const response = await fetch("/api/github-activity", { signal: controller.signal });
-      if (!response.ok) throw new Error("GitHub activity unavailable");
-      setDays(await response.json());
+      const response = await (takeRequest(request.current) ?? fetch(calendarUrl, { signal: controller.signal }));
+      if (!response?.ok) throw new Error("GitHub activity unavailable");
+      const calendar = await response.json();
+      if (!controller.signal.aborted) setDays(calendar);
     }
     void load().catch(() => {
       if (!controller.signal.aborted) setDays(null);
@@ -111,6 +115,7 @@ export function GitHubActivity() {
           {activeDay ? ` on ${formatDay(activeDay, mobile)}` : mobile ? " in 6 mo" : " in the last year"}
         </span>}
       </figcaption>
+      <EarlyFetch ref={request} url={calendarUrl} />
       <div className="github-calendar">
         {grid && days && sliderDay && <input type="range" min={grid.first} max={days.length - 1} value={active ?? days.length - 1}
           aria-label="GitHub contributions by day" aria-valuetext={`${contributions(sliderDay.count)} on ${formatDay(sliderDay)}`}
