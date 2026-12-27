@@ -1,4 +1,19 @@
+import { gzipSync } from "node:zlib";
 import { expect, test } from "@playwright/test";
+
+test("the homepage heading fits in the first 14 KiB of compressed HTML", async ({ request }) => {
+  const response = await request.get("/");
+  const html = await response.text();
+  const end = html.indexOf("</h1>");
+  expect(end).toBeGreaterThan(0);
+  const intro = html.slice(0, end + "</h1>".length);
+  expect(intro).not.toContain("data:image/jpeg;base64,");
+  expect(intro).not.toContain(".portfolio-grid{");
+  // Measure the production inline CSS. The dev server injects its own tooling.
+  if (intro.includes('data-precedence="next"')) {
+    expect(gzipSync(intro).byteLength).toBeLessThan(14 * 1024);
+  }
+});
 
 test("the initial document uses soft Mist before external styles or scripts load", async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });

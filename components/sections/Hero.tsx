@@ -3,7 +3,7 @@ import { BinaryRainArtwork } from "@/components/hero/BinaryRainArtwork";
 import { ArrowUpRight, GitHub, LinkedIn, Resume, Scholar } from "@/components/icons/Icons";
 import { site } from "@/lib/site";
 
-export function Hero() {
+export function Hero({ children }: { children: React.ReactNode }) {
   return (
     <section
       className="hero"
@@ -56,6 +56,7 @@ export function Hero() {
       </div>
 
       <BinaryRainArtwork />
+      {children}
     </section>
   );
 }

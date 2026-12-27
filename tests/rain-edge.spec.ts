@@ -32,6 +32,21 @@ async function countRainAtBottom(page: Page, frame: Locator) {
   }, strip.toString("base64"));
 }
 
+test("mobile shows rain without external artwork and respects reduced motion", async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
+  await page.route("**/images/brain/**", route => route.abort());
+  try {
+    await page.goto("/");
+    const frame = page.locator(".hero-binary-art");
+    await expect(page.locator("h1")).toBeVisible();
+    await expect.poll(() => countRainAtBottom(page, frame)).toBeGreaterThan(5);
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(frame).toHaveCSS("background-image", "none");
+  } finally {
+    await page.close();
+  }
+});
+
 for (const width of [1440, 390]) {
   test(`the poster and moving rain reach the bottom of the frame at ${width}px`, async ({ page }) => {
     // Keep the whole frame visible without triggering scroll-driven assembly.
