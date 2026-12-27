@@ -37,7 +37,8 @@ test("hero does not hide or move when JavaScript hydrates", async ({ page }) => 
   // before resolving fonts.ready. Wait for the actual hero face instead.
   await page.locator(".hero-copy h1").evaluate(async heading => {
     const style = getComputedStyle(heading);
-    await document.fonts.load(`${style.fontWeight} ${style.fontSize} ${style.fontFamily}`);
+    const [primary] = style.fontFamily.split(",");
+    await document.fonts.load(`${style.fontWeight} ${style.fontSize} ${primary}`);
   });
   await page.evaluate(() => {
     const samples: { y: number; opacity: number }[] = [];
