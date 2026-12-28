@@ -28,9 +28,8 @@ export function Contact() {
         <h2 className="section-kicker">Contact</h2>
 
         <p className="contact-intro">
-          I’d love to hear about 2028 new grad SWE or quant developer roles at AI
-          labs, trading firms, and hedge funds, as well as open-source projects
-          I can contribute to.
+          I’m always happy to connect with people working on AI, quantitative
+          trading, or open-source software.
         </p>
 
         <div className="contact-email-row">
