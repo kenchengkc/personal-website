@@ -9,6 +9,7 @@ import { StudyHeader } from "@/components/studies/StudyHeader";
 import { StudyIllustration } from "@/components/studies/StudyIllustration";
 import styles from "@/components/studies/study.module.css";
 import { site } from "@/lib/site";
+import { quantivReplay } from "@/data/portfolio";
 
 const studies = [
   {
@@ -44,11 +45,12 @@ const studies = [
     name: "Quantiv",
     category: "work",
     title: "How far will a stock move?",
-    description: "Quantiv forecasts the size of a stock’s move after earnings. Across 130,236 comparisons, its weighted mean absolute error was 17.7% lower than the benchmarks.",
-    method: "Each point shows the mean absolute gap between the forecast and the actual move, in percentage points. I compared each prediction with a benchmark for the same observation. The two groups contain different stocks. The validation report rounds each value independently.",
+    description: quantivReplay,
+    method: "Each point shows the mean absolute error in percentage points for the original benchmark and the model at the same lead time. A single earnings event can appear at several lead times. The replay also calibrates each benchmark by lead time using earlier reports. The validation report rounds each value independently.",
     Experiment: QuantivExperiment,
     sources: [
       ["Validation report", site.links.quantivValidation],
+      ["Calibration method", `${site.links.quantivRepo}/blob/main/docs/PAIRED_BENCHMARKS.md`],
       ["Forecast calendar", site.links.quantiv],
       ["Source code", site.links.quantivRepo],
     ],

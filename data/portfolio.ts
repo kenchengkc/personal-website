@@ -40,6 +40,9 @@ export const studyLinks = {
   quantiv: { href: "/projects/quantiv", label: "Compare forecast errors" },
 };
 
+export const quantivReplay =
+  "In an exploratory replay of 130,236 matched forecasts across 7,592 earnings events, my LightGBM models reduced mean absolute error by 17.70% against the original benchmarks and 4.62% after calibration.";
+
 export const featuredProjects: FeaturedProject[] = [
   {
     name: "Amazon",
@@ -80,10 +83,10 @@ export const featuredProjects: FeaturedProject[] = [
     date: "Jul 2025 – Present",
     summary:
       "I built Quantiv to estimate how far a stock might move after earnings. It saves each forecast before the announcement so readers can check it against what happened.",
-    highlight:
-      "I trained LightGBM models for 25 lead times. Across 130,236 comparisons on held-out data, they cut weighted mean absolute error by 17.7% relative to forecasts based on options prices or past earnings moves.",
+    highlight: quantivReplay,
     detailsLabel: "Method and sources",
     details: [
+      "I trained models for 25 lead times. For each lead time, I calibrated the options and historical benchmarks separately using earlier earnings reports.",
       "Before Broadcom reported on December 9, 2026, Quantiv estimated a 7.2% move in either direction. Options prices implied 12.8%. The stock rose 2.0%.",
       "A nightly job checks that the calendar and company pages show the same forecasts before publishing them together. If a check fails, readers keep seeing the last verified release.",
     ],

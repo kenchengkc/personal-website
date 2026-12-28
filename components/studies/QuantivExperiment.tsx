@@ -114,8 +114,8 @@ function ForecastComparison({ days, choose }: Pick<ForecastProps, "days" | "choo
       })}
     </Comparison>
     <StudyFinding title="Why two benchmarks?">
-      Where options trade, their prices imply an expected move. For the other stocks I used past earnings moves.
-      The two groups have different samples, so I compare Quantiv with each benchmark separately.
+      These charts compare Quantiv with uncalibrated forecasts. Where options quotes qualified, I used the
+      move implied by their prices. Otherwise I used the median absolute move over up to four prior reports.
     </StudyFinding>
   </>;
 }

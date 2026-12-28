@@ -1,99 +1,50 @@
-# Ken Cheng: personal site
+# [Ken Cheng](https://kencheng.me)
 
-Portfolio and landing site for **kencheng.me**: Columbia CS, Creative Machines Lab,
-projects (Quantiv, FDRE, Embers), research, publications, optional MDX posts, resume
-download, and a contact form backed by **Resend**.
+My portfolio includes three interactive studies. Each lets you inspect the underlying measurements and share a selected comparison.
 
-The UI is mostly bespoke CSS (see `app/globals.css`, `v2-*` layout) with
-**Tailwind** used for PostCSS, theme tokens, and a few utilities. **Next.js
-16** (App Router), **React 19**, and **TypeScript**. Blog posts use
-**gray-matter** for front matter and **next-mdx-remote** to render MDX.
-
-There is an **F1-inspired** hero (racing line + car silhouette), a **lights-out**
-intro, starfield background, and **Vercel Analytics** in production.
+- [MLflow](https://kencheng.me/projects/mlflow) compares query plans for two queues of one million traces.
+- [Aster](https://kencheng.me/projects/aster) compares simulation costs on a CPU and an A100 GPU.
+- [Quantiv](https://kencheng.me/projects/quantiv) shows forecast errors at 25 lead times before earnings. The charts use the original benchmarks. The [historical replay](https://github.com/kenchengkc/quantiv/blob/main/docs/PAIRED_BENCHMARKS.md) also measures the effect of calibration.
 
 ## Development
 
-```bash
-pnpm install
+```sh
+pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-Open `http://localhost:3000`.
+Open [localhost:3000](http://localhost:3000). To send messages through the contact form, copy [.env.example](.env.example) to `.env.local` and configure a Resend key, verified sender and recipient. The rest of the site runs without them.
 
-Build uses webpack (`next build --webpack`) per `package.json`.
+| Change | Start here |
+| --- | --- |
+| Projects, measurements, publications and sources | [Portfolio data](data/portfolio.ts) |
+| Links and résumé | [Site settings](lib/site.ts) |
+| Homepage and gallery | [Page](app/page.tsx), [sections](components/sections), [artwork](components/projects) |
+| Interactive studies | [Study routes](app/projects/%5Bslug%5D/page.tsx), [controls and charts](components/studies) |
+| Optional MDX posts | [Blog](content/blog), [front matter](lib/blog.ts) |
 
-## Environment
+## Verification
 
-```bash
-cp .env.example .env.local
-```
-
-| Variable             | Purpose                                      |
-| -------------------- | -------------------------------------------- |
-| `RESEND_API_KEY`     | API key for the contact form                 |
-| `CONTACT_TO_EMAIL`  | Inbox that receives submissions              |
-| `CONTACT_FROM_EMAIL` | Verified sender (domain or `onboarding@resend.dev` for tests) |
-
-Set the same values in the Vercel project for production.
-
-## Where content lives
-
-| Area | Location |
-| ---- | -------- |
-| Site copy, links, resume path | `lib/site.ts` |
-| Homepage sections (hero, about, projects, contact, etc.) | `components/sections/*.tsx`. Project metrics, descriptions, research, and publication records live in **`data/portfolio.ts`**. |
-| Publications strip on the homepage | **`components/sections/BlogList.tsx`** (static list; links out to papers) |
-| Long-form posts under `/blog` | **`content/blog/*.mdx`** (or `.md`) with YAML front matter |
-| Contact API | `app/api/contact/route.ts` |
-
-Example front matter for `content/blog/your-post.mdx`:
-
-```mdx
----
-title: "Post title"
-date: "2026-05-07"
-summary: "Short summary."
-tags: ["ML", "Systems"]
----
-
-Post body…
-```
-
-Static files (logos, project media, PDF resume, credentials) live under
-**`public/`** (e.g. `public/resume/`, `public/images/`, `public/media/`). Paths
-are referenced as URLs from `/…` in components and `lib/site.ts`.
-
-The September 30, 2026 content sync uses both the ML/data and software engineering
-resumes. The main resume download is the software engineering version.
-Preserve the newer project documentation behind the
-Wasserstein and Aster entries when a shorter resume omits those findings. Keep
-evaluation qualifications with the results: Quantiv's 31% weighted mean absolute
-error improvement is from development validation; Amazon's comparison-time
-reduction is survey-based; retrieval quality, latency, and storage figures describe
-specific benchmarks. The lab's detector is implemented, with scientific evaluation
-still pending. Previously removed awards should not be restored during resume syncs.
-
-## Checks
-
-```bash
+```sh
 pnpm typecheck
 pnpm lint
 pnpm build
+pnpm exec playwright install chromium --only-shell
 pnpm test:e2e
 ```
 
-## Deployment
+Playwright starts the site when needed. For profile photo fallback checks across all three browser engines, install Firefox and WebKit with `pnpm exec playwright install firefox webkit`, then run `pnpm test:avatar`.
 
-Configured for **Vercel** (`vercel.json`). Add the Resend-related env vars in
-the dashboard and redeploy after changes.
+## First paint and animation
 
-Browser checks use Playwright. Install Chromium once with `pnpm exec playwright install chromium --only-shell`. The test commands start the local server when needed.
+The homepage inlines a small rain preview and places gallery styles after the introduction. Each screen downloads one poster and a matching sheet of digits. The poster stays visible while the sheet decodes. The [GitHub activity route](app/api/github-activity/route.ts) validates each calendar before caching it.
 
-To verify the profile photo and KC fallback across Chromium, Firefox, and WebKit, install the other engines once with `pnpm exec playwright install firefox webkit`, then run `pnpm test:avatar`. The checks cover the homepage and all three study headers on initial load, after a reload, and with images blocked.
+When the artwork changes, update the versioned paths in [brain-assets.ts](components/hero/brain-assets.ts) and [next.config.mjs](next.config.mjs). Run `node scripts/generate-brain-posters.mjs` to rebuild both resolutions.
 
-The hero draws each strand from a single image of pre-rendered digits. The browser loads one resolution and keeps the matching poster visible while the image decodes. When changing the artwork or its starting arrangement, bump both versioned paths in `components/hero/brain-assets.ts`, update the cache headers in `next.config.mjs`, and run `node scripts/generate-brain-posters.mjs` to regenerate both sizes and their posters.
+After a production build, run `pnpm start --port 3001`. In another terminal, capture first paint, the first animated frame, GitHub tile timing and a filmstrip on a simulated 390 × 844 phone.
 
-To inspect first-load animation frame timing and a frame-by-frame filmstrip, run a production server on port 3001, then `node scripts/profile-brain-startup.mjs /tmp/brain-audit 4`. The last argument sets CPU slowdown; use `1` for normal speed. `AUDIT_URL` overrides the server URL. Timing measurements and compositor recordings run separately to avoid screenshot overhead skewing the results.
+```sh
+AUDIT_MOBILE=1 node scripts/profile-brain-startup.mjs /tmp/brain-audit 4
+```
 
-Set `AUDIT_MOBILE=1` to profile a 390 × 844 phone at 3× pixel density, 110 ms latency and 1.6 Mbps download speed. The report includes first contentful paint, the first decoded poster frame, the first animated frame, hero image bytes and the first frame with GitHub tiles. The calendar time is null if the tiles never load during the run.
+The last argument controls CPU slowdown. Use `1` for normal speed, omit `AUDIT_MOBILE` for desktop, or set `AUDIT_URL` to profile a different deployment.
