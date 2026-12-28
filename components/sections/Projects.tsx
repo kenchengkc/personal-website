@@ -97,10 +97,15 @@ export function Projects() {
   useEffect(() => {
     const section = sectionRef.current!;
     const panel = section.querySelector("#portfolio-work")!;
+    // A tall desktop can show the first row on arrival. Sharpen its previews
+    // after the initial page load, or immediately if the visitor gets there.
+    const prepareWork = panels.work.prepare;
     const observer = new IntersectionObserver(entries => {
       if (!entries.some(entry => entry.isIntersecting)) return;
-      panels.work.prepare();
       observer.disconnect();
+      if (window.scrollY > 0 || document.readyState === "complete") return prepareWork();
+      window.addEventListener("load", prepareWork, { once: true });
+      window.addEventListener("scroll", prepareWork, { once: true, passive: true });
     });
     observer.observe(panel);
     section.dataset.prepared = "";
@@ -112,10 +117,13 @@ export function Projects() {
       if (!button?.closest(".portfolio-panel:not([data-interactive])")) return;
       event.stopPropagation();
       pendingButton.current = button;
+      if (panel.contains(button)) prepareWork();
     }
     window.addEventListener("click", rememberTap, true);
     return () => {
       observer.disconnect();
+      window.removeEventListener("scroll", prepareWork);
+      window.removeEventListener("load", prepareWork);
       window.removeEventListener("click", rememberTap, true);
     };
   }, [panels]);
@@ -183,7 +191,11 @@ export function Projects() {
               aria-selected={category === name} aria-controls={panelId(name)} tabIndex={category === name ? 0 : -1}
               aria-describedby={`gallery-count-${name}`}
               onPointerEnter={() => panels[name].prepare()} onFocus={() => panels[name].prepare()}
-              onClick={event => { event.preventDefault(); selectCategory(name); }} onKeyDown={event => handleKey(event, index)}>
+              onClick={event => {
+                if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                event.preventDefault();
+                selectCategory(name);
+              }} onKeyDown={event => handleKey(event, index)}>
               {categoryLabels[name]}<span className="portfolio-tab-count" aria-hidden="true">{categoryCounts[name]}</span>
               <span id={`gallery-count-${name}`} hidden>{categoryCounts[name]} {name === "awards" ? "awards" : "projects"}</span>
             </a>

@@ -3,7 +3,8 @@ import { BRAIN_ASSET_PATH } from "../components/hero/brain-assets";
 
 for (const profile of [
   { name: "mobile Retina", viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, scale: 1 },
-  { name: "desktop Retina", viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2, scale: 2 },
+  { name: "desktop Retina", viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 2, scale: 1 },
+  { name: "stacked Retina", viewport: { width: 1100, height: 1000 }, deviceScaleFactor: 2, scale: 2 },
 ] as const) {
   test(`${profile.name} downloads one poster and the right atlas, preserving resolution through assembly`, async ({ browser }) => {
     const context = await browser.newContext({ viewport: profile.viewport, deviceScaleFactor: profile.deviceScaleFactor });
@@ -84,7 +85,7 @@ test("a failed mobile atlas does not discard a newer desktop atlas request", asy
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await smallRequested;
     const largeRequested = page.waitForRequest("**/images/brain/*/atlas-2x.webp*");
-    await page.setViewportSize({ width: 1440, height: 1000 });
+    await page.setViewportSize({ width: 1100, height: 1000 });
     await largeRequested;
 
     const smallFailed = page.waitForEvent("requestfailed", request => /\/atlas-1x\.webp/.test(request.url()));

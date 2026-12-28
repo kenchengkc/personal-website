@@ -107,7 +107,8 @@ test("play from a visible footer brings a covered recording back into view", asy
 });
 
 test("a fractional pixel at the viewport edge cannot keep a decoder loaded", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
+  // Leave enough room above the first recording to scroll it fully away.
+  await page.setViewportSize({ width: 1440, height: 800 });
   await page.goto("/#work");
   await expectOnlyPlaying(page, "quantiv");
   const video = player(page, "quantiv");

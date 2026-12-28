@@ -80,9 +80,11 @@ export function ArtworkWindow({ name, title = name, study, className, children }
   }, [expanded]);
 
   return <div ref={host} className={className ? `artwork-window-host ${className}` : "artwork-window-host"} data-window={name.toLowerCase()}>
+    {/* WebKit otherwise puts the inline frame before Expand in the tab order. */}
     <dialog
       ref={dialog}
       open
+      tabIndex={expanded ? undefined : -1}
       className="artwork-window-dialog"
       role={expanded ? "dialog" : "presentation"}
       aria-label={expanded ? `${name} enlarged preview` : undefined}

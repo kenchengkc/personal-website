@@ -213,8 +213,7 @@ export function BinaryRainArtwork() {
         // The user may beat PNG encoding, or a resize may finish offscreen.
         // Never layer the translucent digits over an earlier snapshot.
         discardFrame();
-        renderer.resize(stage!.getBoundingClientRect().width);
-        renderer.draw(elapsed, rainLeadIn);
+        if (renderer.resize(stage!.getBoundingClientRect().width)) renderer.draw(elapsed, rainLeadIn);
         if (!node!.dataset.ready) {
           node!.dataset.ready = "true";
           performance.mark("hero-ready");
@@ -251,6 +250,18 @@ export function BinaryRainArtwork() {
       prepareRenderer();
     }
 
+    // Moving a window between displays can change density without a resize.
+    // Each query stops matching once, so watch the new density on every move.
+    let resolution: MediaQueryList;
+    function watchResolution() {
+      resolution = window.matchMedia(`(resolution: ${window.devicePixelRatio}dppx)`);
+      resolution.addEventListener("change", onResolutionChange, { once: true });
+    }
+    function onResolutionChange() {
+      watchResolution();
+      resize();
+    }
+
     // A matching sheet can already be in flight. Check the actual canvas
     // dimensions before decoding in case the device has rotated.
     const resizeObserver = new ResizeObserver(resize);
@@ -260,7 +271,7 @@ export function BinaryRainArtwork() {
     window.addEventListener("scroll", handleScroll, { passive: true });
     reducedMotion.addEventListener("change", syncAnimation);
     document.addEventListener("visibilitychange", syncAnimation);
-    // A restored tab should get a fresh backing store if its pixel ratio changed.
+    watchResolution();
     window.addEventListener("resize", resize);
     document.fonts.ready.then(() => { if (!disposed) resize(); });
     syncAnimation();
@@ -271,6 +282,7 @@ export function BinaryRainArtwork() {
       discardFrame();
       cancelAnimationFrame(frame);
       observer.disconnect();
+      resolution.removeEventListener("change", onResolutionChange);
       window.removeEventListener("scroll", handleScroll);
       resizeObserver.disconnect();
       reducedMotion.removeEventListener("change", syncAnimation);

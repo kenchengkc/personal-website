@@ -47,7 +47,7 @@ test("hero does not hide or move when JavaScript hydrates", async ({ page }) => 
     await route.continue();
   });
   await page.goto("/", { waitUntil: "commit" });
-  await expect(page.locator(".hero-copy")).toBeVisible();
+  await expect(page.locator(".hero-copy h1")).toBeVisible();
   // With scripts deliberately stalled, WebKit may wait for window.load
   // before resolving fonts.ready. Wait for the actual hero face instead.
   await page.locator(".hero-copy h1").evaluate(async heading => {
@@ -60,7 +60,7 @@ test("hero does not hide or move when JavaScript hydrates", async ({ page }) => 
     (window as unknown as { heroSamples: typeof samples }).heroSamples = samples;
     const start = performance.now();
     function sample() {
-      const element = document.querySelector(".hero-copy")!;
+      const element = document.querySelector(".hero-copy h1")!;
       samples.push({ y: element.getBoundingClientRect().top, opacity: Number(getComputedStyle(element).opacity) });
       if (performance.now() - start < 2200) requestAnimationFrame(sample);
     }

@@ -2,11 +2,13 @@
 export const BRAIN_ASSET_PATH = { 1: "/images/brain/v4", 2: "/images/brain/v5" } as const;
 export type AtlasScale = 1 | 2;
 
-// The canvas caps device density at 2x; a 1000px poster covers small phones.
-export const SMALL_POSTER_MEDIA = "(max-width: 540px), (max-resolution: 1dppx)";
+// At the canvas's 2x density cap, 1000px covers both small phones and the
+// 486px desktop column. Match intro.css so the preload and picture agree.
+const desktopColumn = "(min-width: 1160px) and (min-height: 561px) and (hover: hover) and (pointer: fine)";
+export const SMALL_POSTER_MEDIA = `(max-width: 540px), (max-resolution: 1dppx), ${desktopColumn}`;
 export const brainPosterMedia = (motion: "reduce" | "no-preference", scale: AtlasScale) => scale === 1
-  ? `(prefers-reduced-motion: ${motion}) and (max-width: 540px), (prefers-reduced-motion: ${motion}) and (max-resolution: 1dppx)`
-  : `(prefers-reduced-motion: ${motion}) and (min-width: 541px) and (min-resolution: 1.001dppx)`;
+  ? SMALL_POSTER_MEDIA.split(", ").map(query => `(prefers-reduced-motion: ${motion}) and ${query}`).join(", ")
+  : `(prefers-reduced-motion: ${motion}) and (min-width: 541px) and (min-resolution: 1.001dppx) and (not (${desktopColumn}))`;
 
 // Short phone windows start with the artwork below the fold. Check its real
 // bounds after layout and let picture handle rotations even before hydration.

@@ -59,6 +59,27 @@ test("gallery categories support keyboard activation, deep links, reload, and br
   await expect(page.locator("#portfolio-work")).toBeVisible();
 });
 
+test("gallery anchors leave modified clicks to the browser", async ({ page }) => {
+  await page.goto("/#work");
+  await page.locator("#work[data-prepared]").waitFor();
+  const research = page.getByRole("tab", { name: "Research", exact: true });
+  const prevented = await research.evaluate(tab => {
+    // Check the site's handling before cancelling the browser's new tab or download.
+    const results: boolean[] = [];
+    for (const modifier of ["metaKey", "ctrlKey", "shiftKey", "altKey"]) {
+      window.addEventListener("click", event => {
+        results.push(event.defaultPrevented);
+        event.preventDefault();
+      }, { once: true });
+      tab.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, [modifier]: true }));
+    }
+    return results;
+  });
+  expect(prevented).toEqual([false, false, false, false]);
+  await expect(page).toHaveURL(/#work$/);
+  await expect(research).toHaveAttribute("aria-selected", "false");
+});
+
 test("tabbing into a newly selected gallery keeps focus on the first preview", async ({ page }) => {
   await page.clock.install({ time: 0 });
   await page.goto("/#work");

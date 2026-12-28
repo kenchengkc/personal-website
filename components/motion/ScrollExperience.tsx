@@ -28,7 +28,7 @@ function ScrollRuler() {
   const trackRef = useRef<HTMLDivElement>(null);
   const [trackHeight, setTrackHeight] = useState(0);
   const percentRef = useRef<HTMLSpanElement>(null);
-  const sectionsRef = useRef<HTMLElement[]>([]);
+  const navigate = useRef<(index: number, keyboard: boolean) => void>(null);
   const [activeLabel, setActiveLabel] = useState("INTRO");
   const [milestones, setMilestones] = useState<Milestone[]>([]);
 
@@ -44,7 +44,8 @@ function ScrollRuler() {
     let needsMeasure = true;
     const scroller = document.scrollingElement ?? root;
     const sections = Array.from(document.querySelectorAll<HTMLElement>("[data-scroll-section]"));
-    sectionsRef.current = sections;
+    let destination = -1;
+    let previousTop = 0;
 
     function measure(top: number) {
       positions = sections.map(section => section.getBoundingClientRect().top + top);
@@ -90,7 +91,14 @@ function ScrollRuler() {
       for (let i = 0; i < positions.length; i++) {
         if (positions[i] <= anchor) index = i;
       }
-      if (progress === 1) index = positions.length - 1;
+      // Tall windows can put several headings at the same final stop. Keep
+      // the chosen heading until the reader scrolls away from the bottom.
+      if (scrollable > 0 && anchor >= scrollable) {
+        index = positions[destination] >= scrollable - 1 ? destination : positions.length - 1;
+      } else if (top < previousTop) {
+        destination = -1;
+      }
+      previousTop = top;
       const next = sections[index]?.dataset.scrollLabel ?? "INTRO";
       if (next !== active) {
         active = next;
@@ -106,6 +114,20 @@ function ScrollRuler() {
       schedule();
     }
 
+    navigate.current = (index, keyboard) => {
+      const section = sections[index];
+      destination = index;
+      if (keyboard) {
+        const target = section.querySelector<HTMLElement>('h1, h2, [role="tab"][aria-selected="true"]') ?? section;
+        if (target.tabIndex < 0) target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+      }
+      const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      section.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
+      // Moving between coincident stops does not emit a scroll event.
+      schedule();
+    };
+
     // Project frames change the DOM constantly. Only section sizes affect the ruler.
     const resizeObserver = new ResizeObserver(invalidate);
     resizeObserver.observe(document.body);
@@ -117,18 +139,13 @@ function ScrollRuler() {
 
     return () => {
       disposed = true;
+      navigate.current = null;
       cancelAnimationFrame(frame);
       resizeObserver.disconnect();
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", invalidate);
     };
   }, []);
-
-  function goToSection(label: string) {
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    sectionsRef.current.find(section => section.dataset.scrollLabel === label)
-      ?.scrollIntoView({ behavior: reduced ? "instant" : "smooth", block: "start" });
-  }
 
   const activeParent = milestones.find(item => item.label === activeLabel)?.parent;
   return (
@@ -147,14 +164,14 @@ function ScrollRuler() {
       </svg>
       <div className="ruler-contents">
         <ol className="ruler-milestones">
-          {milestones.map(milestone => (
+          {milestones.map((milestone, index) => (
             <li className="ruler-section" key={milestone.label} style={{ top: milestone.labelY }}>
               <button
                 type="button"
                 className={`ruler-milestone${milestone.parent ? " ruler-subsection" : ""}${milestone.label === activeLabel ? " is-active" : ""}${milestone.label === activeParent ? " is-parent-active" : ""}`}
                 aria-current={milestone.label === activeLabel ? "location" : undefined}
                 aria-label={milestone.parent ? `${TITLES[milestone.parent] ?? milestone.parent}: ${milestone.title}` : undefined}
-                onClick={() => goToSection(milestone.label)}
+                onClick={event => navigate.current?.(index, event.detail === 0)}
               >
                 {!milestone.parent && <span className="ruler-number" aria-hidden="true">{String(milestone.number).padStart(2, "0")}</span>}
                 {milestone.title}

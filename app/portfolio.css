@@ -199,9 +199,6 @@
 .contact-copy:hover { border-color: var(--ink-2); background: var(--surface); color: var(--ink); }
 .contact-links { font-size: 14px; font-weight: 500; margin-top: var(--subsection-space); }
 .site-main + .site-footer { font-family: var(--font-sans), sans-serif; font-size: 13px; }
-.ruler-milestone { font-size: 11px; }
-.ruler-number, .ruler-progress-label { font-size: 10px; }
-.ruler-milestone.is-active { color: var(--gold); }
 
 @media (max-width: 720px) {
   .site-main { --tab-inset: 8px; }

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test.use({ deviceScaleFactor: 2, launchOptions: { args: ["--enable-low-end-device-mode"] } });
+test.use({ viewport: { width: 1100, height: 1000 }, deviceScaleFactor: 2, launchOptions: { args: ["--enable-low-end-device-mode"] } });
 
 test("a quick return redraws the finished frame and cancels a late snapshot", async ({ page }) => {
   await page.addInitScript(() => {
@@ -34,7 +34,7 @@ test("a quick return redraws the finished frame and cancels a late snapshot", as
 });
 
 test("returning to a saved brain preserves every pixel without reopening the drawing surface", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 1500 });
+  await page.setViewportSize({ width: 1100, height: 1500 });
   await page.goto("/");
   const hero = page.locator(".hero-binary-art");
   const canvas = hero.locator("canvas");

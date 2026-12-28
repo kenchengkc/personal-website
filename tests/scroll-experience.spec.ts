@@ -91,6 +91,34 @@ test("section stops share the arrow's scroll scale and Contact reaches the botto
   })).toBeLessThan(1);
 });
 
+test("choosing a section at the bottom of a tall window keeps the right ruler label", async ({ page }) => {
+  await page.setViewportSize({ width: 2560, height: 1800 });
+  await page.evaluate(() => document.fonts.ready);
+  const ruler = page.getByRole("navigation", { name: "Page sections" });
+  const active = ruler.locator("[aria-current]");
+  for (const name of ["Contact", "Publications", "Skills", "Publications"]) {
+    await ruler.getByRole("button", { name }).click();
+    await expect(active).toContainText(name);
+    await expect(ruler.locator(".ruler-progress-label")).toContainText("100%");
+  }
+  await page.evaluate(() => scrollBy({ top: -200, behavior: "instant" }));
+  await expect(active).not.toContainText("Publications");
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" }));
+  await expect(active).toContainText("Contact");
+});
+
+test("keyboard activation moves focus from the ruler into the chosen section", async ({ page }) => {
+  const ruler = page.getByRole("navigation", { name: "Page sections" });
+  await ruler.getByRole("button", { name: "Portfolio" }).press("Enter");
+  await expect(page.getByRole("tab", { name: "Work", exact: true })).toBeFocused();
+  await page.keyboard.press("ArrowRight");
+  await expect(page.getByRole("tab", { name: "Research", exact: true })).toBeFocused();
+  await ruler.getByRole("button", { name: "Contact" }).press("Enter");
+  await expect(page.locator("#contact h2")).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(page.locator("#contact .contact-email")).toBeFocused();
+});
+
 test("the gallery has one Portfolio stop across categories and expanded project details", async ({ page }) => {
   await page.locator(".ruler-milestone").filter({ hasText: "Portfolio" }).click();
   await expect(page.locator(".ruler-milestone.is-active")).toContainText("Portfolio");

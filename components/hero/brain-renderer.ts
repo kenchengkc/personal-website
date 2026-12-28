@@ -20,6 +20,7 @@ export function createBrainRenderer(
   let brainScale = 1;
   let brainLeft = 0;
   let brainTop = 0;
+  let lastStageWidth: number | undefined;
 
   function resize(settledWidth?: number) {
     const { width, height } = canvas.getBoundingClientRect();
@@ -28,6 +29,12 @@ export function createBrainRenderer(
     const ratio = Math.min(window.devicePixelRatio || 1, 2);
     const pixelWidth = Math.max(1, Math.round(width * ratio));
     const pixelHeight = Math.max(1, Math.round(height * ratio));
+    const stageWidth = settledWidth === undefined ? undefined : settledWidth * ratio;
+    // ResizeObserver and window.resize can report the same size. A fresh
+    // renderer still needs its first draw, even on an existing canvas.
+    if (stageWidth !== undefined && stageWidth === lastStageWidth &&
+        canvas.width === pixelWidth && canvas.height === pixelHeight) return false;
+    lastStageWidth = stageWidth;
     if (canvas.width !== pixelWidth) canvas.width = pixelWidth;
     if (canvas.height !== pixelHeight) canvas.height = pixelHeight;
     // Match the rain poster's object-fit: cover, including on tall phone frames.
@@ -38,9 +45,10 @@ export function createBrainRenderer(
 
     // The silhouette is centered on y=320. Poster generation uses the original
     // coordinate system; the page fits that artwork to its smaller landing area.
-    brainScale = settledWidth === undefined ? 1 : settledWidth * ratio / (BRAIN_WIDTH * rainScale);
+    brainScale = stageWidth === undefined ? 1 : stageWidth / (BRAIN_WIDTH * rainScale);
     brainLeft = (1 - brainScale) * BRAIN_WIDTH / 2;
     brainTop = settledWidth === undefined ? 0 : BRAIN_HEIGHT / 2 - 320 * brainScale;
+    return true;
   }
 
   // The lead-in advances while rain loops, then stays fixed during assembly so

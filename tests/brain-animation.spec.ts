@@ -114,7 +114,7 @@ test("brain assembly bounds repaint work and stops drawing after completion", as
     requestAnimationFrame(sample);
   });
   await page.goto("/");
-  await page.locator(".hero-binary-art").evaluate(element => element.scrollIntoView({ behavior: "instant", block: "center" }));
+  await page.evaluate(() => scrollTo({ top: 1, behavior: "instant" }));
   await expect(page.locator(".hero-binary-art")).toHaveAttribute("data-phase", "complete", { timeout: 10000 });
   const draws = await page.evaluate(() => window.brainDraws);
   // A regression to repainting all ~6,000 glyphs would exceed this budget.
@@ -138,7 +138,7 @@ test("Retina artwork keeps the same sharp resolution through the final assembly 
     expect(initial.width).toBe(Math.round(initial.displayWidth * 2));
     const frames = await canvas.evaluate((element: HTMLCanvasElement) => new Promise<{ width: number; height: number; phase: string }[]>(resolve => {
       const samples: { width: number; height: number; phase: string }[] = [];
-      element.scrollIntoView({ behavior: "instant", block: "center" });
+      scrollTo({ top: 1, behavior: "instant" });
       function sample() {
         const phase = element.closest<HTMLElement>(".hero-binary-art")!.dataset.phase!;
         samples.push({ width: element.width, height: element.height, phase });

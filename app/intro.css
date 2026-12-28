@@ -30,6 +30,27 @@
   .hero-copy p { max-width: 75ch; }
   .hero-copy p:not(.hero-education) { font-size: clamp(15px, 2.25cqi, 18px); }
 }
+/* Keep the two-column artwork under 500px, in sync with brain-assets.ts. */
+@media (min-width: 1160px) and (min-height: 561px) and (hover: hover) and (pointer: fine) {
+  .hero {
+    container-type: inline-size;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto auto auto 1fr auto;
+    column-gap: var(--column-gap);
+  }
+  .hero-header { grid-column: 1 / -1; margin-bottom: 28px; }
+  .hero-copy { display: contents; }
+  .hero h1 { grid-column: 1 / -1; font-size: 4.8cqi; font-weight: 600; margin-bottom: 24px; }
+  .hero-copy p, .hero-proof, .hero-links { grid-column: 1; }
+  .hero-copy .hero-education { margin-top: 0; font-weight: 600; }
+  .hero-copy p:not(.hero-education) { font-size: 16px; line-height: 1.55; text-wrap: pretty; }
+  .hero-proof { display: grid; grid-template-columns: auto auto; place-content: start; gap: 6px; }
+  .hero-proof li:first-child { grid-column: 1 / -1; justify-self: start; }
+  .hero-links { margin-top: 12px; }
+  .hero-binary-art { grid-column: 2; grid-row: 3 / 7; margin: 0; align-self: center; }
+  .hero-brain-stage { width: 100%; }
+}
 @media (max-width: 720px) {
   .hero-header { gap: 12px; }
   .hero-identity { --avatar-size: 38px; gap: 9px; }

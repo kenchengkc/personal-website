@@ -46,12 +46,14 @@ export function RecordingGrid({ children }: { children: ReactNode }) {
     const players = Array.from(container.querySelectorAll<HTMLVideoElement>(".product-browser-screen video"));
     const visibility = ratios.current;
     const ratio = (player: HTMLVideoElement | null) => player ? visibility.get(player) ?? 0 : 0;
-    // On a tall tablet a fraction of the first recording can be visible at
-    // the top of the page. Leave its poster in place until the visitor scrolls
-    // or interacts. Deep links, restored positions and explicit play still work.
-    let visited = window.scrollY > 0;
-    function startAutoplay() {
-      visited = true;
+    // A tall window can keep a whole preview on screen even at the top.
+    // Crossing that boundary may not trigger a new intersection event.
+    let atTop = window.scrollY <= 0;
+    function syncTop() {
+      const next = window.scrollY <= 0;
+      if (next === atTop) return;
+      atTop = next;
+      if (atTop) requested.current = null;
       choose();
     }
 
@@ -63,7 +65,7 @@ export function RecordingGrid({ children }: { children: ReactNode }) {
         select(expanded, !!expanded);
         return;
       }
-      if (!visited && !requested.current) return;
+      if (atTop && !requested.current) return select(null, false);
 
       // Honor a click while that recording is in view. A small lead is required
       // to change autoplay near a tie, so tiny scroll reversals don't restart it.
@@ -94,11 +96,11 @@ export function RecordingGrid({ children }: { children: ReactNode }) {
 
     const resize = new ResizeObserver(observe);
     resize.observe(tabs);
-    if (!visited) window.addEventListener("scroll", startAutoplay, { passive: true, once: true });
+    window.addEventListener("scroll", syncTop, { passive: true });
     document.addEventListener(artworkModalChange, choose);
     document.addEventListener("visibilitychange", choose);
     return () => {
-      window.removeEventListener("scroll", startAutoplay);
+      window.removeEventListener("scroll", syncTop);
       document.removeEventListener("visibilitychange", choose);
       visibility.clear();
       document.removeEventListener(artworkModalChange, choose);
