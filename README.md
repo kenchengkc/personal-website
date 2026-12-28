@@ -26,6 +26,7 @@ Open [localhost:3000](http://localhost:3000). To send messages through the conta
 ## Verification
 
 ```sh
+pnpm exec next typegen
 pnpm typecheck
 pnpm lint
 pnpm build
