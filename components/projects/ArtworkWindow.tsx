@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { studyLinks } from "@/data/portfolio";
+import { artworkModalChange } from "./playback-preferences";
 
 type Study = keyof typeof studyLinks;
 
@@ -50,6 +51,7 @@ export function ArtworkWindow({ name, title = name, study, className, children }
     // A nonmodal dialog must be closed before showModal. Its children stay mounted.
     window.close();
     window.showModal();
+    document.dispatchEvent(new Event(artworkModalChange));
     setExpanded(true);
   }
 
@@ -58,6 +60,7 @@ export function ArtworkWindow({ name, title = name, study, className, children }
     if (!window?.matches(":modal")) return;
     window.close();
     window.show();
+    document.dispatchEvent(new Event(artworkModalChange));
     restorePage.current?.();
     restorePage.current = null;
     if (host.current) host.current.style.removeProperty("height");

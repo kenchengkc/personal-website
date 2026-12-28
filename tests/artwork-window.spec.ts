@@ -180,3 +180,30 @@ test("Embers automatically tracks the object, places it in inventory, and pauses
   await expect(animation).toHaveAttribute("data-running", "false");
   expect(await animation.evaluate(node => node.getAnimations({ subtree: true }).filter(item => item.playState === "running").length)).toBe(0);
 });
+
+test("enlarging a research window pauses the neighboring animation until dismissal", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 1366 });
+  await page.goto("/#research");
+  const cml = page.locator('[data-artwork="cml"] .animated-artwork');
+  const nearby = page.locator('[data-artwork="wasserstein"] .animated-artwork');
+  await expect(cml).toHaveAttribute("data-running", "true");
+  await expect(nearby).toHaveAttribute("data-running", "true");
+  await page.getByRole("button", { name: "Expand Creative Machines Lab preview" }).click();
+  await expect(cml).toHaveAttribute("data-running", "true");
+  await expect(nearby).toHaveAttribute("data-running", "false");
+  await page.keyboard.press("Escape");
+  await expect(nearby).toHaveAttribute("data-running", "true");
+});
+
+test("touch targets extend beyond the small preview lights and playback icons", async ({ browser }) => {
+  const page = await browser.newPage({ hasTouch: true, isMobile: true, viewport: { width: 820, height: 1180 } });
+  await page.goto("/#work");
+  const quantiv = page.locator('[data-preview="quantiv"]');
+  await expect(quantiv.locator("video")).toHaveAttribute("data-frame-ready", "true");
+  const controls = quantiv.locator(".product-browser-controls button");
+  expect((await controls.first().boundingBox())!.width).toBeGreaterThanOrEqual(44);
+  const green = (await quantiv.locator(".product-browser-light.is-green").boundingBox())!;
+  await page.touchscreen.tap(green.x + green.width / 2 + 19, green.y + green.height / 2);
+  await expect(page.getByRole("dialog", { name: "Quantiv enlarged preview" })).toBeVisible();
+  await page.close();
+});

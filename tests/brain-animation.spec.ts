@@ -79,6 +79,24 @@ test("a first scroll while the atlas loads is remembered", async ({ page }) => {
   await expect(artwork).toHaveAttribute("data-phase", "complete", { timeout: 5000 });
 });
 
+test("slow frames don't stretch the gathering animation past three seconds", async ({ page }) => {
+  await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  const artwork = page.locator(".hero-binary-art");
+  await expect(artwork).toHaveAttribute("data-ready", "true");
+  await page.clock.pauseAt(new Date("2026-01-01T12:05:00Z"));
+  await page.evaluate(() => new Promise<void>(resolve => {
+    window.addEventListener("scroll", () => resolve(), { once: true });
+    scrollBy({ top: 1, behavior: "instant" });
+  }));
+  // Each jump runs only one animation frame, simulating a busy browser.
+  await page.clock.fastForward(100);
+  await expect(artwork).toHaveAttribute("data-phase", "assembling");
+  for (let step = 1; step < 30; step++) await page.clock.fastForward(100);
+  await expect(artwork).toHaveAttribute("data-phase", "complete");
+});
+
 test("brain assembly bounds repaint work and stops drawing after completion", async ({ page }) => {
   await page.addInitScript(() => {
     window.brainDraws = { total: 0, peak: 0 };

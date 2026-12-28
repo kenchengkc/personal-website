@@ -1,8 +1,9 @@
+import { mediaUrl } from "@/lib/media";
 import Image from "next/image";
 import { useState } from "react";
 import { preload } from "react-dom";
 
-const modelFigure = "/media/research/gcinf-model-architecture.png";
+const modelFigure = mediaUrl("/media/research/gcinf-model-architecture.png");
 
 const turns = [
   { label: "Left", color: "#a33e21", path: "M166 204V142 Q166 86 110 86H0", share: 30 },

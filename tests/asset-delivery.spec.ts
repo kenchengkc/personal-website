@@ -69,7 +69,7 @@ test("ML and data skills fit their desktop and mobile layouts", async ({ page })
   const machineLearning = groups.filter({ hasText: "Machine Learning" });
   for (const skill of ["LightGBM", "XGBoost"]) {
     const logo = machineLearning.locator(".skill-item").filter({ hasText: skill }).locator("use");
-    await expect(logo).toHaveAttribute("href", `/images/skills.svg#${skill.toLowerCase()}`);
+    await expect(logo).toHaveAttribute("href", new RegExp(`^/images/skills[.]svg[?]v=[a-f0-9]{12}#${skill.toLowerCase()}$`));
   }
   for (const [width, maxLines] of [...desktopWidths.map(width => [width, 2]), [720, 2], [390, 5], [320, 6]]) {
     await page.setViewportSize({ width, height: 1000 });
@@ -154,4 +154,70 @@ test("on phones the hidden gallery and skills wait for a visit", async ({ page }
   await expect.poll(() => images.has("/media/research/f1-optimized-pressure.webp")).toBe(true);
   await page.locator("#skills").scrollIntoViewIfNeeded();
   await expect.poll(() => images.has("/images/skills.svg")).toBe(true);
+});
+
+test("the media revision caches recordings, images and the sprite without freezing old URLs", async ({ page, request }) => {
+  await page.goto("/#skills");
+  const sprite = page.locator("#skills use").first();
+  await expect(sprite).toBeAttached();
+  const revision = new URL((await sprite.getAttribute("href"))!, page.url()).search;
+  expect(revision).toMatch(/^\?v=[a-f0-9]{12}$/);
+  for (const file of ["/images/skills.svg", "/media/quantiv-preview-poster.jpg",
+    "/media/embers-0.webp", "/images/awards/usaco-platinum-tree.webp", "/media/research/f1-optimized-pressure.webp"]) {
+    const response = await request.head(file + revision);
+    expect(response.ok()).toBe(true);
+    expect(response.headers()["cache-control"]).toContain("immutable");
+    expect((await request.head(file)).headers()["cache-control"]).not.toContain("immutable");
+    expect((await request.head(file + "?v=old")).headers()["cache-control"]).not.toContain("immutable");
+  }
+  for (const kind of ["fdre", "quantiv"]) {
+    const response = await request.get(`/media/${kind}-preview.mp4${revision}`, { headers: { Range: "bytes=0-31" } });
+    expect(response.status()).toBe(206);
+    expect(response.headers()["content-range"]).toMatch(/^bytes 0-31\//);
+    expect(response.headers()["cache-control"]).toContain("immutable");
+    expect(await response.body()).toHaveLength(32);
+  }
+});
+
+test("tablet visitors get full publication figures only when they approach the papers", async ({ browser }) => {
+  const context = await browser.newContext({
+    viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true,
+  });
+  const page = await context.newPage();
+  const figures: string[] = [];
+  page.on("request", request => {
+    const path = new URL(request.url()).pathname;
+    if (/\/(gcinf-model-architecture|f1-airfoil-pressure)\.png$/.test(path)) figures.push(path);
+  });
+  try {
+    await page.goto("/");
+    await page.waitForLoadState("networkidle");
+    expect(figures).toHaveLength(0);
+    await expect(page.locator(".portfolio-panel[data-interactive]")).toHaveCount(0);
+    const papers = page.locator("#writing");
+    const height = (await papers.boundingBox())!.height;
+    await papers.scrollIntoViewIfNeeded();
+    await expect.poll(() => papers.locator("img").evaluateAll(images =>
+      images.map(image => (image as HTMLImageElement).naturalWidth),
+    )).toEqual([816, 935]);
+    expect(figures).toHaveLength(2);
+    expect((await papers.boundingBox())!.height).toBeCloseTo(height, 0);
+  } finally {
+    await context.close();
+  }
+});
+
+test("publication originals remain visible with scripts disabled", async ({ browser }) => {
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  try {
+    await page.goto("/#writing");
+    const images = page.locator("#writing img");
+    await expect(images).toHaveCount(2);
+    await expect.poll(() => images.evaluateAll(elements =>
+      elements.map(image => (image as HTMLImageElement).naturalWidth),
+    )).toEqual([816, 935]);
+  } finally {
+    await context.close();
+  }
 });

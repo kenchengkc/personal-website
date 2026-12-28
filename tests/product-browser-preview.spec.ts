@@ -24,7 +24,7 @@ for (const product of products) {
     expect(await dialog.evaluate(node => node.matches(":modal"))).toBe(true);
     const modalVideo = dialog.locator("video");
     expect(await modalVideo.evaluate((node, before) => node === before, original)).toBe(true);
-    await expect(page.locator(`video[src="/media/${product.kind}-preview.mp4"]`)).toHaveCount(1);
+    await expect(page.locator(`video[src^="/media/${product.kind}-preview.mp4?v="]`)).toHaveCount(1);
     await expect.poll(() => modalVideo.evaluate((node: HTMLVideoElement) => node.currentTime)).toBeCloseTo(4, 1);
     expect(await modalVideo.evaluate((node: HTMLVideoElement) => node.paused)).toBe(true);
     await expect(dialog.locator(".product-browser-poster")).toBeHidden();
@@ -73,17 +73,17 @@ for (const product of products) {
     const video = preview.locator("video");
     await expect(preview).toHaveAccessibleName(`${product.name} recorded product demo`);
     await expect(preview.getByRole("link", { name: `Open ${product.name}`, exact: true })).toHaveAttribute("href", product.href);
-    await expect(preview.locator(".product-browser-poster")).toHaveAttribute("src", `/media/${product.kind}-preview-poster.jpg`);
+    await expect(preview.locator(".product-browser-poster")).toHaveAttribute("src", new RegExp(`^/media/${product.kind}-preview-poster[.]jpg[?]v=[a-f0-9]{12}$`));
     await expect.poll(() => video.evaluate((node: HTMLVideoElement) => node.readyState >= 2 && !node.paused)).toBe(true);
     const media = await video.evaluate((node: HTMLVideoElement) => ({
-      source: new URL(node.currentSrc).pathname,
+      source: node.getAttribute("src"),
       duration: node.duration,
       width: node.videoWidth,
       muted: node.muted,
       loop: node.loop,
       inline: node.playsInline,
     }));
-    expect(media.source).toBe(`/media/${product.kind}-preview.mp4`);
+    expect(media.source).toMatch(new RegExp(`^/media/${product.kind}-preview[.]mp4[?]v=[a-f0-9]{12}$`));
     expect(media.duration).toBeGreaterThan(5);
     expect(media.width).toBeGreaterThanOrEqual(700);
     expect(media).toMatchObject({ muted: true, loop: true, inline: true });

@@ -1,5 +1,6 @@
 "use client";
 
+import { mediaUrl } from "@/lib/media";
 import { useEffect, useRef, useState } from "react";
 import { ArrowUpRight, Pause, Play, RotateCcw } from "lucide-react";
 import { galleryPreviews } from "@/data/gallery-previews";
@@ -42,14 +43,16 @@ async function copyFrame(player: HTMLVideoElement) {
 
 function restoreRecording(player: HTMLVideoElement, source: string, time: number) {
   if (player.hasAttribute("src")) return;
+  // WebKit may start a request even with preload="none". Attach the URL
+  // only when this player wins playback or the visitor explicitly presses Play.
   player.src = source;
   // Set the start position before playback can present frame zero.
-  player.currentTime = time;
+  if (time > 0) player.currentTime = time;
 }
 
 export function ProductBrowserPreview({ kind }: { kind: keyof typeof products }) {
   const product = products[kind];
-  const source = `/media/${kind}-preview.mp4`;
+  const source = mediaUrl(`/media/${kind}-preview.mp4`);
   const root = useRef<HTMLDivElement>(null);
   const video = useRef<HTMLVideoElement>(null);
   const savedFrame = useRef<HTMLCanvasElement>(null);
@@ -168,7 +171,6 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
         <div className="product-browser-screen">
           <video
             ref={video}
-            src={source}
             preload="none"
             muted
             playsInline
@@ -183,7 +185,7 @@ export function ProductBrowserPreview({ kind }: { kind: keyof typeof products })
           {/* eslint-disable-next-line @next/next/no-img-element -- Both sizes are pre-encoded frames of the recording. */}
           <img
             className="product-browser-poster"
-            src={fullPreview ? `/media/${kind}-preview-poster.jpg` : thumbnail}
+            src={fullPreview ? mediaUrl(`/media/${kind}-preview-poster.jpg`) : thumbnail}
             style={fullPreview ? { background: `center / contain no-repeat url(${thumbnail})` } : undefined}
             width={1000} height={680} alt=""
             decoding={fullPreview ? "async" : "sync"}

@@ -10,6 +10,22 @@ async function expectOnlyPlaying(page: Page, kind: string) {
   await expect(player(page, kind)).toHaveAttribute("data-frame-ready", "true");
 }
 
+test("a tall tablet does not download the recording while reading the introduction", async ({ browser }) => {
+  const page = await browser.newPage({ isMobile: true, hasTouch: true, viewport: { width: 1024, height: 1366 } });
+  const requests: string[] = [];
+  page.on("request", request => {
+    if (new URL(request.url()).pathname.endsWith("-preview.mp4")) requests.push(request.url());
+  });
+  await page.goto("/");
+  await page.waitForLoadState("networkidle");
+  await expect(player(page, "quantiv")).toBeInViewport();
+  await expect(page.locator("[data-preview] video[src]")).toHaveCount(0);
+  expect(requests).toEqual([]);
+  await page.locator("#work").evaluate(section => section.scrollIntoView({ behavior: "instant" }));
+  await expectOnlyPlaying(page, "quantiv");
+  await page.close();
+});
+
 for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
   test(`only the more visible recording plays at ${viewport.width}px and ties keep the current player`, async ({ page }) => {
     await page.setViewportSize(viewport);

@@ -5,22 +5,26 @@ import { EarlyFetch, takeRequest, type EarlyRequest } from "@/components/EarlyFe
 import { ASSEMBLY_DURATION, BRAIN_HEIGHT, BRAIN_WIDTH } from "./brain-particles";
 import { createBrainRenderer } from "./brain-renderer";
 import { atlasUrl, loadBrainAtlas } from "./load-brain-atlas";
-import { BRAIN_ASSET_PATH, SMALL_POSTER_MEDIA, brainPosterMedia, type AtlasScale } from "./brain-assets";
+import { BRAIN_ASSET_PATH, DEFER_BRAIN_MEDIA, SMALL_POSTER_MEDIA, brainPosterMedia, brainPreloadMedia, type AtlasScale } from "./brain-assets";
 
 const PLAYBACK_RATE = 1.2;
 const RETURN_MARGIN = 32;
+const FRAME_MS = 1000 / 60;
+const TRANSPARENT_PIXEL = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
 
 export function BinaryRainArtwork() {
   const ref = useRef<HTMLDivElement>(null);
-  const request = useRef<EarlyRequest>(null);
+  const smallRequest = useRef<EarlyRequest>(null);
+  const retinaRequest = useRef<EarlyRequest>(null);
   const stageRef = useRef<HTMLPictureElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [still, setStill] = useState(false);
+  const [revealPoster, setRevealPoster] = useState(false);
 
   useEffect(() => {
     const node = ref.current;
     const stage = stageRef.current;
-    const early = request.current;
+    const early = { 1: smallRequest.current, 2: retinaRequest.current };
     const canvas = canvasRef.current;
     if (!node || !stage || !canvas) return;
 
@@ -47,10 +51,14 @@ export function BinaryRainArtwork() {
     if (!context) return;
     let renderer: ReturnType<typeof createBrainRenderer> | undefined;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const shortViewport = window.matchMedia(DEFER_BRAIN_MEDIA);
     let frame = 0;
     let elapsed = 0;
     let rainLeadIn = 0;
     let lastTime = 0;
+    let nextFrame = 0;
+    let slowDraws = 0;
+    let frameInterval = FRAME_MS;
     let visible = false;
     let heroBottom = 0;
     let lastScrollX = window.scrollX;
@@ -98,9 +106,9 @@ export function BinaryRainArtwork() {
     }
 
     function prepareRenderer() {
-      if (disposed || reducedMotion.matches) return;
-      const { width, height, bottom } = canvas!.getBoundingClientRect();
-      if (bottom <= 0) return;
+      if (disposed || reducedMotion.matches || document.hidden) return;
+      const { width, height, top, bottom } = canvas!.getBoundingClientRect();
+      if (bottom <= 0 || (shortViewport.matches && top >= window.innerHeight)) return;
       const rainWidth = Math.max(width, height * BRAIN_WIDTH / BRAIN_HEIGHT);
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       // Retain the saved frame during a resize until its replacement is ready.
@@ -116,8 +124,7 @@ export function BinaryRainArtwork() {
       }
       if (requestedScale === scale) return;
       requestedScale = scale;
-      const smallSheet = takeRequest(early);
-      loadBrainAtlas(scale, scale === 1 ? smallSheet : undefined).then(atlas => {
+      loadBrainAtlas(scale, takeRequest(early[scale])).then(atlas => {
         if (disposed || requestedScale !== scale) return atlas.image.close();
         requestedScale = undefined;
         if (reducedMotion.matches) return atlas.image.close();
@@ -134,15 +141,29 @@ export function BinaryRainArtwork() {
     }
 
     function tick(time: number) {
-      // A busy frame must not fast-forward the visible rain by a large distance.
-      const delta = lastTime ? Math.min((time - lastTime) * PLAYBACK_RATE, 34) : 0;
-      if (started) elapsed += delta;
-      else rainLeadIn += delta;
+      // Limit redraws on high-refresh displays without slowing the animation.
+      if (time < nextFrame - 1) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      const before = performance.now();
+      const delta = lastTime ? (time - lastTime) * PLAYBACK_RATE : 0;
+      // Keep the finite transition on time through 10 fps. Bound large stalls
+      // and keep the looping rain from jumping when the page first hydrates.
+      if (started) elapsed += Math.min(delta, 100 * PLAYBACK_RATE);
+      else rainLeadIn += Math.min(delta, Math.max(34, frameInterval * PLAYBACK_RATE));
       lastTime = time;
       complete = elapsed >= ASSEMBLY_DURATION;
       const phase = complete ? "complete" : started ? "assembling" : "raining";
       if (node!.dataset.phase !== phase) node!.dataset.phase = phase;
       renderer!.draw(elapsed, rainLeadIn);
+      // Reserve half the frame for scrolling and the rest of the page. Wait
+      // for sustained pressure or recovery before switching between 60 and 30.
+      const cost = performance.now() - before;
+      slowDraws = Math.max(0, Math.min(8, slowDraws + (cost > FRAME_MS / 2 ? 1 : -1)));
+      if (slowDraws === 8) frameInterval = 2 * FRAME_MS;
+      if (slowDraws === 0) frameInterval = FRAME_MS;
+      nextFrame = (time - nextFrame > frameInterval ? time : nextFrame) + frameInterval;
       frame = complete ? 0 : requestAnimationFrame(tick);
     }
 
@@ -157,7 +178,7 @@ export function BinaryRainArtwork() {
         }
       } else {
         prepareRenderer();
-        if (renderer && (visible || started) && !document.hidden && !complete) {
+        if (renderer && (visible || (started && !shortViewport.matches)) && !document.hidden && !complete) {
           // Scrolling changes where the rain is headed. Keep its pending frame
           // and timestamp so the first gathering frame still advances.
           if (!frame) frame = requestAnimationFrame(tick);
@@ -167,10 +188,13 @@ export function BinaryRainArtwork() {
       cancelAnimationFrame(frame);
       frame = 0;
       lastTime = 0;
+      nextFrame = 0;
     }
 
     function updateVisibility(resized = false) {
       const bounds = canvas!.getBoundingClientRect();
+      const nextVisible = bounds.bottom > 0 && bounds.top < window.innerHeight;
+      if (nextVisible && (resized || !visible) && shortViewport.matches) setRevealPoster(true);
       heroBottom = bounds.bottom + window.scrollY;
       if (bounds.bottom <= 0) {
         // Redrawing the small sheet costs less memory than encoding a snapshot.
@@ -178,6 +202,10 @@ export function BinaryRainArtwork() {
           if (!complete) renderer.draw(ASSEMBLY_DURATION);
           saveFrame();
         }
+        if (canvas!.width) canvas!.width = 0;
+      } else if (!nextVisible && shortViewport.matches) {
+        // A pending sheet can finish after rotation. Recreate the backing
+        // store at the new density when the canvas actually enters view.
         if (canvas!.width) canvas!.width = 0;
       } else if (!renderer && stillFrame?.naturalWidth) {
         showFrame();
@@ -187,9 +215,11 @@ export function BinaryRainArtwork() {
         discardFrame();
         renderer.resize(stage!.getBoundingClientRect().width);
         renderer.draw(elapsed, rainLeadIn);
-        node!.dataset.ready = "true";
+        if (!node!.dataset.ready) {
+          node!.dataset.ready = "true";
+          performance.mark("hero-ready");
+        }
       }
-      const nextVisible = bounds.bottom > 0 && bounds.top < window.innerHeight;
       if (visible === nextVisible) return;
       visible = nextVisible;
       syncAnimation();
@@ -221,7 +251,7 @@ export function BinaryRainArtwork() {
       prepareRenderer();
     }
 
-    // The small sheet can already be in flight. Check the actual canvas
+    // A matching sheet can already be in flight. Check the actual canvas
     // dimensions before decoding in case the device has rotated.
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(canvas);
@@ -251,9 +281,12 @@ export function BinaryRainArtwork() {
 
   return (
     <div ref={ref} className="hero-binary-art" data-phase="raining" aria-hidden="true">
-      {([1, 2] as const).map(scale => <link key={`rain-${scale}`} rel="preload" as="image" href={`${BRAIN_ASSET_PATH[scale]}/rain-${scale}x.webp`} media={brainPosterMedia("no-preference", scale)} fetchPriority="high" />)}
-      {([1, 2] as const).map(scale => <link key={`still-${scale}`} rel="preload" as="image" href={`${BRAIN_ASSET_PATH[scale]}/still-${scale}x.webp`} media={brainPosterMedia("reduce", scale)} fetchPriority="high" />)}
+      {([1, 2] as const).map(scale => <link key={`rain-${scale}`} rel="preload" as="image" href={`${BRAIN_ASSET_PATH[scale]}/rain-${scale}x.webp`} media={brainPreloadMedia("no-preference", scale)} fetchPriority="high" />)}
+      {([1, 2] as const).map(scale => <link key={`still-${scale}`} rel="preload" as="image" href={`${BRAIN_ASSET_PATH[scale]}/still-${scale}x.webp`} media={brainPreloadMedia("reduce", scale)} fetchPriority="high" />)}
       <picture className="hero-brain-stage" ref={stageRef}>
+        {/* Keep the inline preview visible until this short viewport scrolls.
+            With scripts disabled the full native poster is always available. */}
+        {!still && !revealPoster && <source media={`${DEFER_BRAIN_MEDIA} and (scripting: enabled)`} srcSet={TRANSPARENT_PIXEL} />}
         <source media={still ? SMALL_POSTER_MEDIA : brainPosterMedia("reduce", 1)} srcSet={`${BRAIN_ASSET_PATH[1]}/still-1x.webp`} />
         <source media={still ? undefined : "(prefers-reduced-motion: reduce)"} srcSet={`${BRAIN_ASSET_PATH[2]}/still-2x.webp`} />
         <source media={SMALL_POSTER_MEDIA} srcSet={`${BRAIN_ASSET_PATH[1]}/rain-1x.webp`} />
@@ -269,7 +302,9 @@ export function BinaryRainArtwork() {
           decoding="async"
         />
       </picture>
-      <EarlyFetch ref={request} url={atlasUrl(1)} media={brainPosterMedia("no-preference", 1)} />
+      <EarlyFetch ref={smallRequest} url={atlasUrl(1)} media={brainPreloadMedia("no-preference", 1)} />
+      {/* At fractional densities the exact canvas size determines the sheet. */}
+      <EarlyFetch ref={retinaRequest} url={atlasUrl(2)} media={`${brainPreloadMedia("no-preference", 2)} and (min-resolution: 2dppx)`} />
       <canvas ref={canvasRef} width={BRAIN_WIDTH} height={BRAIN_HEIGHT} className="hero-brain-canvas" />
     </div>
   );

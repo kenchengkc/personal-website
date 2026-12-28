@@ -1,6 +1,18 @@
+import { join } from "node:path";
+import sharp from "sharp";
+import { PublicationPicture } from "@/components/PublicationPicture";
+import { mediaUrl } from "@/lib/media";
 import Image from "next/image";
 import { ArrowUpRight } from "@/components/icons/Icons";
 import { publications } from "@/data/portfolio";
+
+async function Figure({ figure }: { figure: typeof publications[number]["figure"] }) {
+  const thumbnail = await sharp(join(process.cwd(), "public", figure.src)).resize(96).webp({ quality: 38 }).toBuffer();
+  return <PublicationPicture preview={`data:image/webp;base64,${thumbnail.toString("base64")}`}>
+    <Image src={mediaUrl(figure.src)} alt={figure.alt} width={figure.width} height={figure.height}
+      style={{ aspectRatio: `${figure.width} / ${figure.height}` }} unoptimized />
+  </PublicationPicture>;
+}
 
 export function BlogList() {
   return (
@@ -26,14 +38,7 @@ export function BlogList() {
                 rel="noopener noreferrer"
                 aria-label={`Open original ${publication.figure.label} figure`}
               >
-                <Image
-                  src={publication.figure.src}
-                  alt={publication.figure.alt}
-                  width={publication.figure.width}
-                  height={publication.figure.height}
-                  sizes="(max-width: 720px) calc(100vw - 40px), 324px"
-                  unoptimized
-                />
+                <Figure figure={publication.figure} />
                 <span>{publication.figure.caption}<ArrowUpRight /></span>
               </a>
               <div className="publication-copy">

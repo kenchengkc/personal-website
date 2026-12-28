@@ -15,7 +15,7 @@ export function takeRequest(script: EarlyRequest | null) {
 const startRequest = `{
   const script = document.currentScript;
   const { url, media } = script.dataset;
-  if (!media || (matchMedia(media).matches && (!location.hash || location.hash === "#home") && !scrollY)) {
+  if (!media || (!document.hidden && matchMedia(media).matches && (!location.hash || location.hash === "#home") && !scrollY)) {
     script.pending = fetch(url, { priority: "low" }).catch(() => null);
   }
 }`;

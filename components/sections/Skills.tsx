@@ -1,5 +1,6 @@
 "use client";
 
+import { mediaUrl } from "@/lib/media";
 import { useRef, useState } from "react";
 import { ChartScatter, ChevronDown, Database } from "lucide-react";
 import { useFullPreview } from "@/components/projects/playback-preferences";
@@ -57,6 +58,7 @@ const shortLabels: Record<string, string> = {
   "Hugging Face Transformers": "Transformers",
 };
 
+const sprite = mediaUrl("/images/skills.svg");
 const skillLogos: Record<string, string> = {
   Python: "python",
   "C++": "cplusplus",
@@ -127,8 +129,8 @@ export function Skills() {
                     {skillLogos[skill] && (
                       <span className="skill-logo" aria-hidden="true">
                         {nearby
-                          ? <svg><use href={`/images/skills.svg#${skillLogos[skill]}`} /></svg>
-                          : <noscript><svg><use href={`/images/skills.svg#${skillLogos[skill]}`} /></svg></noscript>}
+                          ? <svg><use href={`${sprite}#${skillLogos[skill]}`} /></svg>
+                          : <noscript><svg><use href={`${sprite}#${skillLogos[skill]}`} /></svg></noscript>}
                       </span>
                     )}
                     <span title={shortLabels[skill] && !expanded ? skill : undefined}>

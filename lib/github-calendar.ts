@@ -4,6 +4,36 @@ export type ContributionDay = {
   level: number;
 };
 
+// Dates are consecutive. Only send the first date, counts and exact GitHub
+// shades through the server component boundary instead of 365+ objects.
+export function packCalendar(days: ContributionDay[]) {
+  return {
+    start: days[0].date,
+    counts: days.map(day => day.count),
+    levels: days.map(day => day.level).join(""),
+  };
+}
+
+export type CalendarSnapshot = ReturnType<typeof packCalendar>;
+
+export function unpackCalendar({ start, counts, levels }: CalendarSnapshot): ContributionDay[] {
+  const first = Date.parse(start);
+  return counts.map((count, index) => ({
+    date: new Date(first + index * 86_400_000).toISOString().slice(0, 10),
+    count,
+    level: Number(levels[index]),
+  }));
+}
+
+export function isCompleteCalendar(days: unknown): days is ContributionDay[] {
+  if (!Array.isArray(days) || days.length < 365 || days.length > 371) return false;
+  const first = Date.parse(days[0]?.date);
+  return new Date(first).getUTCDay() === 0 && days.every((day, index) =>
+    typeof day?.date === "string" && Date.parse(day.date) === first + index * 86_400_000 &&
+    Number.isSafeInteger(day.count) && day.count >= 0 &&
+    Number.isInteger(day.level) && day.level >= 0 && day.level <= 4);
+}
+
 export function sixMonthStart(days: ContributionDay[]) {
   const end = new Date(days[days.length - 1].date);
   const year = end.getUTCFullYear();
@@ -25,10 +55,8 @@ export function parseCalendar(html: string): ContributionDay[] {
   })).sort((a, b) => a.date.localeCompare(b.date));
 
   // Reject incomplete calendars instead of showing missing data as inactivity.
-  const first = Date.parse(days[0]?.date);
   const total = html.match(/id="js-contribution-activity-description"[^>]*>\s*([\d,]+)\s+contributions?\b/);
-  if (days.length < 365 || days.length > 371 || new Date(first).getUTCDay() !== 0 ||
-      days.some((day, index) => Date.parse(day.date) !== first + index * 86_400_000) ||
+  if (!isCompleteCalendar(days) ||
       !total || Number(total[1].replaceAll(",", "")) !== days.reduce((sum, day) => sum + day.count, 0)) {
     throw new Error("Incomplete GitHub contribution calendar");
   }

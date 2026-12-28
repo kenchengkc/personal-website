@@ -1,3 +1,4 @@
+import "../blog.css";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";

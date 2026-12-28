@@ -24,10 +24,6 @@
 .portfolio-fallback { display: flex; align-items: center; gap: 30px; border-bottom: 1px solid var(--line); margin-bottom: 30px; }
 .portfolio-fallback a { display: inline-flex; align-items: center; padding: 12px 0; min-height: 48px; color: var(--ink-2); font-size: 16px; font-weight: 500; }
 .portfolio-panel[hidden] { display: none; }
-/* On phones a hidden but laid-out panel can still trigger lazy image loads. */
-@media (min-width: 721px) {
-  .portfolio-gallery[data-prepared] .portfolio-panel[hidden] { display: block; height: 0; overflow: clip; visibility: hidden; }
-}
 @media (prefers-reduced-motion: no-preference) {
   .portfolio-panel:not([hidden]) .portfolio-grid { animation: portfolio-grid-in 180ms ease-out; }
   .portfolio-details[open] > .portfolio-description { animation: portfolio-panel-in 260ms ease-out; }

@@ -27,3 +27,7 @@
   .animated-artwork-playground button { font-size: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { .animated-artwork *, .animated-artwork *::before, .animated-artwork *::after { animation: none !important; transition: none !important; } }
+@media (any-pointer: coarse) {
+  .animated-artwork-controls button::after { content: ""; position: absolute; inset: -5px -1px; }
+  .animated-artwork-controls .animated-artwork-play::after { inset-inline: -3px -8px; }
+}

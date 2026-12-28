@@ -81,3 +81,10 @@ button.product-browser-dot:focus-visible { outline: 2px solid #3c627f; outline-o
   .artwork-window-dialog:modal .product-browser-footer { font-size: 10px; }
   .artwork-window-dialog:modal .product-browser-caption { display: none; }
 }
+@media (any-pointer: coarse) {
+  /* Use the space around the lights without moving them or changing the title bar. */
+  button.product-browser-dot { position: relative; }
+  button.product-browser-dot::after { content: ""; position: absolute; inset: -3px -10px; }
+  .product-browser-controls button { width: 44px; min-height: 36px; }
+  .product-browser-footer a { min-height: 36px; }
+}

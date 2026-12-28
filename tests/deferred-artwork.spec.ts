@@ -19,7 +19,7 @@ test("Embers loads and plays when offscreen and visible observations arrive toge
   await page.locator("#work[data-prepared]").waitFor();
   const embers = await openProjectAnimation(page, "embers");
   await expect(embers).toHaveAttribute("data-running", "true");
-  await expect(embers.locator('defs image[href="/media/embers-0.webp"]')).toBeAttached();
+  await expect(embers.locator('defs image[href^="/media/embers-0.webp?v="]')).toBeAttached();
 });
 
 test("offscreen videos stay out of the initial load and hidden animations stay paused", async ({ page }) => {
@@ -60,7 +60,12 @@ test("a research step pauses across tab changes and resumes from the same progre
   await page.goto("/#research");
   const scene = page.locator('[data-artwork="cml"] .animated-artwork');
   const bar = scene.locator(".animated-artwork-step-progress");
-  const progress = () => bar.evaluate(node => new DOMMatrixReadOnly(getComputedStyle(node).transform).a);
+  const progress = () => bar.evaluate((node: HTMLElement) => {
+    // A panel outside layout has no computed transform. The animation saves
+    // its exact progress inline before cancelling the Web Animation.
+    const transform = node.getClientRects().length ? getComputedStyle(node).transform : node.style.transform;
+    return new DOMMatrixReadOnly(transform).a;
+  });
   await expect(scene).toHaveAttribute("data-running", "true");
   await expect.poll(progress).toBeGreaterThan(.05);
   await expect(page.locator('[data-artwork="quantiv"] video')).toHaveJSProperty("preload", "none");

@@ -96,4 +96,8 @@ The hero draws each strand from a single image of pre-rendered digits. The brows
 
 To inspect first-load animation frame timing and a frame-by-frame filmstrip, run a production server on port 3001, then `node scripts/profile-brain-startup.mjs /tmp/brain-audit 4`. The last argument sets CPU slowdown; use `1` for normal speed. `AUDIT_URL` overrides the server URL. Timing measurements and compositor recordings run separately to avoid screenshot overhead skewing the results.
 
-Set `AUDIT_MOBILE=1` to profile a 390 × 844 phone at 3× pixel density, 110 ms latency and 1.6 Mbps download speed. The report includes first contentful paint, the first decoded poster frame, the first animated frame, hero image bytes and the first frame with GitHub tiles. The calendar time is null if the tiles never load during the run.
+Set `AUDIT_MOBILE=1` for a 390 × 844 phone at 3× density or `AUDIT_IPAD=1` for an 820 × 1180 tablet at 2×. Both use 110 ms latency and 1.6 Mbps download speed. The report separates the first response byte, first contentful paint, poster, animated frame, artwork bytes and the first visible and interactive GitHub tiles.
+
+The homepage includes a dated contribution snapshot and refreshes it near the viewport. Offline builds use `data/github-activity.json`. The build also versions media URLs so repeat visits can reuse images and video.
+
+On Vercel, 10% of homepage loads sample Web Vitals and the hero and calendar timings after load. Filter runtime logs for `homepage-vitals`. Times are in milliseconds, except CLS, which is a score. The browser sends one report when the tab is hidden, with a coarse device category and no cookies, page URL or user identifier in the payload. Do Not Track and Global Privacy Control disable sampling.

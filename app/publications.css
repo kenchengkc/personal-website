@@ -4,6 +4,7 @@
 .publication-row:first-child { padding-top: 0; }
 .publication-row:last-child { padding-bottom: 0; }
 .publication-figure { display: block; min-width: 0; color: var(--ink-3); }
+.publication-figure picture { display: block; }
 .publication-figure img { display: block; width: 100%; height: auto; border: 1px solid var(--line-strong); border-radius: var(--radius-control); background: #fff; }
 .publication-figure > span { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 10px; font-size: 12px; line-height: 1.5; }
 .publication-figure > span svg { flex: 0 0 13px; }

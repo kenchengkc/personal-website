@@ -6,14 +6,16 @@ import { chromium } from "@playwright/test";
 // node scripts/profile-brain-startup.mjs /tmp/brain-audit [CPU slowdown, default 4]
 const output = resolve(process.argv[2] ?? "/tmp/brain-audit");
 const slowdown = Number(process.argv[3] ?? 4);
-const mobile = process.env.AUDIT_MOBILE === "1";
+const tablet = process.env.AUDIT_IPAD === "1";
+const mobile = tablet || process.env.AUDIT_MOBILE === "1";
 const traceTiles = process.env.AUDIT_TILES === "1";
 const url = process.env.AUDIT_URL ?? "http://localhost:3001";
 await mkdir(output, { recursive: true });
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage(mobile
-    ? { viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true }
+    ? { viewport: tablet ? { width: 820, height: 1180 } : { width: 390, height: 844 },
+      deviceScaleFactor: tablet ? 2 : 3, isMobile: true, hasTouch: true }
     : { viewport: { width: 1440, height: 1400 }, deviceScaleFactor: 2 });
   const client = await page.context().newCDPSession(page);
   await client.send("Network.enable");
@@ -81,13 +83,15 @@ try {
   const firstReady = audit.frames.find(frame => frame.ready);
   const visiblePops = audit.jumps.filter(jump => jump.phase === "raining" && jump.from < 588 && jump.from + 124 > 12);
   const startup = await page.evaluate(() => ({
+    responseStartMs: performance.getEntriesByType("navigation")[0]?.responseStart,
+    wallInteractiveMs: performance.getEntriesByName("wall-ready")[0]?.startTime,
     firstContentfulPaintMs: performance.getEntriesByName("first-contentful-paint")[0]?.startTime,
     artworkBytes: performance.getEntriesByType("resource")
       .filter(entry => new URL(entry.name).pathname.startsWith("/images/brain/"))
       .reduce((sum, entry) => sum + entry.encodedBodySize, 0),
   }));
   const summary = {
-    mobile, slowdown, ...startup,
+    mobile, tablet, slowdown, ...startup,
     posterReadyMs: audit.frames.find(frame => frame.posterDecoded)?.t,
     calendarReadyMs: audit.calendarReadyMs ?? null,
     frames: audit.frames.length,

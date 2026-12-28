@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { artworkModalChange } from "./playback-preferences";
 
 const bufferThreshold = .001;
 const playThreshold = .25;
@@ -45,6 +46,14 @@ export function RecordingGrid({ children }: { children: ReactNode }) {
     const players = Array.from(container.querySelectorAll<HTMLVideoElement>(".product-browser-screen video"));
     const visibility = ratios.current;
     const ratio = (player: HTMLVideoElement | null) => player ? visibility.get(player) ?? 0 : 0;
+    // On a tall tablet a fraction of the first recording can be visible at
+    // the top of the page. Leave its poster in place until the visitor scrolls
+    // or interacts. Deep links, restored positions and explicit play still work.
+    let visited = window.scrollY > 0;
+    function startAutoplay() {
+      visited = true;
+      choose();
+    }
 
     function choose() {
       const modal = container.querySelector("dialog:modal");
@@ -54,6 +63,7 @@ export function RecordingGrid({ children }: { children: ReactNode }) {
         select(expanded, !!expanded);
         return;
       }
+      if (!visited && !requested.current) return;
 
       // Honor a click while that recording is in view. A small lead is required
       // to change autoplay near a tie, so tiny scroll reversals don't restart it.
@@ -84,13 +94,14 @@ export function RecordingGrid({ children }: { children: ReactNode }) {
 
     const resize = new ResizeObserver(observe);
     resize.observe(tabs);
-    const dialogs = new MutationObserver(choose);
-    dialogs.observe(container, { attributes: true, subtree: true, attributeFilter: ["aria-modal"] });
+    if (!visited) window.addEventListener("scroll", startAutoplay, { passive: true, once: true });
+    document.addEventListener(artworkModalChange, choose);
     document.addEventListener("visibilitychange", choose);
     return () => {
+      window.removeEventListener("scroll", startAutoplay);
       document.removeEventListener("visibilitychange", choose);
       visibility.clear();
-      dialogs.disconnect();
+      document.removeEventListener(artworkModalChange, choose);
       resize.disconnect();
       observer?.disconnect();
     };

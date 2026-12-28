@@ -53,6 +53,8 @@ export function AmazonArtwork() {
     const update = () => {
       const paneBox = viewport.getBoundingClientRect();
       const diffBox = diff.getBoundingClientRect();
+      // Hidden category panels have no geometry. Keep the last visible state.
+      if (!paneBox.height || !diffBox.height) return;
       const visible = Math.min(diffBox.bottom, paneBox.bottom) - Math.max(diffBox.top, paneBox.top);
       const seen = visible >= Math.min(diffBox.height, paneBox.height) * 0.6;
       setShowDiffArrow(!seen);

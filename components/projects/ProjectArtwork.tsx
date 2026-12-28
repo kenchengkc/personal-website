@@ -1,5 +1,6 @@
 "use client";
 
+import { mediaUrl } from "@/lib/media";
 import { memo } from "react";
 import Image from "next/image";
 import { galleryPreviews } from "@/data/gallery-previews";
@@ -25,7 +26,7 @@ function UsacoArtwork() {
           placeholder={galleryPreviews.usaco} width={900} height={130} sizes="(max-width: 700px) 75vw, 300px" />
       </div>
       <p className="usaco-score"><strong>1000</strong><span> / 1000</span><small>Gold division score</small></p>
-      <Image className="usaco-platinum-tree" src="/images/awards/usaco-platinum-tree.webp" alt="Custom platinum rendering of the USACO binary-tree motif"
+      <Image className="usaco-platinum-tree" src={mediaUrl("/images/awards/usaco-platinum-tree.webp")} alt="Custom platinum rendering of the USACO binary-tree motif"
         placeholder={galleryPreviews.tree} width={640} height={461} loading="lazy" fetchPriority="low" unoptimized />
     </>
   );

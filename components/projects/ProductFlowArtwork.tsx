@@ -1,7 +1,8 @@
 "use client";
 
+import { mediaUrl } from "@/lib/media";
 import localFont from "next/font/local";
-import { memo, useEffect, useId, useRef, useState } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { preload } from "react-dom";
 import { galleryPreviews } from "@/data/gallery-previews";
 import { AnimatedArtwork } from "./AnimatedArtwork";
@@ -38,7 +39,7 @@ const timeline = [
   { stage: 2, at: 5200 },
   { stage: 2, at: 6900 },
 ];
-const strips = Array.from({ length: 5 }, (_, row) => `/media/embers-${row}.webp`);
+const strips = Array.from({ length: 5 }, (_, row) => mediaUrl(`/media/embers-${row}.webp`));
 
 // The browser keeps decoded SVG images cached long after they leave the scene.
 // Give each temporary strip its own bitmap so its pixels can leave with it.
@@ -108,7 +109,7 @@ function shot(index: number, x = 0, y = 0, width = 180, height = 170) {
 const Inventory = memo(function Inventory({ source }: { source: string }) {
   return <g className="eflow-inventory-view" fill="#18181b">
     <rect y="5" width="180" height="170" fill="white" />
-    <image href="/media/embers-logo.webp" x="8" y="28" width="41" height="13.45" />
+    <image href={mediaUrl("/media/embers-logo.webp")} x="8" y="28" width="41" height="13.45" />
     <text x="171" y="37" textAnchor="end" fontSize="7">
       <tspan fill="#15803d">26 items</tspan>
       <tspan dx="6" fill="#1d4ed8">$2,941 est.</tspan>
@@ -129,7 +130,7 @@ const Inventory = memo(function Inventory({ source }: { source: string }) {
 });
 
 function EmbersFlow({ frame, saved, full, running }: { frame: number; saved: boolean; full: boolean; running: boolean }) {
-  const id = useId();
+  const id = "embers";
   const source = `#${id}-walkthrough`;
   // The first strip holds the monitor, first and last frames, and armchair.
   const index = frame === 0 ? 1 : frame === track.length - 1 ? 2 : frame + 3;

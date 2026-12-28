@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type RefObject } from "react";
 
 const motionQuery = "(prefers-reduced-motion: reduce)";
+export const artworkModalChange = "artworkmodalchange";
 
 function subscribeMotion(notify: () => void) {
   const preference = window.matchMedia(motionQuery);
@@ -26,13 +27,26 @@ export function usePageVisible() {
 export function useArtworkInView(root: RefObject<HTMLElement | null>, threshold: number) {
   const [inView, setInView] = useState(false);
   useEffect(() => {
+    const scene = root.current;
+    if (!scene) return;
+    let intersects = false;
+    // A native modal covers the other cards without changing their intersection.
+    function update() {
+      const modal = document.querySelector(".artwork-window-dialog:modal");
+      setInView(intersects && (!modal || modal.contains(scene)));
+    }
     const observer = new IntersectionObserver(entries => {
       // A quick scroll can queue several changes for the same artwork.
       const latest = entries.at(-1)!;
-      setInView(latest.isIntersecting && latest.intersectionRatio >= threshold);
+      intersects = latest.isIntersecting && latest.intersectionRatio >= threshold;
+      update();
     }, { threshold });
-    if (root.current) observer.observe(root.current);
-    return () => observer.disconnect();
+    observer.observe(scene);
+    document.addEventListener(artworkModalChange, update);
+    return () => {
+      observer.disconnect();
+      document.removeEventListener(artworkModalChange, update);
+    };
   }, [root, threshold]);
   return inView;
 }

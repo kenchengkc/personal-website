@@ -140,28 +140,124 @@ test("scrolling past the animation settles it without running a hidden assembly"
   await expect(hero).toHaveAttribute("data-phase", "complete");
 });
 
-test("mobile fetches the small atlas during script download and reuses it on hydration", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+for (const { name, width, height, scale } of [
+  { name: "phone", width: 390, height: 844, scale: 1 },
+  { name: "portrait iPad", width: 820, height: 1180, scale: 2 },
+  { name: "landscape iPad", width: 1180, height: 820, scale: 2 },
+] as const) {
+  test(`${name} fetches the matching atlas during script download and reuses it on hydration`, async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width, height }, deviceScaleFactor: 2, hasTouch: true });
+    const sheets: string[] = [];
+    page.on("request", request => {
+      const { pathname } = new URL(request.url());
+      if (pathname.includes("/atlas-")) sheets.push(pathname);
+    });
+    let release!: () => void;
+    const gate = new Promise<void>(resolve => { release = resolve; });
+    await page.route("**/_next/static/**/*.js", async route => {
+      await gate;
+      await route.continue();
+    });
+    try {
+      await page.goto("/", { waitUntil: "commit" });
+      await expect(page.locator(".hero-brain-poster")).toBeVisible();
+      await expect.poll(() => sheets).toEqual([`${BRAIN_ASSET_PATH[scale]}/atlas-${scale}x.webp`]);
+      release();
+      await expect(page.locator(".hero-binary-art")).toHaveAttribute("data-ready", "true");
+      expect(sheets).toHaveLength(1);
+      expect(await page.evaluate(() => performance.getEntriesByName("hero-ready").length)).toBe(1);
+    } finally {
+      release();
+      await page.close();
+    }
+  });
+}
+
+for (const action of ["scroll", "rotate"] as const) {
+  test(`short landscape phone defers both images until ${action}`, async ({ browser }) => {
+    const page = await browser.newPage({ viewport: { width: 844, height: 390 }, deviceScaleFactor: 3, hasTouch: true });
+    const requests: string[] = [];
+    page.on("request", request => {
+      const { pathname } = new URL(request.url());
+      if (pathname.startsWith("/images/brain/")) requests.push(pathname);
+    });
+    const hero = page.locator(".hero-binary-art");
+    try {
+      await page.goto("/");
+      await page.locator("#work[data-prepared]").waitFor();
+      expect(await hero.evaluate(el => el.getBoundingClientRect().top)).toBeGreaterThanOrEqual(390);
+      expect(requests).toEqual([]);
+      if (action === "scroll") {
+        await page.evaluate(() => scrollTo({ top: 180, behavior: "instant" }));
+      } else {
+        await page.setViewportSize({ width: 390, height: 844 });
+      }
+      const scale = action === "scroll" ? 2 : 1;
+      await expect(hero).toHaveAttribute("data-atlas-scale", String(scale));
+      await expect(hero).toHaveAttribute("data-ready", "true");
+      expect(requests.sort()).toEqual([`${BRAIN_ASSET_PATH[scale]}/atlas-${scale}x.webp`, `${BRAIN_ASSET_PATH[scale]}/rain-${scale}x.webp`]);
+      if (action === "scroll") await expect(hero).toHaveAttribute("data-phase", "assembling");
+    } finally {
+      await page.close();
+    }
+  });
+}
+
+test("landscape phones without JavaScript still get a full native poster", async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 844, height: 390 }, deviceScaleFactor: 2 });
+  try {
+    await page.goto("/");
+    const poster = page.locator(".hero-brain-poster");
+    await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth === 2000 ? img.currentSrc : ""))
+      .toContain(`${BRAIN_ASSET_PATH[2]}/rain-2x.webp`);
+  } finally {
+    await page.close();
+  }
+});
+
+test("an atlas finishing below the fold after rotation draws on first reveal", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2 });
+  const hero = page.locator(".hero-binary-art");
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/atlas-2x.webp", async route => {
+    await gate;
+    await route.continue();
+  });
+  try {
+    const pending = page.waitForRequest("**/atlas-2x.webp");
+    await page.goto("/", { waitUntil: "domcontentloaded" });
+    await pending;
+    await page.locator("#work[data-prepared]").waitFor();
+    await page.setViewportSize({ width: 844, height: 390 });
+    await expect(hero.locator("canvas")).toHaveJSProperty("width", 0);
+    release();
+    await expect(hero).toHaveAttribute("data-atlas-scale", "2");
+    await expect(hero).not.toHaveAttribute("data-ready");
+    await page.evaluate(() => scrollTo({ top: 180, behavior: "instant" }));
+    await expect(hero).toHaveAttribute("data-ready", "true");
+    const width = await hero.evaluate(el => Math.round(el.getBoundingClientRect().width * 2));
+    await expect(hero.locator("canvas")).toHaveJSProperty("width", width);
+  } finally {
+    release();
+    await page.close();
+  }
+});
+
+test("Retina deep links skip the early atlas", async ({ browser }) => {
+  const page = await browser.newPage({ viewport: { width: 820, height: 1180 }, deviceScaleFactor: 2 });
   const sheets: string[] = [];
   page.on("request", request => {
     const { pathname } = new URL(request.url());
     if (pathname.includes("/atlas-")) sheets.push(pathname);
   });
-  let release!: () => void;
-  const gate = new Promise<void>(resolve => { release = resolve; });
-  await page.route("**/_next/static/**/*.js", async route => {
-    await gate;
-    await route.continue();
-  });
   try {
-    await page.goto("/", { waitUntil: "commit" });
-    await expect(page.locator(".hero-brain-poster")).toBeVisible();
-    await expect.poll(() => sheets).toEqual([`${BRAIN_ASSET_PATH[1]}/atlas-1x.webp`]);
+    await page.goto("/#work");
+    await expect(page.locator(".hero-binary-art")).toHaveAttribute("data-phase", "complete");
+    expect(sheets).toEqual([]);
   } finally {
-    release();
+    await page.close();
   }
-  await expect(page.locator(".hero-binary-art")).toHaveAttribute("data-ready", "true");
-  expect(sheets).toHaveLength(1);
 });
 
 test("mobile reduced motion only requests the finished artwork", async ({ page }) => {

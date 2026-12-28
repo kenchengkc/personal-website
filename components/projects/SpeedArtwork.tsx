@@ -1,7 +1,8 @@
 "use client";
 
+import { mediaUrl } from "@/lib/media";
 import Image from "next/image";
-import { useId, useState, type CSSProperties } from "react";
+import { useState, type CSSProperties } from "react";
 import { ArrowUpRight } from "lucide-react";
 import { galleryPreviews } from "@/data/gallery-previews";
 import { AnimatedArtwork } from "./AnimatedArtwork";
@@ -41,7 +42,7 @@ const streamlines = [
 ];
 
 export function SpeedArtwork() {
-  const clipId = `speed-flow-${useId().replace(/:/g, "")}`;
+  const clipId = "speed-flow-clip";
   const [selected, setSelected] = useState(1);
   const optimized = selected === 1;
   return (
@@ -55,7 +56,7 @@ export function SpeedArtwork() {
               <Image
                 className="speed-field" data-cfd-field="pressure"
                 aria-hidden={!optimized || stage !== 0}
-                src="/media/research/f1-optimized-pressure.webp"
+                src={mediaUrl("/media/research/f1-optimized-pressure.webp")}
                 placeholder={galleryPreviews.pressure} style={{ objectFit: "contain" }}
                 alt="Original ANSYS pressure contours and legend for the F1 car with its optimized rear wing, from Figure 17."
                 fill unoptimized
@@ -63,7 +64,7 @@ export function SpeedArtwork() {
               <Image
                 className="speed-field" data-cfd-field="velocity"
                 aria-hidden={!optimized || stage !== 1}
-                src="/media/research/f1-optimized-velocity.webp"
+                src={mediaUrl("/media/research/f1-optimized-velocity.webp")}
                 placeholder={galleryPreviews.velocity} style={{ objectFit: "contain" }}
                 alt="Original ANSYS velocity contours, streamlines, and legend for the same optimized F1 car at a 33 metre-per-second inlet."
                 fill unoptimized

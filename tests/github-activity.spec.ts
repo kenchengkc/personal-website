@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
-import { parseCalendar, sixMonthStart } from "../lib/github-calendar";
+import fallback from "../data/github-activity.json";
+import { isCompleteCalendar, packCalendar, parseCalendar, sixMonthStart, unpackCalendar } from "../lib/github-calendar";
 
 const days = Array.from({ length: 365 }, (_, i) => ({
   date: new Date(Date.UTC(2025, 0, 5 + i)).toISOString().slice(0, 10),
@@ -22,7 +23,37 @@ test("a six-month window ending on August 31 starts on March 1", () => {
   expect(throughAugust[sixMonthStart(throughAugust)].date).toBe("2025-03-01");
 });
 
-test("mobile starts one calendar request before hydration and reuses it for the tiles", async ({ page }) => {
+test("the compact build snapshot preserves dates, levels and large counts", () => {
+  expect(unpackCalendar(packCalendar(days))).toEqual(days);
+  expect(isCompleteCalendar(unpackCalendar(fallback))).toBe(true);
+  expect(isCompleteCalendar(days.with(20, { ...days[20], level: 5 }))).toBe(false);
+  expect(isCompleteCalendar(days.with(20, { ...days[20], count: -1 }))).toBe(false);
+  expect(isCompleteCalendar(days.slice(1))).toBe(false);
+});
+
+test.describe("static GitHub activity", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("the initial HTML includes the right wall and dated total without JavaScript", async ({ page }) => {
+    await page.goto("/");
+    const chart = page.locator("#github-activity");
+    for (const width of [320, 820]) {
+      await page.setViewportSize({ width, height: 844 });
+      const grid = chart.locator(".github-weeks svg:visible");
+      const total = chart.locator("figcaption > span:visible");
+      await expect(total).toContainText(width === 320 ? "6 mo to" : "Year to");
+      await expect(grid.locator("path")).toHaveCount(5);
+      const cells = await grid.locator("path").evaluateAll(paths =>
+        paths.reduce((sum, path) => sum + (path.getAttribute("d")!.match(/M/g)?.length ?? 0), 0));
+      expect(cells).toBeGreaterThanOrEqual(width === 320 ? 181 : 365);
+      expect(cells).toBeLessThanOrEqual(width === 320 ? 184 : 371);
+      expect(await chart.evaluate(element => element.scrollWidth <= element.clientWidth)).toBe(true);
+    }
+    await expect(chart.getByRole("slider")).toHaveCount(0);
+  });
+});
+
+test("mobile paints the snapshot before hydration and refreshes once near the wall", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   let release!: () => void;
   const ready = new Promise<void>(resolve => { release = resolve; });
@@ -37,12 +68,17 @@ test("mobile starts one calendar request before hydration and reuses it for the 
   });
   try {
     await page.goto("/", { waitUntil: "commit" });
-    await expect(page.locator("#github-activity")).toHaveAttribute("aria-busy", "true");
-    await expect.poll(() => requests).toBe(1);
+    await expect(page.locator("#github-activity .github-weeks svg:visible")).toHaveCount(1);
+    await expect(page.locator("#github-activity figcaption > span:visible")).toContainText("6 mo to");
+    expect(requests).toBe(0);
   } finally {
     release();
   }
+  await page.locator("#github-activity").scrollIntoViewIfNeeded();
+  await expect(page.locator("#github-activity figcaption > span:visible")).toHaveText("1,001 contributions in 6 mo");
   await expect(page.locator("#github-activity svg path[data-level]")).toHaveCount(5);
+  await expect.poll(() => page.evaluate(() => performance.getEntriesByName("wall-ready").length)).toBe(1);
+  await expect.poll(() => page.evaluate(() => performance.getEntriesByName("wall-fresh").length)).toBe(1);
   expect(requests).toBe(1);
 });
 
@@ -66,7 +102,7 @@ for (const width of [1440, 390, 320]) {
     release();
     await chart.scrollIntoViewIfNeeded();
     const total = mobile ? "1,001 contributions in 6 mo" : "1,002 contributions in the last year";
-    const header = chart.locator("figcaption > span");
+    const header = chart.locator("figcaption > span:visible");
     await expect(header).toHaveText(total);
     await expect(chart).not.toContainText(/Less|More/);
     expect(requests).toBe(1);
@@ -114,8 +150,9 @@ test("resizing switches the calendar range without fetching the data again", asy
   });
   await page.goto("/#github-activity");
   const chart = page.locator("#github-activity");
-  const header = chart.locator("figcaption > span");
+  const header = chart.locator("figcaption > span:visible");
   const slider = chart.getByRole("slider");
+  await expect(header).toHaveText("1,002 contributions in the last year");
   await slider.press("Home");
   await expect(header).toHaveText("1 contribution on Jan 5, 2025");
   await page.setViewportSize({ width: 640, height: 800 });
@@ -130,12 +167,48 @@ test("resizing switches the calendar range without fetching the data again", asy
 test.describe("mobile GitHub activity", () => {
   test.use({ hasTouch: true, isMobile: true });
 
+  test("iPad taps toggle the full-year chart and drags never select a tile", async ({ page }) => {
+    await page.route("**/api/github-activity", route => route.fulfill({ json: days }));
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto("/#github-activity");
+    const chart = page.locator("#github-activity");
+    const header = chart.locator("figcaption > span:visible");
+    const grid = chart.locator(".github-weeks svg");
+    const total = "1,002 contributions in the last year";
+    await expect(header).toHaveText(total);
+    const box = (await grid.boundingBox())!;
+    const first = { position: { x: box.width / 106, y: box.height / 14 } };
+    await grid.tap(first);
+    await expect(header).toHaveText("1 contribution on Jan 5, 2025");
+    await grid.tap(first);
+    await expect(header).toHaveText(total);
+    await grid.tap(first);
+    await header.tap();
+    await expect(header).toHaveText(total);
+
+    const touch = {
+      isPrimary: true, pointerType: "touch", pointerId: 8,
+      clientX: box.x + first.position.x, clientY: box.y + first.position.y,
+    };
+    const tile = grid.locator('[data-level="1"]');
+    await tile.dispatchEvent("pointerdown", touch);
+    await expect(header).toHaveText(total);
+    await tile.dispatchEvent("pointermove", { ...touch, clientY: touch.clientY + 35 });
+    await tile.dispatchEvent("pointerup", touch);
+    await expect(header).toHaveText(total);
+    await tile.dispatchEvent("pointerdown", touch);
+    await tile.dispatchEvent("pointercancel", touch);
+    await tile.dispatchEvent("pointerup", touch);
+    await expect(header).toHaveText(total);
+    await expect(grid.locator("rect")).toHaveCount(0);
+  });
+
   test("tapping outside a day restores the total and leaves other controls usable", async ({ page }) => {
     await page.route("**/api/github-activity", route => route.fulfill({ json: days }));
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/#github-activity");
     const chart = page.locator("#github-activity");
-    const header = chart.locator("figcaption > span");
+    const header = chart.locator("figcaption > span:visible");
     const grid = chart.locator(".github-weeks svg");
     const research = page.getByRole("tab", { name: "Research", exact: true });
     await expect(header).toHaveText("1,001 contributions in 6 mo");
@@ -196,7 +269,7 @@ test.describe("mobile GitHub activity", () => {
   });
 });
 
-test("a failed calendar leaves Projects in place with a working profile link and no misleading totals", async ({ page }) => {
+test("a failed refresh keeps the dated snapshot, working profile link and stable project position", async ({ page }) => {
   let release!: () => void;
   const ready = new Promise<void>(resolve => { release = resolve; });
   await page.route("**/api/github-activity", async route => {
@@ -209,10 +282,16 @@ test("a failed calendar leaves Projects in place with a working profile link and
   await page.evaluate(() => document.fonts.ready);
   const projects = page.locator("#work");
   const top = await projects.evaluate((element: HTMLElement) => element.offsetTop);
+  const header = chart.locator("figcaption > span:visible");
+  await expect(header).toContainText("Year to");
+  const snapshot = await header.innerText();
+  const response = page.waitForResponse("**/api/github-activity");
   release();
-  await expect(chart).toContainText("Calendar unavailable");
+  expect((await response).status()).toBe(502);
+  await expect(header).toHaveText(snapshot);
+  await expect(chart.locator(".github-weeks svg path")).toHaveCount(5);
   await expect(projects).toHaveJSProperty("offsetTop", top);
   await expect(chart.getByRole("link")).toHaveAttribute("href", "https://github.com/kenchengkc");
-  await expect(chart.getByRole("slider")).toHaveCount(0);
-  await expect(chart).not.toContainText("0 contributions");
+  await chart.getByRole("slider").press("Home");
+  await expect(header).toContainText(/contributions? on/);
 });

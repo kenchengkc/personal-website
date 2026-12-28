@@ -444,6 +444,9 @@ test("MLflow keeps its explanation below the replay and matches the filing searc
 test("MLflow scans individual traces or filters in bulk before returning the same ordered batch", async ({ page }) => {
   await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
   await page.goto("/");
+  // Load the controls without starting the replay before the clock is paused.
+  await page.locator("#work[data-prepared] #gallery-tab-work").evaluate(tab => (tab as HTMLElement).focus({ preventScroll: true }));
+  await page.locator("#portfolio-work[data-interactive]").waitFor();
   const replay = page.locator(".mlflow-preview");
   const original = replay.getByRole("group", { name: "Original search", exact: true });
   const faster = replay.getByRole("group", { name: "Faster search", exact: true });
@@ -574,7 +577,7 @@ test("interactive research figures distinguish examples from measured results an
   await gcinf.getByRole("button", { name: "Traffic", exact: true }).click();
   await expect(gcinf.locator(".traffic-car")).toHaveCount(10);
   await gcinf.getByRole("button", { name: "Model", exact: true }).click();
-  await expect(gcinf.getByRole("img")).toHaveAttribute("src", "/media/research/gcinf-model-architecture.png");
+  await expect(gcinf.getByRole("img")).toHaveAttribute("src", /^\/media\/research\/gcinf-model-architecture\.png\?v=[a-f0-9]{12}$/);
   await gcinf.getByRole("button", { name: "Results", exact: true }).click();
   for (const [minutes, value] of [[15, "0.1219"], [30, "0.1464"], [45, "0.1844"]]) {
     await gcinf.getByRole("button", { name: `${minutes} min` }).click();

@@ -1,3 +1,4 @@
+import "./blog.css";
 import Link from "next/link";
 import { Nav } from "@/components/sections/Nav";
 import { Footer } from "@/components/sections/Footer";

@@ -1,4 +1,4 @@
-import { useId, type ReactNode } from "react";
+import { type ReactNode } from "react";
 import { ArrowUpRight } from "lucide-react";
 import asterSummary from "@/public/media/research/aster-summary.json";
 import { AnimatedArtwork } from "./AnimatedArtwork";
@@ -62,7 +62,7 @@ const raceTimeline = [
 ];
 
 function Allocation({ early, round, stage }: { early: boolean; round: number; stage: number }) {
-  const id = useId();
+  const id = early ? "aster-early" : "aster-full";
   const rows = early ? Math.min(screening, round) : round;
   const count = race.pruned_trials * rows + round;
   const label = early ? "Aster" : "Full search";

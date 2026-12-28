@@ -1,154 +1,69 @@
 "use client";
 
-import { memo, useEffect, useRef, useState, type KeyboardEvent } from "react";
-import Image from "next/image";
-import { ArrowUp, ChevronDown } from "lucide-react";
-import { ArrowUpRight } from "@/components/icons/Icons";
-import { ProjectArtwork, type ArtworkKind } from "@/components/projects/ProjectArtwork";
-import { RecordingGrid } from "@/components/projects/RecordingGrid";
-import { galleryPreviews } from "@/data/gallery-previews";
-import { featuredProjects, otherWork, studyLinks, type FeaturedProject } from "@/data/portfolio";
-import { site } from "@/lib/site";
+import { memo, useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { createRoot, hydrateRoot, type Root } from "react-dom/client";
+import { featuredProjects, otherWork } from "@/data/portfolio";
+// Keep the illustrated first frames styled before their controls hydrate.
+import "@/components/projects/amazon/configuration-diff.css";
+import "@/components/projects/amazon/configuration-routes.module.css";
+import "@/components/projects/mlflow-scan.module.css";
 
 const categories = ["work", "research", "awards"] as const;
-type Category = typeof categories[number];
+export type Category = typeof categories[number];
 const categoryLabels = { work: "Work", research: "Research", awards: "Awards" };
-const researchArtwork: ArtworkKind[] = ["cml", "wasserstein", "aster", "gcinf"];
-const awardArtwork: ArtworkKind[] = ["usaco", "speed", "cvrp"];
-const researchProjects = otherWork.slice(0, researchArtwork.length);
-const awardProjects = otherWork.slice(researchArtwork.length);
-const categoryCounts = { work: featuredProjects.length, research: researchProjects.length, awards: awardProjects.length };
+const categoryCounts = {
+  work: featuredProjects.length,
+  research: otherWork.filter(item => !item.award).length,
+  awards: otherWork.filter(item => item.award).length,
+};
 
-function prepareFigures(root: ParentNode | null) {
-  root?.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach(image => {
-    image.fetchPriority = "low";
-    image.loading = "eager";
-    void image.decode().catch(() => {});
-  });
+// Share one download, but hydrate only the categories the visitor reaches.
+function deferredPanel() {
+  let prepare!: () => void;
+  const ready = new Promise<void>(resolve => { prepare = resolve; });
+  return { ready, prepare };
 }
 
-// The role and date live in the summary so they stay under the title when an
-// entry is open, instead of dropping below the whole description.
-function FeaturedEntry({ project }: { project: FeaturedProject }) {
-  const { action } = project;
-  return (
-    <article className="portfolio-entry" data-project={project.demo}>
-      <ProjectArtwork kind={project.demo} />
-      <details className="portfolio-details">
-        <summary>
-          <h3>{project.demo === "amazon" ? (
-            <Image className="portfolio-company-logo" src="/images/amazon/amazon-logo.svg" alt={project.name} width={96} height={32} />
-          ) : project.name}</h3>
-          <span className="portfolio-more" aria-hidden="true" />
-          <span className="portfolio-meta">{project.eyebrow}</span>
-          <span className="portfolio-meta portfolio-date">{project.date}</span>
-        </summary>
-        <div className="portfolio-description">
-          <p className="portfolio-lead">{project.summary}</p>
-          <ul className="portfolio-metrics" aria-label={`${project.name} metrics`}>
-            {project.metrics.map(metric => <li key={metric.label}><strong>{metric.value}</strong> <span>{metric.label}</span></li>)}
-          </ul>
-          <p>{project.highlight}</p>
-          <div className="portfolio-links">
-            {action.href.startsWith("#") ? (
-              <a href={action.href}>{action.label}<ArrowUp size={14} aria-hidden /></a>
-            ) : (
-              <a href={action.href} target="_blank" rel="noopener noreferrer">{action.label}<ArrowUpRight /></a>
-            )}
-            <details className="portfolio-method">
-              <summary>{project.detailsLabel}<ChevronDown size={14} aria-hidden /></summary>
-              <div className="portfolio-notes">
-                {project.details.map(detail => <p key={detail}>{detail}</p>)}
-                <p className="portfolio-stack"><span>Stack</span> {project.stack}</p>
-                {project.sources && (
-                  <div className="portfolio-sources">
-                    {project.sources.map(({ href, label }) => (
-                      <a key={href} href={href} target="_blank" rel="noopener noreferrer">{label}</a>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </details>
-          </div>
-        </div>
-      </details>
-    </article>
-  );
-}
+type GridProps = { category: Category; onReady: (category: Category) => void };
 
-function ResearchEntry({ item, artwork }: { item: typeof otherWork[number]; artwork: ArtworkKind }) {
-  return (
-    <article className="portfolio-entry" data-project={artwork}>
-      <ProjectArtwork kind={artwork} />
-      <details className="portfolio-details">
-        <summary>
-          <h3>{item.title}</h3>
-          <span className="portfolio-more" aria-hidden="true" />
-          {item.meta && <span className="portfolio-meta">{item.meta}</span>}
-          {item.date && <span className="portfolio-meta portfolio-date">{item.date}</span>}
-        </summary>
-        <div className="portfolio-description">
-          <p>{item.detail}</p>
-          {item.href && (
-            <div className="portfolio-links">
-              {artwork === "aster" && (
-                <a href={studyLinks.aster.href} target="_blank" rel="noopener noreferrer">{studyLinks.aster.label}<ArrowUpRight /></a>
-              )}
-              <a href={item.href} target="_blank" rel="noopener noreferrer">{artwork === "gcinf" ? "Read the paper" : "Explore the project"}<ArrowUpRight /></a>
-            </div>
-          )}
-        </div>
-      </details>
-    </article>
-  );
-}
+// Render the first frame inline on the server. Only the nested root hydrates
+// this subtree, so the outer page never needs to load the interactive grid.
+const ServerGrid = typeof window === "undefined"
+  // eslint-disable-next-line @typescript-eslint/no-require-imports -- Removed from the browser build.
+  ? (require("@/components/projects/ProjectGrid") as typeof import("@/components/projects/ProjectGrid")).default
+  : null;
 
-function AwardEntry({ item, artwork }: { item: typeof otherWork[number]; artwork: ArtworkKind }) {
-  const award = item.award;
-  if (!award) return null;
-  const href = item.href || (artwork === "speed" ? site.links.f1cfd : undefined);
-  return (
-    <article className="portfolio-entry award-entry" data-project={artwork}>
-      <header className="award-heading">
-        <div className="award-heading-copy">
-          <div className="award-label-row">
-            <p className="award-distinction">{award.highlight || award.distinction}</p>
-            <time className="award-year" dateTime={award.year}>{award.year}</time>
-          </div>
-          <h3 className="award-project-title">{item.title}</h3>
-          {artwork !== "usaco" && <p className="award-organization">{award.organization}</p>}
-          {item.meta && <p className="award-subject">{item.meta}</p>}
-        </div>
-        {artwork === "speed" && <Image
-          className="award-medal"
-          src="/images/awards/cwsf-gold-medal-v2.webp"
-          placeholder={galleryPreviews.medal}
-          alt="Recreated gold Au science fair medal with a purple ribbon"
-          width={375} height={600} sizes="52px" loading="lazy" unoptimized
-        />}
-      </header>
-      <ProjectArtwork kind={artwork} />
-      <details className="portfolio-details">
-        <summary aria-label={`Details about ${item.title}`}><span>View details</span><span className="portfolio-more" aria-hidden="true" /></summary>
-        <div className="portfolio-description">
-          <p>{item.detail}</p>
-          {href && <div className="portfolio-links"><a href={href} target="_blank" rel="noopener noreferrer">{artwork === "speed" ? "Read the paper" : "Explore the project"}<ArrowUpRight /></a></div>}
-        </div>
-      </details>
-    </article>
-  );
-}
+const ProjectGrid = memo(function ProjectGrid({ category, onReady, ready }: GridProps & { ready: Promise<void> }) {
+  const host = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const container = host.current!;
+    let root: Root | undefined;
+    let disposed = false;
+    async function activate() {
+      // A client-side return from a study may have no markup to hydrate.
+      if (container.hasChildNodes()) await ready;
+      if (disposed) return;
+      const { default: Grid } = await import("@/components/projects/ProjectGrid");
+      if (disposed) return;
+      const content = <Grid category={category} onReady={onReady} />;
+      const options = { identifierPrefix: category };
+      if (container.hasChildNodes()) root = hydrateRoot(container, content, options);
+      else {
+        root = createRoot(container, options);
+        root.render(content);
+      }
+    }
+    void activate();
+    return () => {
+      disposed = true;
+      // Let the outer root finish its unmount before removing nested roots.
+      if (root) queueMicrotask(() => root?.unmount());
+    };
+  }, [category, onReady, ready]);
 
-// Only the panel's visibility changes on navigation. Leave the entry trees
-// and their local playback and inspection state alone.
-const ProjectGrid = memo(function ProjectGrid({ category }: { category: Category }) {
-  if (category === "work") return <RecordingGrid>
-    {featuredProjects.map(project => <FeaturedEntry project={project} key={project.name} />)}
-  </RecordingGrid>;
-  return <div className="portfolio-grid">
-    {category === "research" && researchProjects.map((item, index) => <ResearchEntry item={item} artwork={researchArtwork[index]} key={item.title} />)}
-    {category === "awards" && awardProjects.map((item, index) => <AwardEntry item={item} artwork={awardArtwork[index]} key={item.title} />)}
-  </div>;
+  if (ServerGrid) return <div><ServerGrid category={category} onReady={onReady} /></div>;
+  // Keep the server's original nodes, including opened details and form values.
+  return <div ref={host} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: "" }} />;
 });
 
 function panelId(category: Category) {
@@ -157,46 +72,62 @@ function panelId(category: Category) {
 
 export function Projects() {
   const [category, setCategory] = useState<Category>("work");
+  const [panels] = useState(() => ({ work: deferredPanel(), research: deferredPanel(), awards: deferredPanel() }));
   const sectionRef = useRef<HTMLElement>(null);
   const tabRefs = useRef<(HTMLAnchorElement | null)[]>([]);
+  const pendingButton = useRef<HTMLButtonElement | null>(null);
   const navigationFrame = useRef(0);
   const activeIndex = categories.indexOf(category);
 
-  useEffect(() => {
-    // The atlas can finish decoding after window.load. Keep background figure
-    // preparation behind the actual hero handoff, not just document loading.
-    const brain = document.querySelector<HTMLElement>(".hero-binary-art");
-    const observer = new MutationObserver(prepare);
-    let idle: number | undefined;
-    function prepare() {
-      if (document.readyState !== "complete") return;
-      if (brain && brain.dataset.ready !== "true" && brain.dataset.phase !== "complete") return;
-      // Phones keep the embedded first frames until the visitor chooses a
-      // tab. Warming every hidden figure here competes with the moving rain.
-      if (window.matchMedia("(min-width: 721px)").matches) prepareFigures(sectionRef.current);
-      // Keep layout off the initial render and out of the click handler.
-      const warmPanels = () => sectionRef.current?.setAttribute("data-prepared", "");
-      if (window.requestIdleCallback) idle = window.requestIdleCallback(warmPanels);
-      else warmPanels();
-      observer.disconnect();
-      window.removeEventListener("load", prepare);
-    }
-    if (brain) observer.observe(brain, { attributes: true, attributeFilter: ["data-ready", "data-phase"] });
-    window.addEventListener("load", prepare, { once: true });
-    prepare();
-    return () => {
-      if (idle !== undefined) window.cancelIdleCallback(idle);
-      observer.disconnect();
-      window.removeEventListener("load", prepare);
-    };
+  const onReady = useCallback((name: Category) => {
+    const panel = document.getElementById(panelId(name))!;
+    panel.dataset.interactive = "";
+    // Start the selected images on intent, retaining embedded previews until decode.
+    panel.querySelectorAll<HTMLImageElement>('img[loading="lazy"]').forEach(image => {
+      image.fetchPriority = "low";
+      image.loading = "eager";
+      void image.decode().catch(() => {});
+    });
+    const button = pendingButton.current;
+    if (!button || !panel.contains(button)) return;
+    pendingButton.current = null;
+    if (!panel.hidden) button.click();
   }, []);
+
+  useEffect(() => {
+    const section = sectionRef.current!;
+    const panel = section.querySelector("#portfolio-work")!;
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      panels.work.prepare();
+      observer.disconnect();
+    });
+    observer.observe(panel);
+    section.dataset.prepared = "";
+    // A tap can beat the chunk on a slow connection. Capture before React's
+    // document listener, leaving native links and details fully functional.
+    function rememberTap(event: MouseEvent) {
+      if (!(event.target instanceof Element) || !section.contains(event.target)) return;
+      const button = event.target.closest("button");
+      if (!button?.closest(".portfolio-panel:not([data-interactive])")) return;
+      event.stopPropagation();
+      pendingButton.current = button;
+    }
+    window.addEventListener("click", rememberTap, true);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("click", rememberTap, true);
+    };
+  }, [panels]);
 
   useEffect(() => {
     function readLocation(event?: Event) {
       cancelAnimationFrame(navigationFrame.current);
       const hash = window.location.hash.slice(1);
       if (hash && !categories.includes(hash as Category)) return;
-      setCategory((hash || "work") as Category);
+      const next = (hash || "work") as Category;
+      if (hash || event) panels[next].prepare();
+      setCategory(next);
       const saved = event && window.history.state?.galleryPosition;
       navigationFrame.current = requestAnimationFrame(() => {
         if (saved?.width === window.innerWidth) window.scrollTo({ top: saved.top, behavior: "instant" });
@@ -211,11 +142,11 @@ export function Projects() {
       window.removeEventListener("hashchange", readLocation);
       window.removeEventListener("popstate", readLocation);
     };
-  }, []);
+  }, [panels]);
 
   function selectCategory(next: Category) {
     if (next !== category) {
-      prepareCategory(next);
+      panels[next].prepare();
       setCategory(next);
       const state = window.history.state;
       const galleryPosition = { width: window.innerWidth, top: window.scrollY };
@@ -228,10 +159,6 @@ export function Projects() {
     navigationFrame.current = requestAnimationFrame(() => {
       sectionRef.current?.scrollIntoView({ behavior: "instant", block: "start" });
     });
-  }
-
-  function prepareCategory(next: Category) {
-    prepareFigures(document.getElementById(panelId(next)));
   }
 
   function handleKey(event: KeyboardEvent<HTMLAnchorElement>, index: number) {
@@ -255,7 +182,7 @@ export function Projects() {
             <a key={name} ref={element => { tabRefs.current[index] = element; }} href={`#${name}`} id={`gallery-tab-${name}`} role="tab"
               aria-selected={category === name} aria-controls={panelId(name)} tabIndex={category === name ? 0 : -1}
               aria-describedby={`gallery-count-${name}`}
-              onPointerEnter={() => prepareCategory(name)} onFocus={() => prepareCategory(name)}
+              onPointerEnter={() => panels[name].prepare()} onFocus={() => panels[name].prepare()}
               onClick={event => { event.preventDefault(); selectCategory(name); }} onKeyDown={event => handleKey(event, index)}>
               {categoryLabels[name]}<span className="portfolio-tab-count" aria-hidden="true">{categoryCounts[name]}</span>
               <span id={`gallery-count-${name}`} hidden>{categoryCounts[name]} {name === "awards" ? "awards" : "projects"}</span>
@@ -265,7 +192,7 @@ export function Projects() {
       </div>
       {categories.map(name => (
         <div key={name} className="portfolio-panel" id={panelId(name)} role="tabpanel" aria-labelledby={`gallery-tab-${name}`} hidden={category !== name}>
-          <ProjectGrid category={name} />
+          <ProjectGrid category={name} onReady={onReady} ready={panels[name].ready} />
         </div>
       ))}
       <noscript>
