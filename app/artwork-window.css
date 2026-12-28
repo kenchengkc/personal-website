@@ -20,9 +20,13 @@
   aspect-ratio: var(--work-window-ratio);
   grid-template-rows: 32px minmax(0, 1fr);
 }
-/* The grid sizes the viewport. Isolate layout, but allow immediate paint
-   when switching tabs. WebKit can skip the first frame with content-visibility. */
+/* The grid sizes the viewport. Isolate layout while a scene is playing. */
 .artwork-window-dialog:not(:modal) .artwork-window-content { position: relative; min-height: 0; contain: size layout; }
+/* The two-column gallery lays out more scenes near the fold. Skip offscreen
+   previews only on approach, as WebKit can skip a newly selected tab's first frame. */
+@media (min-width: 721px) {
+  #work:not(:focus-within, :target) #portfolio-work:not([data-interactive]) .artwork-window-content { content-visibility: auto; }
+}
 .artwork-window-dialog:not(:modal) .artwork-window-content > div { position: absolute; inset: 0; }
 .artwork-window-dialog:not(:modal) .animated-artwork { position: absolute; inset: 0; grid-template-rows: minmax(0, 1fr) auto; }
 .artwork-window-dialog:not(:modal) .artwork-window-content .animated-artwork > .animated-artwork-scene { aspect-ratio: auto; }

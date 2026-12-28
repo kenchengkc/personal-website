@@ -1,8 +1,8 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
 
-for (const width of [390, 1440]) {
+for (const width of [390, 820, 1440]) {
   test(`category artwork is present on its first visible frame at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 844 });
+    await page.setViewportSize({ width, height: width === 820 ? 1180 : 844 });
     await page.goto("/");
     await expect(page.locator(".hero-binary-art")).toHaveAttribute("data-ready", "true");
     await page.locator(".portfolio-tabs").evaluate(element => element.scrollIntoView({ block: "start", behavior: "instant" }));
