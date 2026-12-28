@@ -28,8 +28,8 @@ export function Contact() {
         <h2 className="section-kicker">Contact</h2>
 
         <p className="contact-intro">
-          I’m always happy to connect with people working on AI, quantitative
-          trading, or open-source software.
+          I’d love to hear what your team is building or explore ways to
+          collaborate on open-source projects.
         </p>
 
         <div className="contact-email-row">
