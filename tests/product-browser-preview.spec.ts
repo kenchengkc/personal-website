@@ -145,7 +145,7 @@ test("Back dismisses the expanded recording before its gallery panel is hidden",
     await expect(page.getByRole("tab", { name: "Research" })).toHaveAttribute("aria-selected", "true");
     const preview = await openProductRecording(page, "quantiv");
     await preview.getByRole("button", { name: "Expand Quantiv preview" }).click();
-    await expect(page.getByRole("dialog")).toBeVisible();
+    await expect(page.getByRole("dialog", { name: "Quantiv enlarged preview" })).toBeVisible();
     await page.goBack({ waitUntil: "commit" });
     await expect(page.getByRole("tab", { name: "Research" })).toHaveAttribute("aria-selected", "true");
     await expect(page.locator("dialog:modal")).toHaveCount(0);

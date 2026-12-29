@@ -127,7 +127,7 @@ test("heavy work images wait until nearby and compact frames survive slow tab ch
     await poster.scrollIntoViewIfNeeded();
     await expect.poll(() => requests.has("/media/quantiv-preview-poster.jpg")).toBe(true);
     await page.getByRole("button", { name: "Expand Quantiv preview" }).click();
-    const enlarged = page.getByRole("dialog").locator(".product-browser-poster");
+    const enlarged = page.getByRole("dialog", { name: "Quantiv enlarged preview" }).locator(".product-browser-poster");
     await expect(enlarged).toBeVisible();
     await expect(enlarged).toHaveCSS("background-image", /data:image\/webp/);
     await page.keyboard.press("Escape");

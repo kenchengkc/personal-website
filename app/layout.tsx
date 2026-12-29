@@ -29,6 +29,8 @@ export const metadata: Metadata = {
   title: "Ken Cheng",
   description: site.description,
   metadataBase: new URL(site.url),
+  // Both hostnames serve the same pages. Keep the current path on the preferred host.
+  alternates: { canonical: "./" },
   icons: {
     icon: [
       { url: "/images/icons/v1/favicon-32.png", sizes: "32x32", type: "image/png" },

@@ -1,6 +1,6 @@
 export const site = {
   name: "Ken Cheng",
-  url: "https://kencheng.me",
+  url: "https://www.kencheng.me",
   tagline: "Software engineering and AI/ML infrastructure.",
   description: "Ken Cheng studies computer science at Columbia and focuses on software engineering and AI/ML infrastructure. He also researches deception in language models.",
   email: "kc3843@columbia.edu",

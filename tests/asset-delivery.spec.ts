@@ -1,6 +1,17 @@
 import { expect, test } from "@playwright/test";
 import { site } from "../lib/site";
 
+test("canonical links keep each page's path on the preferred domain", async ({ request }) => {
+  for (const path of ["/", "/blog", "/projects/quantiv"]) {
+    const response = await request.get(path, { maxRedirects: 0 });
+    expect(response.status()).toBe(200);
+    const html = await response.text();
+    const links = [...html.matchAll(/<link rel="canonical" href="([^"]+)"/g)];
+    expect(links).toHaveLength(1);
+    expect(new URL(links[0][1]).href).toBe(new URL(path, site.url).href);
+  }
+});
+
 test("the skill logos render from one shared SVG", async ({ page }) => {
   const requests: string[] = [];
   page.on("request", request => {

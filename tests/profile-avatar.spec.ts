@@ -20,12 +20,17 @@ test("a truncated portrait never covers KC, even with a JPEG end marker", async 
   expect(await loadProfilePhoto(file)).toBeNull();
 });
 
-async function checkPortrait(page: Page) {
+async function portraitClip(page: Page) {
   const avatar = page.locator(".profile-avatar");
   await expect(avatar).toBeVisible();
   const box = (await avatar.boundingBox())!;
   // Exclude the rounded edge and the page behind it.
   const clip = { x: box.x + box.width / 4, y: box.y + box.height / 4, width: box.width / 2, height: box.height / 2 };
+  return { box, clip };
+}
+
+async function checkPortrait(page: Page) {
+  const { box, clip } = await portraitClip(page);
   const rendered = await page.screenshot({ clip });
   const reference = await page.screenshot({
     clip,
@@ -39,6 +44,28 @@ async function checkPortrait(page: Page) {
   expect(entropy, "the portrait should contain photographic detail").toBeGreaterThan(4);
   return box;
 }
+
+test("the mobile portrait renders without JavaScript or a network image", async ({ browser }) => {
+  const page = await browser.newPage({
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 3,
+  });
+  // Restrict only this document. WebKit can cache an aborted JPEG across reloads.
+  await page.route(url => url.pathname === "/", async route => {
+    const response = await route.fetch();
+    await route.fulfill({ response, headers: { ...response.headers(), "content-security-policy": "img-src data:" } });
+  }, { times: 1 });
+  await page.goto("/");
+  await expect(page.locator(".hero-copy h1")).toBeVisible();
+  const { clip, box } = await portraitClip(page);
+  const preview = await page.screenshot({ clip });
+  expect((await sharp(preview).stats()).entropy).toBeGreaterThan(4);
+
+  await page.reload();
+  expect(await checkPortrait(page)).toEqual(box);
+  await page.close();
+});
 
 for (const [path, width, deviceScaleFactor, javaScriptEnabled] of [
   ["/", 1440, 1, true],
