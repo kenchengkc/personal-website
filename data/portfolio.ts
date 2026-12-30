@@ -31,10 +31,11 @@ export type FeaturedProject = {
   stack: string;
   action: ProjectLink;
   sources?: ProjectLink[];
-  demo: "amazon" | "quantiv" | "fdre" | "mlflow" | "embers";
+  demo: "amazon" | "revision-index" | "quantiv" | "fdre" | "mlflow" | "embers";
 };
 
 export const studyLinks = {
+  revision: { href: "/projects/revision-index", label: "Inspect a missing result" },
   mlflow: { href: "/projects/mlflow", label: "Run the comparison" },
   aster: { href: "/projects/aster", label: "Compare CPU and GPU" },
   quantiv: { href: "/projects/quantiv", label: "Compare forecast errors" },
@@ -46,12 +47,12 @@ export const featuredProjects: FeaturedProject[] = [
     eyebrow: "Software Development Engineer Intern",
     date: "Jun–Aug 2026",
     summary:
-      "Built a Python service on AWS Lambda and S3 that traces forecasting model outputs to the configurations that depend on them. In user surveys, Amazon forecasting teams reported spending about 90% less time comparing model dependencies.",
+      "I built a service that lets Amazon forecasting teams trace a model’s outputs to the configurations that use them. In surveys, teams reported spending about 90% less time comparing dependencies.",
     highlight:
-      "Connected a shared Python layer to internal data-library APIs so repositories across Amazon’s supply-chain forecasting pipelines loaded configuration the same way. Led testing, rollout, and developer documentation.",
+      "I designed versioned REST APIs for a web client used by engineers and researchers. I also built a shared Python library so more than 100 repositories could load forecasting configurations the same way.",
     detailsLabel: "Implementation",
     details: [
-      "Designed versioned REST endpoints so internal users could access forecasting data through a web client. Wrote unit and integration tests and deployed the backend with TypeScript and AWS CDK.",
+      "I wrote unit and integration tests, deployed the backend to AWS Lambda and S3 with TypeScript and AWS CDK, and led the rollout and developer documentation.",
     ],
     metrics: [
       {
@@ -79,13 +80,15 @@ export const featuredProjects: FeaturedProject[] = [
     eyebrow: "Founder & Lead Engineer, Earnings Forecasting",
     date: "Jul 2025 – Present",
     summary:
-      "I built Quantiv to estimate how far a stock might move after earnings. It saves each forecast before the announcement so readers can check it against what happened.",
+      "I built an earnings calendar where readers can look up a stock, see the forecast saved before its earnings report and compare it with the actual price move.",
     highlight:
-      "I trained LightGBM models for 25 lead times. Across 130,236 comparisons on held-out data, they cut weighted mean absolute error by 17.7% relative to forecasts based on options prices or past earnings moves.",
-    detailsLabel: "Method and sources",
+      "I kept forecasts available during API outages by publishing a verified snapshot each night. For live quotes, I used Redis leases so a worker that loses ownership can’t overwrite prices or advance the ingestion checkpoint.",
+    detailsLabel: "Release checks and model evaluation",
     details: [
+      "Before publishing, a Python job checks the uploaded files and compares the calendar with the company pages. If a check fails, Next.js keeps serving the previous release.",
+      "I trained LightGBM models for 25 forecast horizons. In an exploratory comparison of 130,236 matched forecasts across 7,592 earnings events, mean absolute error was 4.62% lower than calibrated baselines.",
+      "The original baselines used options prices or past earnings moves. After seeing the initial results, I fitted a separate multiplier for each baseline and forecast horizon using earlier outcomes. That narrowed the model’s lead from 17.7% to 4.62% on the same forecasts.",
       "Before Broadcom reported on December 9, 2026, Quantiv estimated a 7.2% move in either direction. Options prices implied 12.8%. The stock rose 2.0%.",
-      "A nightly job checks that the calendar and company pages show the same forecasts before publishing them together. If a check fails, readers keep seeing the last verified release.",
     ],
     metrics: [
       {
@@ -110,21 +113,22 @@ export const featuredProjects: FeaturedProject[] = [
       { href: site.links.quantiv, label: "Open Quantiv" },
       { href: site.links.quantivValidation, label: "Check past forecasts" },
       { href: site.links.quantivRepo, label: "Source code" },
+      { href: `${site.links.quantivRepo}/blob/0ad8387605860ae1697853f6c21c28020e627d53/docs/ARCHITECTURE.md`, label: "How releases work" },
     ],
     demo: "quantiv",
   },
   {
     name: "Financial Document Retrieval Engine",
-    eyebrow: "SEC Filing Search & Comparison",
+    eyebrow: "AI search for SEC filings",
     date: "Jun 2026 – Present",
     summary:
-      "I built a search engine for comparing SEC filings and checking answers against the original text. Pick a date to see only reports the SEC had accepted by then.",
+      "I built FDRE so readers can ask questions about SEC filings, follow each quotation to its source and compare annual reports. A date filter keeps filings published later out of historical searches.",
     highlight:
-      "The engine identified 277 rewritten passages between Apple’s 2024 and 2025 annual reports. The demo highlights one change to the iPhone lineup.",
+      "I combined keyword and vector search in a FastAPI service. It checks quoted passages against the filing before caching an answer and declines questions it can’t support.",
     detailsLabel: "Retrieval and code",
     details: [
-      "Company searches match both keywords and meaning. The engine checks every quote against the filing and withholds answers it can’t support.",
-      "I switched to half-precision search vectors, shrinking the database from 15 GB to 11 GB. On ten company-specific queries, the index returned the same top ten passages as an exhaustive search.",
+      "On the September 2026 snapshot of 3.04 million passages, half-precision vectors reduced PostgreSQL storage from about 15 GB to 11 GB. HNSW returned the same top ten passages as exact search on all ten company-specific test queries.",
+      "The engine identified 277 rewritten passages between Apple’s 2024 and 2025 annual reports. The demo highlights one change to the iPhone lineup.",
     ],
     metrics: [
       {
@@ -147,21 +151,49 @@ export const featuredProjects: FeaturedProject[] = [
     action: { href: site.links.fdre, label: "Search filings" },
     sources: [
       { href: site.links.fdreRepo, label: "Source code" },
+      { href: `${site.links.fdreRepo}/blob/6904fd7751f1cc1724fac78a2a2a3c14107598e3/docs/evaluations/eval_results.md`, label: "Search benchmarks" },
     ],
     demo: "fdre",
   },
   {
+    name: "Revision Index",
+    eyebrow: "Developer tools for search debugging",
+    date: "2026",
+    summary:
+      "I built a Python API and command-line tool to explain why a search result went missing. A Rust index replays each query against the document versions available at the time.",
+    highlight:
+      "I delayed 52 embeddings in a replay of 30 documentation searches. Faiss found all 150 exact matches among searchable documents, yet 19 questions lost at least one published result. The replay traced all 35 misses to the delayed batch.",
+    detailsLabel: "How the replay works",
+    details: [
+      "The Python audit checks each result’s ID and revision against both rankings. That separates delays in the embedding pipeline from errors during search.",
+      "I also tested how to prioritize delayed embeddings across six release transitions. Priorities learned from past searches helped most when questions repeated.",
+    ],
+    metrics: [
+      { value: "7", label: "releases" },
+      { value: "150/150", label: "searchable hits" },
+      { value: "115/150", label: "published hits" },
+    ],
+    stack: "Rust, Python, Faiss, MiniLM",
+    action: studyLinks.revision,
+    sources: [
+      { href: site.links.revision, label: "Source code" },
+      { href: `${site.links.replay}/FAISS.md`, label: "Replay results" },
+    ],
+    demo: "revision-index",
+  },
+  {
     name: "MLflow Trace Archival Benchmark",
-    eyebrow: "Open-source database benchmark",
+    eyebrow: "Database performance and error recovery",
     date: "Nov 2026 – Present",
     summary:
-      "A trace records the steps an AI application took to handle a request. I tested how MLflow finds traces to archive and recovers them when a file is damaged.",
+      "I investigated two ways MLflow could stall while handling AI application traces. One slow query delayed archival. One damaged file blocked an entire batch of downloads.",
     highlight:
-      "With the oldest 95% of eligible traces already archived, the original search made 853,678 individual span lookups. When none of the first 200 candidates qualified, my query matched records across three tables in bulk. Both found the same 100 oldest eligible traces in order. Median search time fell from 1.32 seconds to 285 milliseconds.",
+      "In a queue of one million synthetic traces, the oldest 95% of eligible traces were already archived. Checking the first 200 candidates before switching to a bulk query cut median search time from 1.32 seconds to 285 milliseconds. Both queries returned the same 100 traces in the same order.",
     detailsLabel: "Method and sources",
     details: [
       "The animation runs at one-eighth speed using median times from six runs. The lookup paths and timing of the initial check are illustrative. Drag the slider to compare trace IDs.",
-      "In Retries, one unreadable file blocked a batch of ten. MLflow downloaded the entire batch eight times and returned nothing. My prototype returned nine traces immediately and retried just the damaged file, cutting downloads from 80 to 17.",
+      "In two smaller queues of 100,000 traces, the same 95% archive rate produced opposite results. My query won when the oldest traces were archived first. The original query won when archived traces were scattered.",
+      "With one unreadable file in a batch of ten, MLflow downloaded the entire batch eight times and returned nothing. My prototype returned nine traces immediately and retried just the damaged file, cutting downloads from 80 to 17.",
       "I also proposed saving both archive tags together. That cut median time to archive a batch by 4.7–11.5% across four PostgreSQL test systems.",
     ],
     metrics: [

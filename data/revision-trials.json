@@ -1,0 +1,30 @@
+[
+  {
+    "budget": 0,
+    "uniform": 710,
+    "recurring": 710,
+    "question": 710,
+    "module": 710
+  },
+  {
+    "budget": 5,
+    "uniform": 723.94,
+    "recurring": 763.48,
+    "question": 728.7,
+    "module": 721.24
+  },
+  {
+    "budget": 10,
+    "uniform": 737.89,
+    "recurring": 800.11,
+    "question": 751.67,
+    "module": 738.6
+  },
+  {
+    "budget": 15,
+    "uniform": 751.83,
+    "recurring": 825.87,
+    "question": 771.91,
+    "module": 758.61
+  }
+]

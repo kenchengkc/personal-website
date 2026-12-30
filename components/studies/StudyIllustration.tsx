@@ -76,7 +76,25 @@ function Candlesticks() {
   </>;
 }
 
-export function StudyIllustration({ slug }: { slug: "mlflow" | "aster" | "quantiv" }) {
+function Retrieval() {
+  return <>
+    {[0, 1, 2, 3, 4].map(i => (
+      <g key={i} transform={`translate(0 ${i * 21})`}>
+        <rect x="12" y="11" width="55" height="13" rx="3" fill={surface} />
+        <path d="M20 17.5h24" stroke={depth} strokeWidth="3" />
+        <circle cx="58" cy="17.5" r="2.5" stroke="none" fill={i === 0 ? "#be6122" : signal} />
+        {i > 0 && <path d="M67 17.5C104 17.5 100 -3.5 137 -3.5" stroke={signal} strokeWidth="1.6" />}
+        <rect x="137" y="11" width="55" height="13" rx="3" fill={i === 4 ? depth : surface} />
+        <path d="M145 17.5h30" stroke={i === 4 ? surface : depth} strokeWidth="3" />
+      </g>
+    ))}
+    <path d="M67 17.5H99" stroke="#be6122" strokeDasharray="3 4" />
+    <circle cx="103" cy="17.5" r="7" fill={surface} stroke="#be6122" />
+    <path d="M103 13v5l3 1" stroke="#be6122" />
+  </>;
+}
+
+export function StudyIllustration({ slug }: { slug: "revision-index" | "mlflow" | "aster" | "quantiv" }) {
   const grid = useId();
   return <svg aria-hidden="true" viewBox="0 0 204 122" width="100%" fill="none" stroke="#345971"
     strokeWidth="1.15" strokeLinejoin="round" strokeLinecap="round">
@@ -86,6 +104,6 @@ export function StudyIllustration({ slug }: { slug: "mlflow" | "aster" | "quanti
       </pattern>
     </defs>
     <rect width="204" height="122" fill={`url(#${grid})`} stroke="none" />
-    {slug === "mlflow" ? <Databases /> : slug === "aster" ? <Processor /> : <Candlesticks />}
+    {slug === "revision-index" ? <Retrieval /> : slug === "mlflow" ? <Databases /> : slug === "aster" ? <Processor /> : <Candlesticks />}
   </svg>;
 }

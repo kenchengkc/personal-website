@@ -5,12 +5,29 @@ import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { AsterExperiment } from "@/components/studies/AsterExperiment";
 import { MlflowExperiment } from "@/components/studies/MlflowExperiment";
 import { QuantivExperiment } from "@/components/studies/QuantivExperiment";
+import { RevisionExperiment } from "@/components/studies/RevisionExperiment";
 import { StudyHeader } from "@/components/studies/StudyHeader";
 import { StudyIllustration } from "@/components/studies/StudyIllustration";
 import styles from "@/components/studies/study.module.css";
 import { site } from "@/lib/site";
 
 const studies = [
+  {
+    slug: "revision-index",
+    name: "Revision Index",
+    category: "work",
+    title: "How did perfect recall hide 35 missing results?",
+    description: "I delayed 52 embeddings in a replay of 30 searches over scikit-learn 1.7.2. Switch the reference collection below. The answers from Faiss stay the same, but the score changes.",
+    method: "I embedded API summaries and questions with MiniLM and used Revision Index to compute exact top-five lists at the release cutoff. The replay shows a flat Faiss search. The separate probe test used an eight-partition IVF index. For the queue simulation, I used the previous release’s rankings to predict which embeddings to restore, then scored the choices against the next release’s published top five. With 15 repairs, excluding each test question plus random questions to match the module holdout’s sample size recovered 769.31 of 900 hits in expectation. Excluding the actual module recovered 758.61.",
+    Experiment: RevisionExperiment,
+    sources: [
+      ["Replay and probe test", `${site.links.replay}/FAISS.md`],
+      ["Recorded rankings", `${site.links.replay}/report.json.gz`],
+      ["Repair policies", `${site.links.replay}/TRANSFER.md`],
+      ["Matched control", `${site.links.replay}/SIZE_CONTROL.md`],
+      ["Rust index", `${site.links.revision}/blob/main/src/retrieval.rs`],
+    ],
+  },
   {
     slug: "mlflow",
     name: "MLflow",

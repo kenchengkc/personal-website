@@ -185,7 +185,7 @@
   .finding h2 { font-size: 19px; }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 880px) {
   .header { grid-template-columns: 1fr auto; padding-top: 8px; }
   .header .brand { --avatar-size: 30px; font-size: 16px; gap: 7px; min-height: 44px; }
   .actions a, .share, .sharing button, .sharing select { min-height: 44px; }
@@ -194,11 +194,15 @@
     grid-row: 2;
     grid-column: 1 / -1;
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 4px;
+    grid-template-columns: auto auto auto auto;
+    justify-content: space-between;
+    gap: 0;
     height: 45px;
   }
-  .header nav a { justify-content: center; }
+  .header nav a { justify-content: center; font-size: clamp(12px, 3.5vw, 14px); }
+}
+
+@media (max-width: 720px) {
   .sharing { padding-block: 12px; gap: 7px; }
   .sharing input, .sharing select { font-size: 16px; }
   .sharing strong, .sharing select { width: 100%; }

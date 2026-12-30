@@ -74,6 +74,24 @@ reduction is survey-based; retrieval quality, latency, and storage figures descr
 specific benchmarks. The lab's detector is implemented, with scientific evaluation
 still pending. Previously removed awards should not be restored during resume syncs.
 
+## Rebuild the Revision Index study
+
+Use the [Revision Index experiment](https://github.com/kenchengkc/temporal-correctness/tree/65ecb3b97081381a778ecd585f07271befe0ea04)
+checkout containing the six-transition simulation. The source rankings are
+from commit `b3cdbee8681a0f90445f79bd8ea4b973d40c8028`. Run the following
+from the website root, adjusting the sibling directory as needed.
+
+```sh
+(cd ../temporal-correctness && python -m examples.sklearn_history.transfer)
+node scripts/generate-revision-study.mjs ../temporal-correctness
+git diff -- data/revision-*.json
+```
+
+The generator checks the recorded Faiss results against both exact rankings,
+including the API revisions. Only the per-question masks go to the homepage.
+The study loads the ranked lists and the aggregate repair table. No network
+request or model download is needed to regenerate those files.
+
 ## Checks
 
 ```bash
@@ -90,7 +108,7 @@ the dashboard and redeploy after changes.
 
 Browser checks use Playwright. Install Chromium once with `pnpm exec playwright install chromium --only-shell`. The test commands start the local server when needed.
 
-To verify the profile photo and KC fallback across Chromium, Firefox, and WebKit, install the other engines once with `pnpm exec playwright install firefox webkit`, then run `pnpm test:avatar`. The checks cover the homepage and all three study headers on initial load, after a reload, and with images blocked.
+To verify the profile photo and KC fallback across Chromium, Firefox, and WebKit, install the other engines once with `pnpm exec playwright install firefox webkit`, then run `pnpm test:avatar`. The checks cover the homepage and all four study headers on initial load, after a reload, and with images blocked.
 
 The hero draws each strand from a single image of pre-rendered digits. The browser loads one resolution and keeps the matching poster visible while the image decodes. When changing the artwork or its starting arrangement, bump both versioned paths in `components/hero/brain-assets.ts`, update the cache headers in `next.config.mjs`, and run `node scripts/generate-brain-posters.mjs` to regenerate both sizes and their posters.
 
