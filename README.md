@@ -88,9 +88,10 @@ git diff -- data/revision-*.json
 ```
 
 The generator checks the recorded Faiss results against both exact rankings,
-including the API revisions. Only the per-question masks go to the homepage.
-The study loads the ranked lists and the aggregate repair table. No network
-request or model download is needed to regenerate those files.
+including the API revisions. The homepage gets the first question’s two
+rankings and the overall counts. The study loads all 30 questions and the
+repair table. No network request or model download is needed to regenerate
+those files.
 
 ## Checks
 

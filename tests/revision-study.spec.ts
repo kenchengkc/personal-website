@@ -1,19 +1,40 @@
 import { expect, test } from "@playwright/test";
 import rows from "../data/revision-queries.json";
-import masks from "../data/revision-masks.json";
+import example from "../data/revision-preview.json";
 
-test("the gallery summarizes each recorded ranking and opens the study", async ({ page }) => {
-  const expected = rows.map(row => row.published.map(hit => row.returned.includes(hit) ? "1" : "0").join(""));
-  expect(masks).toEqual(expected);
-  expect(expected.filter(mask => mask.includes("0"))).toHaveLength(19);
-  expect(expected.join("").match(/0/g)).toHaveLength(35);
+test("the gallery traces the study’s first missing result and keeps the Faiss run fixed", async ({ page }) => {
+  const expected = rows.flatMap(row => row.published.filter(hit => row.returned.includes(hit)));
+  expect(example.questions).toBe(rows.length);
+  expect(example.publishedHits).toBe(expected.length);
+  expect(example.published).toEqual(rows[0].published);
+  expect(example.returned).toEqual(rows[0].returned);
+  expect(rows.every(row => row.searchable.every((hit, i) => hit === row.returned[i]))).toBe(true);
   await page.goto("/#work");
   const preview = page.locator(".revision-preview");
+  await preview.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+  await expect(preview).toHaveAttribute("data-playing", "true");
+  const ranks = preview.getByRole("list");
+  const recorded = rows[0].returned;
+  const readRanks = (items: Element[]) => items.map(item => item.getAttribute("title"));
+  expect(await ranks.first().locator("li").evaluateAll(readRanks)).toEqual(rows[0].published);
+  await expect(preview).toContainText("4/5 matches");
   await expect(preview).toContainText("115 / 150");
+  await expect(preview.locator(".revision-paths > svg > path")).toHaveCount(5);
+  await expect(preview.locator(".revision-extra")).toHaveCount(1);
+  const results = ranks.last().locator("li");
+  expect(await results.evaluateAll(readRanks)).toEqual(recorded);
   await preview.getByRole("button", { name: "Searchable" }).click();
+  await expect(preview).toContainText("5/5 matches");
   await expect(preview).toContainText("150 / 150");
+  await expect(preview.locator(".revision-extra")).toHaveCount(0);
+  for (const list of await ranks.all()) {
+    expect(await list.locator("li").evaluateAll(readRanks)).toEqual(recorded);
+  }
   await preview.getByRole("button", { name: "Published" }).click();
   await expect(preview).toContainText("115 / 150");
+  await preview.getByRole("button", { name: "Replay ranking" }).click();
+  await expect.poll(() => preview.evaluate(el => el.getAnimations({ subtree: true })
+    .some(a => a instanceof CSSAnimation && a.animationName === "revision-join" && a.playState === "running"))).toBe(true);
   const entry = page.locator('[data-project="revision-index"]');
   const study = entry.getByRole("link", { name: "Interactive study for Revision Index" });
   await expect(study).toHaveAttribute("href", "/projects/revision-index");
@@ -23,6 +44,31 @@ test("the gallery summarizes each recorded ranking and opens the study", async (
   await expect(replay).toHaveURL("/projects/revision-index");
   await expect(replay.getByRole("heading", { name: /perfect recall/ })).toBeVisible();
   await replay.close();
+});
+
+test("the full ranking fits narrow screens and stays still with reduced motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.setViewportSize({ width: 320, height: 680 });
+  await page.goto("/#work");
+  const entry = page.locator('[data-project="revision-index"]');
+  const preview = entry.locator(".revision-preview");
+  await preview.scrollIntoViewIfNeeded();
+  await page.evaluate(() => document.fonts.ready);
+  await expect(preview.getByRole("button", { name: "Replay ranking" })).toHaveCount(0);
+  for (const expanded of [false, true]) {
+    if (expanded) await entry.getByRole("button", { name: "Expand Revision Index preview" }).click();
+    for (const label of ["Published", "Searchable"]) {
+      await preview.getByRole("button", { name: label }).click();
+      expect(await preview.evaluate(el => {
+        const { left, right } = el.getBoundingClientRect();
+        return el.getAnimations({ subtree: true }).length === 0 &&
+          [...el.querySelectorAll("li span")].every(item => {
+            const bounds = item.getBoundingClientRect();
+            return bounds.left >= left && bounds.right <= right;
+          });
+      })).toBe(true);
+    }
+  }
 });
 
 test("the reference changes but the observed trace stays fixed", async ({ page }) => {

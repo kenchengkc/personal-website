@@ -26,9 +26,22 @@ const rows = report.queries.filter(row => row.snapshot === "1.7.2").map(row => {
   return { id: row.id.split("@")[0], text: row.text, published, searchable, returned };
 });
 assert.equal(new Set(rows.map(q => q.id)).size, 30);
-const masks = rows.map(q => q.published.map(hit => q.returned.includes(hit) ? "1" : "0").join(""));
-assert.equal(masks.join("").split("0").length - 1, 35);
-assert.equal(masks.filter(mask => mask.includes("0")).length, 19);
+const misses = rows.map(q => q.published.filter(hit => !q.returned.includes(hit)).length);
+const missingHits = misses.reduce((total, count) => total + count, 0);
+assert.equal(missingHits, 35);
+assert.equal(misses.filter(count => count > 0).length, 19);
+// The gallery follows the first question in the study, where one pending
+// embedding moves the other four results up by one rank.
+const [example] = rows;
+assert.equal(example.id, "rolling-validation");
+assert.equal(example.published[0], "sklearn.model_selection.TimeSeriesSplit@1.7.2");
+assert.deepEqual(example.published.slice(1), example.returned.slice(0, 4));
+const preview = {
+  questions: rows.length,
+  publishedHits: rows.length * report.k - missingHits,
+  published: example.published,
+  returned: example.returned,
+};
 // The experiment regression test checks these rows against exact rational calculations.
 const panel = readFileSync(join(root, "TRANSFER.md"), "utf8").split("\n");
 const start = panel.indexOf("| Repairs | Uniform | Recurring | Question out | Module out | Hindsight |");
@@ -39,7 +52,7 @@ const trials = panel.slice(start + 2, start + 6).map(line => {
   return { budget, uniform, recurring, question, module };
 });
 assert.deepEqual(trials.map(t => t.budget), [0, 5, 10, 15]);
-for (const [name, data] of Object.entries({ queries: rows, masks, trials })) {
+for (const [name, data] of Object.entries({ queries: rows, preview, trials })) {
   writeFileSync(new URL("../data/revision-" + name + ".json", import.meta.url),
     JSON.stringify(data, null, 2) + "\n");
 }
