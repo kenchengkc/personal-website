@@ -38,7 +38,7 @@ const nextConfig = {
     // Only versioned directories are immutable; change their version when the
     // generated artwork changes. Mutable public assets keep normal revalidation.
     const headers = [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }];
-    const artwork = ["/images/brain/v:version(2|3|4|5)/:path*", "/images/icons/v1/:path*"];
+    const artwork = ["/images/brain/v:version(2|3|4|5|6)/:path*", "/images/icons/v1/:path*"];
     const versioned = [...media.map(dir => `/${dir}/:path*`), "/images/skills.svg"];
     return [
       ...artwork.map(source => ({ source, headers })),

@@ -24,6 +24,33 @@
 .hero-links { gap: 6px var(--link-gap); margin-top: var(--subsection-space); font-size: 14px; font-weight: 500; color: var(--gold); }
 .hero-links a { min-height: 36px; }
 .hero-binary-art { margin-top: var(--section-space); background: #14202c; border-radius: var(--radius-frame); }
+@media (prefers-reduced-motion: no-preference) {
+  .hero-brain-poster:not(.is-still) { object-position: center top; }
+  .hero-binary-art[data-phase="raining"]:not([data-ready]) {
+    background-image: var(--rain-preview);
+    background-size: auto calc(100% * var(--rain-height));
+    background-position: center top;
+  }
+}
+/* Repeat one full cycle above the frame. The browser moves both copies
+   together until the canvas can take over at the same vertical offset. */
+@keyframes intro-rain {
+  from { transform: translateY(-50%); }
+  to { transform: translateY(0); }
+}
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  .hero-binary-art[data-phase="raining"]:not([data-ready])::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: calc(200% * var(--rain-height));
+    z-index: 1;
+    pointer-events: none;
+    background: var(--rain-poster, none) center top / auto 50% repeat-y,
+                var(--rain-preview) center top / auto 50% repeat-y;
+    animation: intro-rain 2750ms linear infinite;
+  }
+}
 @media (min-width: 981px) {
   .hero-copy { container-type: inline-size; }
   .hero h1 { max-width: none; font-size: clamp(34px, 4.9cqi, 52px); }

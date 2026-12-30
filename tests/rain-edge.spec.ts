@@ -1,4 +1,5 @@
 import { expect, test, type Locator, type Page } from "@playwright/test";
+import sharp from "sharp";
 
 // Sample the rendered box so this catches a gap caused by either the layout
 // or the artwork itself. Inset horizontally to exclude the rounded corners.
@@ -13,23 +14,10 @@ async function countRainAtBottom(page: Page, frame: Locator) {
       height: 5,
     },
   });
-  return page.evaluate(async encoded => {
-    const image = new Image();
-    image.src = "data:image/png;base64," + encoded;
-    await image.decode();
-    const canvas = document.createElement("canvas");
-    canvas.width = image.width;
-    canvas.height = image.height;
-    const context = canvas.getContext("2d")!;
-    context.drawImage(image, 0, 0);
-    const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-    // Even the muted teal digits are lighter than the navy background (G = 32).
-    let count = 0;
-    for (let g = 1; g < data.length; g += 4) {
-      if (data[g] > 65) count++;
-    }
-    return count;
-  }, strip.toString("base64"));
+  // Firefox can stall image.decode() in a page with scripting disabled.
+  const green = await sharp(strip).extractChannel("green").raw().toBuffer();
+  // Even the muted teal digits are lighter than the navy background (G = 32).
+  return green.filter(value => value > 65).length;
 }
 
 test("mobile shows rain without external artwork and respects reduced motion", async ({ browser }) => {

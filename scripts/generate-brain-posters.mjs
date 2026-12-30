@@ -29,27 +29,36 @@ try {
       return cache[name].exports;
     };
   }, modules);
-  const paths = await page.evaluate(() => window.require("brain-assets").BRAIN_ASSET_PATH);
-  const layout = new URL("../components/hero/brain-atlas.json", import.meta.url);
-  // Re-encode the shipped glyphs without changing the font, tile positions,
-  // or cached 1x assets. Regenerate both sizes normally for new artwork.
-  const retinaOnly = process.argv.includes("--retina-from-v3");
-  const atlas = retinaOnly ? {
-    source: await readFile(new URL("../public/images/brain/v3/atlas-2x.webp", import.meta.url)),
-    tiles: JSON.parse(await readFile(layout, "utf8")),
-  } : await page.evaluate(() => {
-    const { image, tiles } = window.require("brain-atlas-source").createBrainAtlas();
-    return { source: image.toDataURL(), width: image.width, tiles };
+  const { paths, rain } = await page.evaluate(() => {
+    const { BRAIN_ASSET_PATH, rainPoster } = window.require("brain-assets");
+    return { paths: BRAIN_ASSET_PATH, rain: { 1: rainPoster(1), 2: rainPoster(2) } };
   });
-  const source = retinaOnly ? atlas.source : Buffer.from(atlas.source.split(",")[1], "base64");
-  const original = retinaOnly ? source : await sharp(source).webp({ quality: 85, alphaQuality: 100, effort: 6 }).toBuffer();
+  const layout = new URL("../components/hero/brain-atlas.json", import.meta.url);
+  // Regenerate the looping strips from the shipped sheets without rasterizing
+  // the digits again (system fonts can differ across build machines).
+  const rainOnly = process.argv.includes("--rain-only");
+  const retinaOnly = process.argv.includes("--retina-from-v3");
+  let tiles, source, smallSheet;
+  if (rainOnly || retinaOnly) {
+    tiles = JSON.parse(await readFile(layout, "utf8"));
+    if (retinaOnly) source = await readFile(new URL("../public/images/brain/v3/atlas-2x.webp", import.meta.url));
+  } else {
+    const atlas = await page.evaluate(() => {
+      const { image, tiles } = window.require("brain-atlas-source").createBrainAtlas();
+      return { source: image.toDataURL(), width: image.width, tiles };
+    });
+    tiles = atlas.tiles;
+    source = Buffer.from(atlas.source.split(",")[1], "base64");
+    const original = await sharp(source).webp({ quality: 85, alphaQuality: 100, effort: 6 }).toBuffer();
+    smallSheet = await sharp(original).resize(atlas.width / 2).webp({ quality: 76, alphaQuality: 65, effort: 6 }).toBuffer();
+  }
 
   // Render posters with the same compressed sheet and source rectangles as the page.
   for (const scale of retinaOnly ? [2] : [1, 2]) {
     const output = new URL(`../public${paths[scale]}/`, import.meta.url);
     await mkdir(output, { recursive: true });
-    const sheet = scale === 1
-      ? await sharp(original).resize(atlas.width / 2).webp({ quality: 76, alphaQuality: 65, effort: 6 }).toBuffer()
+    const sheetFile = new URL(`atlas-${scale}x.webp`, output);
+    const sheet = rainOnly ? await readFile(sheetFile) : scale === 1 ? smallSheet
       : await sharp(source).webp({ quality: 80, alphaQuality: 70, effort: 6 }).toBuffer();
     const frames = await page.evaluate(async ({ tiles, url, scale }) => {
       const { ASSEMBLY_DURATION, BRAIN_WIDTH, BRAIN_HEIGHT } = window.require("brain-particles");
@@ -79,31 +88,42 @@ try {
       canvas.style.width = `${BRAIN_WIDTH * scale}px`;
       canvas.style.height = `${BRAIN_HEIGHT * scale}px`;
       document.body.append(canvas);
-      const renderer = window.require("brain-renderer").createBrainRenderer(canvas, canvas.getContext("2d"), { image, scale, tiles });
-      renderer.resize();
+      const { LOOP_HEIGHT } = window.require("brain-layout");
+      const { createBrainRenderer } = window.require("brain-renderer");
       const flattened = document.createElement("canvas");
-      flattened.width = canvas.width;
-      flattened.height = canvas.height;
+      flattened.width = BRAIN_WIDTH * scale;
       const flatContext = flattened.getContext("2d");
       const frames = {};
       for (const [name, time] of [["rain", 0], ["still", ASSEMBLY_DURATION]]) {
-        renderer.draw(time);
+        flattened.height = (name === "rain" ? LOOP_HEIGHT : BRAIN_HEIGHT) * scale;
         flatContext.fillStyle = "#14202c";
         flatContext.fillRect(0, 0, flattened.width, flattened.height);
-        flatContext.drawImage(canvas, 0, 0);
-        frames[name] = scale === 1 ? flattened.toDataURL("image/webp", .78) : flattened.toDataURL();
+        // Include the offscreen part of the cycle so no digits are cut at the seam.
+        for (let y = 0; y * scale < flattened.height; y += BRAIN_HEIGHT) {
+          const offset = y === 0 ? 0 : LOOP_HEIGHT - y;
+          const renderer = createBrainRenderer(canvas, canvas.getContext("2d"), { image, scale, tiles }, offset);
+          renderer.resize();
+          renderer.draw(time);
+          flatContext.drawImage(canvas, 0, y * scale);
+        }
+        frames[name] = name === "still" && scale === 1 ? flattened.toDataURL("image/webp", .78) : flattened.toDataURL();
       }
       canvas.remove();
       return frames;
-    }, { tiles: atlas.tiles, url: `data:image/webp;base64,${sheet.toString("base64")}`, scale });
-    await writeFile(new URL(`atlas-${scale}x.webp`, output), sheet);
-    for (const [name, data] of Object.entries(frames)) {
-      const frame = Buffer.from(data.split(",")[1], "base64");
-      const poster = scale === 1 ? frame : await sharp(frame).webp({ quality: 80, effort: 6 }).toBuffer();
-      await writeFile(new URL(`${name}-${scale}x.webp`, output), poster);
+    }, { tiles, url: `data:image/webp;base64,${sheet.toString("base64")}`, scale });
+    if (!rainOnly) {
+      await writeFile(sheetFile, sheet);
+      const still = Buffer.from(frames.still.split(",")[1], "base64");
+      const poster = scale === 1 ? still : await sharp(still).webp({ quality: 80, effort: 6 }).toBuffer();
+      await writeFile(new URL(`still-${scale}x.webp`, output), poster);
     }
+
+    const strip = Buffer.from(frames.rain.split(",")[1], "base64");
+    const file = new URL(`../public${rain[scale]}`, import.meta.url);
+    await mkdir(new URL(".", file), { recursive: true });
+    await writeFile(file, await sharp(strip).webp({ quality: 70, effort: 6 }).toBuffer());
   }
-  if (!retinaOnly) await writeFile(layout, JSON.stringify(atlas.tiles) + "\n");
+  if (!rainOnly && !retinaOnly) await writeFile(layout, JSON.stringify(tiles) + "\n");
 } finally {
   await browser.close();
 }

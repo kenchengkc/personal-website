@@ -1,5 +1,45 @@
 import { expect, test } from "@playwright/test";
-import { BRAIN_ASSET_PATH } from "../components/hero/brain-assets";
+import { BRAIN_ASSET_PATH, rainPoster } from "../components/hero/brain-assets";
+import tiles from "../components/hero/brain-atlas.json";
+import { LOOP_HEIGHT, segments, wrap } from "../components/hero/brain-layout";
+
+test("rain moves before hydration and the first canvas frame continues from the poster", async ({ page }) => {
+  let release!: () => void;
+  const gate = new Promise<void>(resolve => { release = resolve; });
+  await page.route("**/_next/static/**/*.js", async route => {
+    await gate;
+    await route.continue();
+  });
+  const hero = page.locator(".hero-binary-art");
+  const transform = () => hero.evaluate(el => getComputedStyle(el, "::before").transform);
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect.poll(transform).not.toBe("none");
+    const first = await transform();
+    await expect.poll(transform).not.toBe(first);
+    await hero.evaluate(el => {
+      const rain = el.getAnimations({ subtree: true }).find(a =>
+        a instanceof CSSAnimation && a.animationName === "intro-rain")!;
+      rain.pause();
+      rain.currentTime = Number(rain.effect!.getTiming().duration) / 2;
+      const canvas = el.querySelector("canvas")!;
+      const context = canvas.getContext("2d")!;
+      const draw = context.drawImage;
+      context.drawImage = function (image, ...coordinates: number[]) {
+        canvas.dataset.firstY = String(coordinates[5]);
+        context.drawImage = draw;
+        return Reflect.apply(draw, this, [image, ...coordinates]);
+      };
+    });
+  } finally {
+    release();
+  }
+  await expect(hero).toHaveAttribute("data-ready", "true");
+  const tile = tiles[0];
+  const firstY = await hero.locator("canvas").getAttribute("data-first-y");
+  expect(Number(firstY)).toBeCloseTo(wrap(segments[tile.index].phase + LOOP_HEIGHT / 2) + tile.dy, 1);
+  expect(await transform()).toBe("none");
+});
 
 for (const profile of [
   { name: "mobile Retina", viewport: { width: 390, height: 844 }, deviceScaleFactor: 3, scale: 1 },
@@ -119,7 +159,7 @@ for (const hash of ["work", "research"]) {
     await expect(page.locator(`#gallery-tab-${hash}`)).toHaveAttribute("aria-selected", "true");
     await expect(hero).toHaveAttribute("data-phase", "complete");
     await expect.poll(() => hero.evaluate(node => node.getBoundingClientRect().bottom)).toBeLessThan(0);
-    expect(requests).toEqual([`${BRAIN_ASSET_PATH[1]}/rain-1x.webp`]);
+    expect(requests).toEqual([rainPoster(1)]);
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     const poster = hero.locator("img");
     await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0 ? img.currentSrc : ""))
@@ -196,7 +236,7 @@ for (const action of ["scroll", "rotate"] as const) {
       const scale = action === "scroll" ? 2 : 1;
       await expect(hero).toHaveAttribute("data-atlas-scale", String(scale));
       await expect(hero).toHaveAttribute("data-ready", "true");
-      expect(requests.sort()).toEqual([`${BRAIN_ASSET_PATH[scale]}/atlas-${scale}x.webp`, `${BRAIN_ASSET_PATH[scale]}/rain-${scale}x.webp`]);
+      expect(requests.sort()).toEqual([`${BRAIN_ASSET_PATH[scale]}/atlas-${scale}x.webp`, rainPoster(scale)]);
       if (action === "scroll") await expect(hero).toHaveAttribute("data-phase", "assembling");
     } finally {
       await page.close();
@@ -210,7 +250,7 @@ test("landscape phones without JavaScript still get a full native poster", async
     await page.goto("/");
     const poster = page.locator(".hero-brain-poster");
     await expect.poll(() => poster.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth === 2000 ? img.currentSrc : ""))
-      .toContain(`${BRAIN_ASSET_PATH[2]}/rain-2x.webp`);
+      .toContain(rainPoster(2));
   } finally {
     await page.close();
   }

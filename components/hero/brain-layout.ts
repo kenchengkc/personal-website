@@ -10,7 +10,7 @@ export const SEGMENT_HEIGHT = BRAIN_HEIGHT / ROWS;
 export const PADDING = 12;
 export const TILE_WIDTH = Math.ceil(STRAND_WIDTH + PADDING * 2);
 export const TILE_HEIGHT = SEGMENT_HEIGHT + PADDING * 2;
-const LOOP_HEIGHT = BRAIN_HEIGHT + TILE_HEIGHT;
+export const LOOP_HEIGHT = BRAIN_HEIGHT + TILE_HEIGHT;
 export const ATLAS_COLUMNS = 32;
 const hash = (value: number) => { const x = Math.sin(value * 12.9898) * 43758.5453; return x - Math.floor(x); };
 export const wrap = (y: number) => (y % LOOP_HEIGHT) - SEGMENT_HEIGHT - PADDING;

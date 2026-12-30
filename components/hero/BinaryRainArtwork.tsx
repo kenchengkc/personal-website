@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import { EarlyFetch, takeRequest, type EarlyRequest } from "@/components/EarlyFetch";
 import { ASSEMBLY_DURATION, BRAIN_HEIGHT, BRAIN_WIDTH } from "./brain-particles";
+import { LOOP_HEIGHT } from "./brain-layout";
 import { createBrainRenderer } from "./brain-renderer";
 import { atlasUrl, loadBrainAtlas } from "./load-brain-atlas";
-import { BRAIN_ASSET_PATH, DEFER_BRAIN_MEDIA, SMALL_POSTER_MEDIA, brainPosterMedia, brainPreloadMedia, type AtlasScale } from "./brain-assets";
+import { BRAIN_ASSET_PATH, DEFER_BRAIN_MEDIA, SMALL_POSTER_MEDIA, brainPosterMedia, brainPreloadMedia, rainPoster, type AtlasScale } from "./brain-assets";
 
 const PLAYBACK_RATE = 1.2;
 const RETURN_MARGIN = 32;
@@ -55,6 +56,7 @@ export function BinaryRainArtwork() {
     let frame = 0;
     let elapsed = 0;
     let rainLeadIn = 0;
+    let rainOffset = 0;
     let lastTime = 0;
     let nextFrame = 0;
     let slowDraws = 0;
@@ -130,7 +132,13 @@ export function BinaryRainArtwork() {
         if (reducedMotion.matches) return atlas.image.close();
         activeAtlas?.image.close();
         activeAtlas = atlas;
-        renderer = createBrainRenderer(canvas!, context!, atlas);
+        // Start each strand at the exact point reached by the looping poster.
+        if (!node!.dataset.ready) {
+          const rain = node!.getAnimations({ subtree: true }).find(animation =>
+            animation instanceof CSSAnimation && animation.animationName === "intro-rain");
+          rainOffset = (rain?.effect?.getComputedTiming().progress ?? 0) * LOOP_HEIGHT;
+        }
+        renderer = createBrainRenderer(canvas!, context!, atlas, rainOffset);
         node!.dataset.atlasScale = String(scale);
         resize();
         syncAnimation();
@@ -147,7 +155,7 @@ export function BinaryRainArtwork() {
         return;
       }
       const before = performance.now();
-      const delta = lastTime ? (time - lastTime) * PLAYBACK_RATE : 0;
+      const delta = (lastTime ? time - lastTime : FRAME_MS) * PLAYBACK_RATE;
       // Keep the finite transition on time through 10 fps. Bound large stalls
       // and keep the looping rain from jumping when the page first hydrates.
       if (started) elapsed += Math.min(delta, 100 * PLAYBACK_RATE);
@@ -293,7 +301,7 @@ export function BinaryRainArtwork() {
 
   return (
     <div ref={ref} className="hero-binary-art" data-phase="raining" aria-hidden="true">
-      {([1, 2] as const).map(scale => <link key={`rain-${scale}`} rel="preload" as="image" href={`${BRAIN_ASSET_PATH[scale]}/rain-${scale}x.webp`} media={brainPreloadMedia("no-preference", scale)} fetchPriority="high" />)}
+      {([1, 2] as const).map(scale => <link key={`rain-${scale}`} rel="preload" as="image" href={rainPoster(scale)} media={brainPreloadMedia("no-preference", scale)} fetchPriority="high" />)}
       {([1, 2] as const).map(scale => <link key={`still-${scale}`} rel="preload" as="image" href={`${BRAIN_ASSET_PATH[scale]}/still-${scale}x.webp`} media={brainPreloadMedia("reduce", scale)} fetchPriority="high" />)}
       <picture className="hero-brain-stage" ref={stageRef}>
         {/* Keep the inline preview visible until this short viewport scrolls.
@@ -301,11 +309,11 @@ export function BinaryRainArtwork() {
         {!still && !revealPoster && <source media={`${DEFER_BRAIN_MEDIA} and (scripting: enabled)`} srcSet={TRANSPARENT_PIXEL} />}
         <source media={still ? SMALL_POSTER_MEDIA : brainPosterMedia("reduce", 1)} srcSet={`${BRAIN_ASSET_PATH[1]}/still-1x.webp`} />
         <source media={still ? undefined : "(prefers-reduced-motion: reduce)"} srcSet={`${BRAIN_ASSET_PATH[2]}/still-2x.webp`} />
-        <source media={SMALL_POSTER_MEDIA} srcSet={`${BRAIN_ASSET_PATH[1]}/rain-1x.webp`} />
+        <source media={SMALL_POSTER_MEDIA} srcSet={rainPoster(1)} />
         {/* Native picture URLs match the preload exactly, including on deployed builds. */}
         <img
           className={still ? "hero-brain-poster is-still" : "hero-brain-poster"}
-          src={`${BRAIN_ASSET_PATH[2]}/rain-2x.webp`}
+          src={rainPoster(2)}
           alt=""
           width={BRAIN_WIDTH}
           height={BRAIN_HEIGHT}

@@ -1,7 +1,9 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
-import { BRAIN_ASSET_PATH } from "@/components/hero/brain-assets";
+import { brainPreloadMedia, rainPoster } from "@/components/hero/brain-assets";
+import { LOOP_HEIGHT } from "@/components/hero/brain-layout";
+import { BRAIN_HEIGHT } from "@/components/hero/brain-particles";
 import { ScrollExperience } from "@/components/motion/ScrollExperience";
 import { HomepageMetrics } from "@/components/HomepageMetrics";
 import { Hero } from "@/components/sections/Hero";
@@ -41,13 +43,19 @@ async function GalleryStyles() {
 // The full poster can take seconds to arrive on mobile. Create a small
 // first frame at build time without making the headline wait for its bytes.
 async function RainPreview() {
-  const poster = join(process.cwd(), "public", BRAIN_ASSET_PATH[1], "rain-1x.webp");
+  const poster = join(process.cwd(), "public", rainPoster(1));
   const preview = await sharp(poster).resize(360).webp({ quality: 16, effort: 6 }).toBuffer();
-  return <style>{`@media (prefers-reduced-motion: no-preference) {
-    .hero-binary-art[data-phase="raining"]:not([data-ready]) {
-      background: #14202c url(data:image/webp;base64,${preview.toString("base64")}) center / cover;
+  return <style>{`
+    @media (prefers-reduced-motion: no-preference) {
+      .hero-binary-art[data-phase="raining"]:not([data-ready]) {
+        --rain-preview: url(data:image/webp;base64,${preview.toString("base64")});
+        --rain-height: ${LOOP_HEIGHT / BRAIN_HEIGHT};
+      }
     }
-  }`}</style>;
+    ${([1, 2] as const).map(scale => `@media ${brainPreloadMedia("no-preference", scale)} {
+      .hero-binary-art { --rain-poster: url(${rainPoster(scale)}); }
+    }`).join("")}
+  `}</style>;
 }
 
 export default function HomePage() {

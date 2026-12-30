@@ -1,6 +1,7 @@
 // Version each density separately so updates don't evict the other from cache.
 export const BRAIN_ASSET_PATH = { 1: "/images/brain/v4", 2: "/images/brain/v5" } as const;
 export type AtlasScale = 1 | 2;
+export const rainPoster = (scale: AtlasScale) => `/images/brain/v6/rain-${scale}x.webp`;
 
 // At the canvas's 2x density cap, 1000px covers both small phones and the
 // 486px desktop column. Match intro.css so the preload and picture agree.

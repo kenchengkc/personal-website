@@ -11,9 +11,10 @@ export function createBrainRenderer(
   canvas: HTMLCanvasElement,
   context: CanvasRenderingContext2D,
   atlas: { image: CanvasImageSource; scale: AtlasScale; tiles: typeof tiles },
+  rainOffset = 0,
 ) {
   const strands = atlas.tiles.map(({ index, x, y, width, height, dx, dy }) => ({
-    segment: segments[index],
+    segment: segments[index], phase: segments[index].phase + rainOffset,
     sx: x * atlas.scale, sy: y * atlas.scale, sw: width * atlas.scale, sh: height * atlas.scale,
     dx, dy, width, height,
   }));
@@ -56,19 +57,19 @@ export function createBrainRenderer(
   function draw(elapsed: number, rainLeadIn = 0) {
     context.clearRect(0, 0, BRAIN_WIDTH, BRAIN_HEIGHT);
     context.globalAlpha = 1;
-    for (const { segment, sx, sy, sw, sh, dx, dy, width, height } of strands) {
+    for (const { segment, phase, sx, sy, sw, sh, dx, dy, width, height } of strands) {
       const t = clamp((elapsed - segment.catchAt) / segment.duration);
       const gather = smooth(t);
       const tileScale = 1 + (brainScale - 1) * gather;
       let y: number;
       if (elapsed < segment.catchAt) {
-        y = wrap(segment.phase + (rainLeadIn + elapsed) * segment.speed);
+        y = wrap(phase + (rainLeadIn + elapsed) * segment.speed);
       } else {
         // Match the falling speed when captured, then ease to a zero-speed landing.
         // No wrapping or image replacement occurs once a piece begins gathering.
         const t2 = t * t;
         const t3 = t2 * t;
-        const caughtY = wrap(segment.phase + (rainLeadIn + segment.catchAt) * segment.speed);
+        const caughtY = wrap(phase + (rainLeadIn + segment.catchAt) * segment.speed);
         y = (2 * t3 - 3 * t2 + 1) * caughtY
           + (-2 * t3 + 3 * t2) * (brainTop + segment.y * brainScale)
           + (t3 - 2 * t2 + t) * segment.speed * segment.duration;
