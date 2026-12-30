@@ -4,11 +4,18 @@ import { Nav } from "@/components/sections/Nav";
 import { Footer } from "@/components/sections/Footer";
 import { SectionHead } from "@/components/sections/SectionHead";
 import { Arrow } from "@/components/icons/Icons";
+import { studyLinks } from "@/data/portfolio";
 import { formatPostDate, getAllPosts } from "@/lib/blog";
 
 export const metadata = {
   title: "Writing - Ken Cheng",
 };
+
+const studies = [
+  { project: "MLflow", title: "When does the faster query lose?", href: studyLinks.mlflow.href },
+  { project: "Aster", title: "When does the GPU pay off?", href: studyLinks.aster.href },
+  { project: "Quantiv", title: "How far will a stock move?", href: studyLinks.quantiv.href },
+];
 
 export default function BlogPage() {
   const posts = getAllPosts();
@@ -20,30 +27,25 @@ export default function BlogPage() {
         <section className="v2-section" style={{ marginTop: 0 }}>
           <SectionHead
             eyebrow="Writing"
-            title="Notes and write-ups"
-            sub="Long-form engineering posts on ML systems, quant ideas, and infra lessons."
+            title={posts.length ? "Notes and write-ups" : "Interactive studies"}
+            sub={
+              posts.length
+                ? "Long-form engineering posts on ML systems, quant ideas, and infra lessons."
+                : "No posts yet. These studies show how I test my own projects."
+            }
           />
 
           {posts.length === 0 ? (
             <div className="v2-blog">
-              <div
-                className="v2-blog-row"
-                style={{ gridTemplateColumns: "1fr" }}
-              >
-                <div>
-                  <div className="v2-blog-meta">
-                    <span className="v2-blog-tag">Heads up</span>
+              {studies.map((study) => (
+                <Link key={study.href} href={study.href} className="v2-blog-row">
+                  <div>
+                    <span className="v2-blog-tag">{study.project}</span>
+                    <h3 className="v2-blog-title">{study.title}</h3>
                   </div>
-                  <h3 className="v2-blog-title">
-                    Posts coming soon. Drop an MDX file into
-                    {" "}
-                    <code style={{ fontFamily: "var(--font-mono)", fontSize: 13 }}>
-                      content/blog/
-                    </code>{" "}
-                    with title, date, summary, and tags frontmatter.
-                  </h3>
-                </div>
-              </div>
+                  <Arrow size={16} />
+                </Link>
+              ))}
             </div>
           ) : (
             <div className="v2-blog">
