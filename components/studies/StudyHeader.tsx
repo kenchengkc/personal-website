@@ -8,9 +8,10 @@ import { asterRuns, mlflowRuns } from "./study-runs";
 import { comparisonHash, parseQuantivHash } from "./quantiv-hash";
 import styles from "./study.module.css";
 
-type Slug = "mlflow" | "aster" | "quantiv";
+type Slug = "revision-index" | "mlflow" | "aster" | "quantiv";
 
 function shareOptions(slug: Slug, hash: string) {
+  if (slug === "revision-index") return { overview: hash, runs: [] };
   if (slug === "mlflow") return mlflowRuns(hash);
   if (slug === "aster") return asterRuns(hash);
   const { days } = parseQuantivHash(hash);
@@ -73,7 +74,7 @@ function SharePanel({ slug }: { slug: Slug }) {
   return (
     <div id="share-study" className={styles.sharing}>
       <strong>Link to study</strong>
-      {!inspecting && <select aria-label="Shared view" value={selected} onChange={event => setSelected(Number(event.target.value))}>
+      {runs.length > 0 && !inspecting && <select aria-label="Shared view" value={selected} onChange={event => setSelected(Number(event.target.value))}>
         <option value={-1}>Both cases</option>
         {runs.map((run, i) => <option key={run.title} value={i}>{run.title}</option>)}
       </select>}

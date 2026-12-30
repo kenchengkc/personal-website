@@ -15,6 +15,8 @@ export const site = {
       "https://www.engineering.columbia.edu/ken-cheng",
   },
   links: {
+    revision: "https://github.com/kenchengkc/temporal-correctness",
+    replay: "https://github.com/kenchengkc/temporal-correctness/blob/65ecb3b97081381a778ecd585f07271befe0ea04/examples/sklearn_history",
     quantiv: "https://usequantiv.com",
     quantivValidation: "https://usequantiv.com/validation",
     quantivRepo: "https://github.com/kenchengkc/quantiv",

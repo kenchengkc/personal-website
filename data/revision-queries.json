@@ -1,0 +1,752 @@
+[
+  {
+    "id": "rolling-validation",
+    "text": "How can I cross-validate a time series by expanding the training window and testing on later observations?",
+    "published": [
+      "sklearn.model_selection.TimeSeriesSplit@1.7.2",
+      "sklearn.model_selection.LeavePOut@1.4.2",
+      "sklearn.model_selection.LeaveOneOut@1.4.2",
+      "sklearn.model_selection.cross_validate@1.3.2",
+      "sklearn.model_selection.LeaveOneGroupOut@1.5.2"
+    ],
+    "searchable": [
+      "sklearn.model_selection.LeavePOut@1.4.2",
+      "sklearn.model_selection.LeaveOneOut@1.4.2",
+      "sklearn.model_selection.cross_validate@1.3.2",
+      "sklearn.model_selection.LeaveOneGroupOut@1.5.2",
+      "sklearn.model_selection.BaseCrossValidator@1.4.2"
+    ],
+    "returned": [
+      "sklearn.model_selection.LeavePOut@1.4.2",
+      "sklearn.model_selection.LeaveOneOut@1.4.2",
+      "sklearn.model_selection.cross_validate@1.3.2",
+      "sklearn.model_selection.LeaveOneGroupOut@1.5.2",
+      "sklearn.model_selection.BaseCrossValidator@1.4.2"
+    ]
+  },
+  {
+    "id": "user-folds",
+    "text": "I have several sessions per user. Which K-fold splitter holds out each user exactly once so they never appear on both sides of a split?",
+    "published": [
+      "sklearn.model_selection.GroupKFold@1.6.1",
+      "sklearn.model_selection.KFold@1.4.2",
+      "sklearn.model_selection.GroupShuffleSplit@1.5.2",
+      "sklearn.model_selection.StratifiedGroupKFold@1.7.2",
+      "sklearn.model_selection.StratifiedKFold@1.7.2"
+    ],
+    "searchable": [
+      "sklearn.model_selection.GroupKFold@1.6.1",
+      "sklearn.model_selection.KFold@1.4.2",
+      "sklearn.model_selection.GroupShuffleSplit@1.5.2",
+      "sklearn.model_selection.ShuffleSplit@1.5.2",
+      "sklearn.model_selection.LeaveOneGroupOut@1.5.2"
+    ],
+    "returned": [
+      "sklearn.model_selection.GroupKFold@1.6.1",
+      "sklearn.model_selection.KFold@1.4.2",
+      "sklearn.model_selection.GroupShuffleSplit@1.5.2",
+      "sklearn.model_selection.ShuffleSplit@1.5.2",
+      "sklearn.model_selection.LeaveOneGroupOut@1.5.2"
+    ]
+  },
+  {
+    "id": "balanced-groups",
+    "text": "Which cross-validator tries to preserve class frequencies across folds while keeping groups disjoint?",
+    "published": [
+      "sklearn.model_selection.StratifiedGroupKFold@1.7.2",
+      "sklearn.model_selection.GroupKFold@1.6.1",
+      "sklearn.model_selection.BaseCrossValidator@1.4.2",
+      "sklearn.model_selection.GroupShuffleSplit@1.5.2",
+      "sklearn.model_selection.LeaveOneGroupOut@1.5.2"
+    ],
+    "searchable": [
+      "sklearn.model_selection.GroupKFold@1.6.1",
+      "sklearn.model_selection.BaseCrossValidator@1.4.2",
+      "sklearn.model_selection.GroupShuffleSplit@1.5.2",
+      "sklearn.model_selection.LeaveOneGroupOut@1.5.2",
+      "sklearn.model_selection.LeavePGroupsOut@1.4.2"
+    ],
+    "returned": [
+      "sklearn.model_selection.GroupKFold@1.6.1",
+      "sklearn.model_selection.BaseCrossValidator@1.4.2",
+      "sklearn.model_selection.GroupShuffleSplit@1.5.2",
+      "sklearn.model_selection.LeaveOneGroupOut@1.5.2",
+      "sklearn.model_selection.LeavePGroupsOut@1.4.2"
+    ]
+  },
+  {
+    "id": "aligned-holdout",
+    "text": "How can I randomly split several aligned arrays into training and test subsets in one call?",
+    "published": [
+      "sklearn.model_selection.train_test_split@1.2.2",
+      "sklearn.model_selection.ShuffleSplit@1.5.2",
+      "sklearn.utils.shuffle@1.1.3",
+      "sklearn.model_selection.LeavePOut@1.4.2",
+      "sklearn.model_selection.StratifiedShuffleSplit@1.7.2"
+    ],
+    "searchable": [
+      "sklearn.model_selection.train_test_split@1.2.2",
+      "sklearn.model_selection.ShuffleSplit@1.5.2",
+      "sklearn.utils.shuffle@1.1.3",
+      "sklearn.model_selection.LeavePOut@1.4.2",
+      "sklearn.model_selection.LeaveOneOut@1.4.2"
+    ],
+    "returned": [
+      "sklearn.model_selection.train_test_split@1.2.2",
+      "sklearn.model_selection.ShuffleSplit@1.5.2",
+      "sklearn.utils.shuffle@1.1.3",
+      "sklearn.model_selection.LeavePOut@1.4.2",
+      "sklearn.model_selection.LeaveOneOut@1.4.2"
+    ]
+  },
+  {
+    "id": "pipeline",
+    "text": "How do I chain several preprocessing steps and a final estimator so each training fold learns its own preprocessing?",
+    "published": [
+      "sklearn.ensemble.StackingClassifier@1.1.3",
+      "sklearn.ensemble.StackingRegressor@1.1.3",
+      "sklearn.pipeline.Pipeline@1.6.1",
+      "sklearn.ensemble.BaggingRegressor@1.1.3",
+      "sklearn.multioutput.MultiOutputClassifier@1.2.2"
+    ],
+    "searchable": [
+      "sklearn.ensemble.StackingClassifier@1.1.3",
+      "sklearn.ensemble.StackingRegressor@1.1.3",
+      "sklearn.pipeline.Pipeline@1.6.1",
+      "sklearn.ensemble.BaggingRegressor@1.1.3",
+      "sklearn.multioutput.MultiOutputClassifier@1.2.2"
+    ],
+    "returned": [
+      "sklearn.ensemble.StackingClassifier@1.1.3",
+      "sklearn.ensemble.StackingRegressor@1.1.3",
+      "sklearn.pipeline.Pipeline@1.6.1",
+      "sklearn.ensemble.BaggingRegressor@1.1.3",
+      "sklearn.multioutput.MultiOutputClassifier@1.2.2"
+    ]
+  },
+  {
+    "id": "mixed-columns",
+    "text": "How can I apply different transformers to numeric and categorical columns of one DataFrame and concatenate their outputs?",
+    "published": [
+      "sklearn.compose.ColumnTransformer@1.1.3",
+      "sklearn.pipeline.FeatureUnion@1.1.3",
+      "sklearn.compose.make_column_transformer@1.1.3",
+      "sklearn.preprocessing.OneHotEncoder@1.4.2",
+      "sklearn.preprocessing.OrdinalEncoder@1.3.2"
+    ],
+    "searchable": [
+      "sklearn.compose.ColumnTransformer@1.1.3",
+      "sklearn.pipeline.FeatureUnion@1.1.3",
+      "sklearn.compose.make_column_transformer@1.1.3",
+      "sklearn.preprocessing.OneHotEncoder@1.4.2",
+      "sklearn.preprocessing.OrdinalEncoder@1.3.2"
+    ],
+    "returned": [
+      "sklearn.compose.ColumnTransformer@1.1.3",
+      "sklearn.pipeline.FeatureUnion@1.1.3",
+      "sklearn.compose.make_column_transformer@1.1.3",
+      "sklearn.preprocessing.OneHotEncoder@1.4.2",
+      "sklearn.preprocessing.OrdinalEncoder@1.3.2"
+    ]
+  },
+  {
+    "id": "robust-scaling",
+    "text": "Which scaler uses the median and interquartile range to reduce the effect of outliers?",
+    "published": [
+      "sklearn.preprocessing.RobustScaler@1.3.2",
+      "sklearn.preprocessing.robust_scale@1.1.3",
+      "sklearn.preprocessing.MaxAbsScaler@1.4.2",
+      "sklearn.preprocessing.MinMaxScaler@1.4.2",
+      "sklearn.neighbors.LocalOutlierFactor@1.1.3"
+    ],
+    "searchable": [
+      "sklearn.preprocessing.RobustScaler@1.3.2",
+      "sklearn.preprocessing.robust_scale@1.1.3",
+      "sklearn.preprocessing.MaxAbsScaler@1.4.2",
+      "sklearn.preprocessing.MinMaxScaler@1.4.2",
+      "sklearn.neighbors.LocalOutlierFactor@1.1.3"
+    ],
+    "returned": [
+      "sklearn.preprocessing.RobustScaler@1.3.2",
+      "sklearn.preprocessing.robust_scale@1.1.3",
+      "sklearn.preprocessing.MaxAbsScaler@1.4.2",
+      "sklearn.preprocessing.MinMaxScaler@1.4.2",
+      "sklearn.neighbors.LocalOutlierFactor@1.1.3"
+    ]
+  },
+  {
+    "id": "missing-values",
+    "text": "How can I replace missing values in each column with its training median or most frequent value?",
+    "published": [
+      "sklearn.impute.SimpleImputer@1.1.3",
+      "sklearn.impute.KNNImputer@1.1.3",
+      "sklearn.impute.MissingIndicator@1.3.2",
+      "sklearn.ensemble.HistGradientBoostingClassifier@1.1.3",
+      "sklearn.ensemble.HistGradientBoostingRegressor@1.1.3"
+    ],
+    "searchable": [
+      "sklearn.impute.SimpleImputer@1.1.3",
+      "sklearn.impute.KNNImputer@1.1.3",
+      "sklearn.impute.MissingIndicator@1.3.2",
+      "sklearn.ensemble.HistGradientBoostingClassifier@1.1.3",
+      "sklearn.ensemble.HistGradientBoostingRegressor@1.1.3"
+    ],
+    "returned": [
+      "sklearn.impute.SimpleImputer@1.1.3",
+      "sklearn.impute.KNNImputer@1.1.3",
+      "sklearn.impute.MissingIndicator@1.3.2",
+      "sklearn.ensemble.HistGradientBoostingClassifier@1.1.3",
+      "sklearn.ensemble.HistGradientBoostingRegressor@1.1.3"
+    ]
+  },
+  {
+    "id": "target-encoding",
+    "text": "I have a high-cardinality categorical feature. Which encoder uses a smoothed target mean for each category?",
+    "published": [
+      "sklearn.preprocessing.TargetEncoder@1.4.2",
+      "sklearn.preprocessing.OrdinalEncoder@1.3.2",
+      "sklearn.preprocessing.OneHotEncoder@1.4.2",
+      "sklearn.naive_bayes.CategoricalNB@1.4.2",
+      "sklearn.preprocessing.LabelEncoder@1.3.2"
+    ],
+    "searchable": [
+      "sklearn.preprocessing.TargetEncoder@1.4.2",
+      "sklearn.preprocessing.OrdinalEncoder@1.3.2",
+      "sklearn.preprocessing.OneHotEncoder@1.4.2",
+      "sklearn.naive_bayes.CategoricalNB@1.4.2",
+      "sklearn.preprocessing.LabelEncoder@1.3.2"
+    ],
+    "returned": [
+      "sklearn.preprocessing.TargetEncoder@1.4.2",
+      "sklearn.preprocessing.OrdinalEncoder@1.3.2",
+      "sklearn.preprocessing.OneHotEncoder@1.4.2",
+      "sklearn.naive_bayes.CategoricalNB@1.4.2",
+      "sklearn.preprocessing.LabelEncoder@1.3.2"
+    ]
+  },
+  {
+    "id": "density-clusters",
+    "text": "Which hierarchical density-based clustering estimator can find clusters with different densities and label noise points?",
+    "published": [
+      "sklearn.cluster.HDBSCAN@1.7.2",
+      "sklearn.cluster.OPTICS@1.7.2",
+      "sklearn.cluster.ward_tree@1.3.2",
+      "sklearn.cluster.DBSCAN@1.5.2",
+      "sklearn.cluster.linkage_tree@1.1.3"
+    ],
+    "searchable": [
+      "sklearn.cluster.ward_tree@1.3.2",
+      "sklearn.cluster.DBSCAN@1.5.2",
+      "sklearn.cluster.linkage_tree@1.1.3",
+      "sklearn.cluster.AgglomerativeClustering@1.6.1",
+      "sklearn.cluster.Birch@1.1.3"
+    ],
+    "returned": [
+      "sklearn.cluster.ward_tree@1.3.2",
+      "sklearn.cluster.DBSCAN@1.5.2",
+      "sklearn.cluster.linkage_tree@1.1.3",
+      "sklearn.cluster.AgglomerativeClustering@1.6.1",
+      "sklearn.cluster.Birch@1.1.3"
+    ]
+  },
+  {
+    "id": "centroid-starts",
+    "text": "Where does the standard batch K-means estimator specify how many different centroid initializations to try?",
+    "published": [
+      "sklearn.cluster.MiniBatchKMeans@1.2.2",
+      "sklearn.cluster.KMeans@1.4.2",
+      "sklearn.cluster.BisectingKMeans@1.1.3",
+      "sklearn.cluster.kmeans_plusplus@1.3.2",
+      "sklearn.cluster.k_means@1.3.2"
+    ],
+    "searchable": [
+      "sklearn.cluster.MiniBatchKMeans@1.2.2",
+      "sklearn.cluster.KMeans@1.4.2",
+      "sklearn.cluster.BisectingKMeans@1.1.3",
+      "sklearn.cluster.kmeans_plusplus@1.3.2",
+      "sklearn.cluster.k_means@1.3.2"
+    ],
+    "returned": [
+      "sklearn.cluster.MiniBatchKMeans@1.2.2",
+      "sklearn.cluster.KMeans@1.4.2",
+      "sklearn.cluster.BisectingKMeans@1.1.3",
+      "sklearn.cluster.kmeans_plusplus@1.3.2",
+      "sklearn.cluster.k_means@1.3.2"
+    ]
+  },
+  {
+    "id": "forest",
+    "text": "Which random forest classifier fits decision trees on resampled observations and averages their predictions?",
+    "published": [
+      "sklearn.ensemble.RandomForestClassifier@1.7.2",
+      "sklearn.ensemble.RandomForestRegressor@1.7.2",
+      "sklearn.ensemble.BaggingClassifier@1.1.3",
+      "sklearn.ensemble.ExtraTreesRegressor@1.7.2",
+      "sklearn.ensemble.ExtraTreesClassifier@1.7.2"
+    ],
+    "searchable": [
+      "sklearn.ensemble.BaggingClassifier@1.1.3",
+      "sklearn.tree.ExtraTreeRegressor@1.2.2",
+      "sklearn.ensemble.BaggingRegressor@1.1.3",
+      "sklearn.tree.ExtraTreeClassifier@1.1.3",
+      "sklearn.ensemble.RandomTreesEmbedding@1.6.1"
+    ],
+    "returned": [
+      "sklearn.ensemble.BaggingClassifier@1.1.3",
+      "sklearn.tree.ExtraTreeRegressor@1.2.2",
+      "sklearn.ensemble.BaggingRegressor@1.1.3",
+      "sklearn.tree.ExtraTreeClassifier@1.1.3",
+      "sklearn.ensemble.RandomTreesEmbedding@1.6.1"
+    ]
+  },
+  {
+    "id": "isolate-anomalies",
+    "text": "Which anomaly detector scores observations by how quickly random tree splits isolate them?",
+    "published": [
+      "sklearn.ensemble.IsolationForest@1.1.3",
+      "sklearn.tree.ExtraTreeRegressor@1.2.2",
+      "sklearn.tree.ExtraTreeClassifier@1.1.3",
+      "sklearn.ensemble.RandomForestRegressor@1.7.2",
+      "sklearn.tree.DecisionTreeClassifier@1.1.3"
+    ],
+    "searchable": [
+      "sklearn.ensemble.IsolationForest@1.1.3",
+      "sklearn.tree.ExtraTreeRegressor@1.2.2",
+      "sklearn.tree.ExtraTreeClassifier@1.1.3",
+      "sklearn.tree.DecisionTreeClassifier@1.1.3",
+      "sklearn.tree.DecisionTreeRegressor@1.1.3"
+    ],
+    "returned": [
+      "sklearn.ensemble.IsolationForest@1.1.3",
+      "sklearn.tree.ExtraTreeRegressor@1.2.2",
+      "sklearn.tree.ExtraTreeClassifier@1.1.3",
+      "sklearn.tree.DecisionTreeClassifier@1.1.3",
+      "sklearn.tree.DecisionTreeRegressor@1.1.3"
+    ]
+  },
+  {
+    "id": "local-anomalies",
+    "text": "How can I detect outliers by comparing the local density around each point with the density around its nearest neighbors?",
+    "published": [
+      "sklearn.neighbors.LocalOutlierFactor@1.1.3",
+      "sklearn.covariance.EllipticEnvelope@1.1.3",
+      "sklearn.cluster.OPTICS@1.7.2",
+      "sklearn.neighbors.radius_neighbors_graph@1.5.2",
+      "sklearn.cluster.HDBSCAN@1.7.2"
+    ],
+    "searchable": [
+      "sklearn.neighbors.LocalOutlierFactor@1.1.3",
+      "sklearn.covariance.EllipticEnvelope@1.1.3",
+      "sklearn.neighbors.radius_neighbors_graph@1.5.2",
+      "sklearn.neighbors.RadiusNeighborsClassifier@1.2.2",
+      "sklearn.cluster.cluster_optics_dbscan@1.3.2"
+    ],
+    "returned": [
+      "sklearn.neighbors.LocalOutlierFactor@1.1.3",
+      "sklearn.covariance.EllipticEnvelope@1.1.3",
+      "sklearn.neighbors.radius_neighbors_graph@1.5.2",
+      "sklearn.neighbors.RadiusNeighborsClassifier@1.2.2",
+      "sklearn.cluster.cluster_optics_dbscan@1.3.2"
+    ]
+  },
+  {
+    "id": "linear-penalties",
+    "text": "Which least-squares regression estimator lets me mix L1 and L2 penalties at a fixed regularization strength?",
+    "published": [
+      "sklearn.linear_model.ElasticNet@1.1.3",
+      "sklearn.linear_model.Ridge@1.1.3",
+      "sklearn.linear_model.LogisticRegression@1.6.1",
+      "sklearn.linear_model.HuberRegressor@1.6.1",
+      "sklearn.linear_model.Lasso@1.1.3"
+    ],
+    "searchable": [
+      "sklearn.linear_model.ElasticNet@1.1.3",
+      "sklearn.linear_model.Ridge@1.1.3",
+      "sklearn.linear_model.LogisticRegression@1.6.1",
+      "sklearn.linear_model.HuberRegressor@1.6.1",
+      "sklearn.linear_model.Lasso@1.1.3"
+    ],
+    "returned": [
+      "sklearn.linear_model.ElasticNet@1.1.3",
+      "sklearn.linear_model.Ridge@1.1.3",
+      "sklearn.linear_model.LogisticRegression@1.6.1",
+      "sklearn.linear_model.HuberRegressor@1.6.1",
+      "sklearn.linear_model.Lasso@1.1.3"
+    ]
+  },
+  {
+    "id": "shuffle-importance",
+    "text": "How can I measure a fitted model's reliance on each feature by shuffling one feature at a time and rescoring?",
+    "published": [
+      "sklearn.model_selection.BaseShuffleSplit@1.5.2",
+      "sklearn.utils.shuffle@1.1.3",
+      "sklearn.model_selection.train_test_split@1.2.2",
+      "sklearn.model_selection.RepeatedStratifiedKFold@1.7.2",
+      "sklearn.model_selection.ShuffleSplit@1.5.2"
+    ],
+    "searchable": [
+      "sklearn.model_selection.BaseShuffleSplit@1.5.2",
+      "sklearn.utils.shuffle@1.1.3",
+      "sklearn.model_selection.train_test_split@1.2.2",
+      "sklearn.model_selection.ShuffleSplit@1.5.2",
+      "sklearn.cluster.mean_shift@1.3.2"
+    ],
+    "returned": [
+      "sklearn.model_selection.BaseShuffleSplit@1.5.2",
+      "sklearn.utils.shuffle@1.1.3",
+      "sklearn.model_selection.train_test_split@1.2.2",
+      "sklearn.model_selection.ShuffleSplit@1.5.2",
+      "sklearn.cluster.mean_shift@1.3.2"
+    ]
+  },
+  {
+    "id": "average-precision",
+    "text": "Which score summarizes a precision-recall curve by weighting precision by the gain in recall?",
+    "published": [
+      "sklearn.metrics.average_precision_score@1.3.2",
+      "sklearn.metrics.precision_recall_curve@1.1.3",
+      "sklearn.metrics.precision_recall_fscore_support@1.1.3",
+      "sklearn.metrics.recall_score@1.4.2",
+      "sklearn.metrics.f1_score@1.4.2"
+    ],
+    "searchable": [
+      "sklearn.metrics.average_precision_score@1.3.2",
+      "sklearn.metrics.precision_recall_curve@1.1.3",
+      "sklearn.metrics.precision_recall_fscore_support@1.1.3",
+      "sklearn.metrics.recall_score@1.4.2",
+      "sklearn.metrics.f1_score@1.4.2"
+    ],
+    "returned": [
+      "sklearn.metrics.average_precision_score@1.3.2",
+      "sklearn.metrics.precision_recall_curve@1.1.3",
+      "sklearn.metrics.precision_recall_fscore_support@1.1.3",
+      "sklearn.metrics.recall_score@1.4.2",
+      "sklearn.metrics.f1_score@1.4.2"
+    ]
+  },
+  {
+    "id": "likelihood-ratios",
+    "text": "How can I compute both positive and negative likelihood ratios from binary class predictions?",
+    "published": [
+      "sklearn.metrics.class_likelihood_ratios@1.2.2",
+      "sklearn.metrics.d2_log_loss_score@1.5.2",
+      "sklearn.preprocessing.label_binarize@1.5.2",
+      "sklearn.metrics.det_curve@1.7.2",
+      "sklearn.preprocessing.LabelBinarizer@1.3.2"
+    ],
+    "searchable": [
+      "sklearn.metrics.class_likelihood_ratios@1.2.2",
+      "sklearn.metrics.d2_log_loss_score@1.5.2",
+      "sklearn.preprocessing.label_binarize@1.5.2",
+      "sklearn.preprocessing.LabelBinarizer@1.3.2",
+      "sklearn.metrics.precision_score@1.4.2"
+    ],
+    "returned": [
+      "sklearn.metrics.class_likelihood_ratios@1.2.2",
+      "sklearn.metrics.d2_log_loss_score@1.5.2",
+      "sklearn.preprocessing.label_binarize@1.5.2",
+      "sklearn.preprocessing.LabelBinarizer@1.3.2",
+      "sklearn.metrics.precision_score@1.4.2"
+    ]
+  },
+  {
+    "id": "residual-plot",
+    "text": "Which regression display plots residuals against predicted values?",
+    "published": [
+      "sklearn.metrics.PredictionErrorDisplay@1.2.2",
+      "sklearn.metrics.DetCurveDisplay@1.7.2",
+      "sklearn.metrics.PrecisionRecallDisplay@1.7.2",
+      "sklearn.linear_model.LinearRegression@1.7.2",
+      "sklearn.metrics.ConfusionMatrixDisplay@1.7.2"
+    ],
+    "searchable": [
+      "sklearn.metrics.PredictionErrorDisplay@1.2.2",
+      "sklearn.compose.TransformedTargetRegressor@1.1.3",
+      "sklearn.utils.RegressorTags@1.6.1",
+      "sklearn.metrics.d2_absolute_error_score@1.3.2",
+      "sklearn.model_selection.validation_curve@1.3.2"
+    ],
+    "returned": [
+      "sklearn.metrics.PredictionErrorDisplay@1.2.2",
+      "sklearn.compose.TransformedTargetRegressor@1.1.3",
+      "sklearn.utils.RegressorTags@1.6.1",
+      "sklearn.metrics.d2_absolute_error_score@1.3.2",
+      "sklearn.model_selection.validation_curve@1.3.2"
+    ]
+  },
+  {
+    "id": "training-size",
+    "text": "Which learning curve display plots training and validation scores against the size of the training set?",
+    "published": [
+      "sklearn.model_selection.LearningCurveDisplay@1.3.2",
+      "sklearn.model_selection.ValidationCurveDisplay@1.3.2",
+      "sklearn.metrics.RocCurveDisplay@1.7.2",
+      "sklearn.model_selection.learning_curve@1.3.2",
+      "sklearn.model_selection.validation_curve@1.3.2"
+    ],
+    "searchable": [
+      "sklearn.model_selection.LearningCurveDisplay@1.3.2",
+      "sklearn.model_selection.ValidationCurveDisplay@1.3.2",
+      "sklearn.model_selection.learning_curve@1.3.2",
+      "sklearn.model_selection.validation_curve@1.3.2",
+      "sklearn.metrics.PredictionErrorDisplay@1.2.2"
+    ],
+    "returned": [
+      "sklearn.model_selection.LearningCurveDisplay@1.3.2",
+      "sklearn.model_selection.ValidationCurveDisplay@1.3.2",
+      "sklearn.model_selection.learning_curve@1.3.2",
+      "sklearn.model_selection.validation_curve@1.3.2",
+      "sklearn.metrics.PredictionErrorDisplay@1.2.2"
+    ]
+  },
+  {
+    "id": "direct-rmse",
+    "text": "Is there a dedicated root mean squared error function for regression that returns RMSE directly?",
+    "published": [
+      "sklearn.tree.DecisionTreeRegressor@1.1.3",
+      "sklearn.metrics.root_mean_squared_log_error@1.4.2",
+      "sklearn.metrics.d2_absolute_error_score@1.3.2",
+      "sklearn.metrics.mean_squared_error@1.1.3",
+      "sklearn.metrics.median_absolute_error@1.3.2"
+    ],
+    "searchable": [
+      "sklearn.tree.DecisionTreeRegressor@1.1.3",
+      "sklearn.metrics.root_mean_squared_log_error@1.4.2",
+      "sklearn.metrics.d2_absolute_error_score@1.3.2",
+      "sklearn.metrics.mean_squared_error@1.1.3",
+      "sklearn.metrics.median_absolute_error@1.3.2"
+    ],
+    "returned": [
+      "sklearn.tree.DecisionTreeRegressor@1.1.3",
+      "sklearn.metrics.root_mean_squared_log_error@1.4.2",
+      "sklearn.metrics.d2_absolute_error_score@1.3.2",
+      "sklearn.metrics.mean_squared_error@1.1.3",
+      "sklearn.metrics.median_absolute_error@1.3.2"
+    ]
+  },
+  {
+    "id": "direct-rmsle",
+    "text": "Which dedicated function computes the root mean squared logarithmic error for nonnegative regression targets?",
+    "published": [
+      "sklearn.metrics.root_mean_squared_log_error@1.4.2",
+      "sklearn.tree.DecisionTreeRegressor@1.1.3",
+      "sklearn.metrics.mean_squared_log_error@1.1.3",
+      "sklearn.metrics.median_absolute_error@1.3.2",
+      "sklearn.ensemble.GradientBoostingRegressor@1.5.2"
+    ],
+    "searchable": [
+      "sklearn.metrics.root_mean_squared_log_error@1.4.2",
+      "sklearn.tree.DecisionTreeRegressor@1.1.3",
+      "sklearn.metrics.mean_squared_log_error@1.1.3",
+      "sklearn.metrics.median_absolute_error@1.3.2",
+      "sklearn.ensemble.GradientBoostingRegressor@1.5.2"
+    ],
+    "returned": [
+      "sklearn.metrics.root_mean_squared_log_error@1.4.2",
+      "sklearn.tree.DecisionTreeRegressor@1.1.3",
+      "sklearn.metrics.mean_squared_log_error@1.1.3",
+      "sklearn.metrics.median_absolute_error@1.3.2",
+      "sklearn.ensemble.GradientBoostingRegressor@1.5.2"
+    ]
+  },
+  {
+    "id": "explained-log-loss",
+    "text": "How can I score classifier probabilities by the fraction of log loss explained relative to a constant predictor?",
+    "published": [
+      "sklearn.metrics.d2_log_loss_score@1.5.2",
+      "sklearn.metrics.log_loss@1.1.3",
+      "sklearn.metrics.brier_score_loss@1.7.2",
+      "sklearn.ensemble.GradientBoostingClassifier@1.5.2",
+      "sklearn.svm.l1_min_c@1.7.2"
+    ],
+    "searchable": [
+      "sklearn.metrics.d2_log_loss_score@1.5.2",
+      "sklearn.metrics.log_loss@1.1.3",
+      "sklearn.ensemble.GradientBoostingClassifier@1.5.2",
+      "sklearn.tree.DecisionTreeClassifier@1.1.3",
+      "sklearn.metrics.class_likelihood_ratios@1.2.2"
+    ],
+    "returned": [
+      "sklearn.metrics.d2_log_loss_score@1.5.2",
+      "sklearn.metrics.log_loss@1.1.3",
+      "sklearn.ensemble.GradientBoostingClassifier@1.5.2",
+      "sklearn.tree.DecisionTreeClassifier@1.1.3",
+      "sklearn.metrics.class_likelihood_ratios@1.2.2"
+    ]
+  },
+  {
+    "id": "manual-threshold",
+    "text": "Which classifier wrapper lets me manually specify the decision threshold for binary predictions?",
+    "published": [
+      "sklearn.model_selection.FixedThresholdClassifier@1.5.2",
+      "sklearn.model_selection.TunedThresholdClassifierCV@1.5.2",
+      "sklearn.preprocessing.LabelBinarizer@1.3.2",
+      "sklearn.metrics.det_curve@1.7.2",
+      "sklearn.metrics.roc_curve@1.6.1"
+    ],
+    "searchable": [
+      "sklearn.model_selection.FixedThresholdClassifier@1.5.2",
+      "sklearn.model_selection.TunedThresholdClassifierCV@1.5.2",
+      "sklearn.preprocessing.LabelBinarizer@1.3.2",
+      "sklearn.metrics.roc_curve@1.6.1",
+      "sklearn.multiclass.OutputCodeClassifier@1.3.2"
+    ],
+    "returned": [
+      "sklearn.model_selection.FixedThresholdClassifier@1.5.2",
+      "sklearn.model_selection.TunedThresholdClassifierCV@1.5.2",
+      "sklearn.preprocessing.LabelBinarizer@1.3.2",
+      "sklearn.metrics.roc_curve@1.6.1",
+      "sklearn.multiclass.OutputCodeClassifier@1.3.2"
+    ]
+  },
+  {
+    "id": "tune-threshold",
+    "text": "How can I use cross-validation to tune a binary classifier's decision threshold for a custom scoring metric?",
+    "published": [
+      "sklearn.model_selection.TunedThresholdClassifierCV@1.5.2",
+      "sklearn.model_selection.FixedThresholdClassifier@1.5.2",
+      "sklearn.metrics.det_curve@1.7.2",
+      "sklearn.metrics.top_k_accuracy_score@1.1.3",
+      "sklearn.metrics.roc_curve@1.6.1"
+    ],
+    "searchable": [
+      "sklearn.model_selection.TunedThresholdClassifierCV@1.5.2",
+      "sklearn.model_selection.FixedThresholdClassifier@1.5.2",
+      "sklearn.metrics.top_k_accuracy_score@1.1.3",
+      "sklearn.metrics.roc_curve@1.6.1",
+      "sklearn.metrics.precision_score@1.4.2"
+    ],
+    "returned": [
+      "sklearn.model_selection.TunedThresholdClassifierCV@1.5.2",
+      "sklearn.model_selection.FixedThresholdClassifier@1.5.2",
+      "sklearn.metrics.top_k_accuracy_score@1.1.3",
+      "sklearn.metrics.roc_curve@1.6.1",
+      "sklearn.metrics.precision_score@1.4.2"
+    ]
+  },
+  {
+    "id": "freeze-model",
+    "text": "How can I wrap a fitted estimator so that calling fit in a pipeline leaves its learned parameters unchanged?",
+    "published": [
+      "sklearn.pipeline.Pipeline@1.6.1",
+      "sklearn.frozen.FrozenEstimator@1.6.1",
+      "sklearn.pipeline.make_pipeline@1.3.2",
+      "sklearn.linear_model.ARDRegression@1.5.2",
+      "sklearn.naive_bayes.GaussianNB@1.6.1"
+    ],
+    "searchable": [
+      "sklearn.pipeline.Pipeline@1.6.1",
+      "sklearn.frozen.FrozenEstimator@1.6.1",
+      "sklearn.pipeline.make_pipeline@1.3.2",
+      "sklearn.linear_model.ARDRegression@1.5.2",
+      "sklearn.naive_bayes.GaussianNB@1.6.1"
+    ],
+    "returned": [
+      "sklearn.pipeline.Pipeline@1.6.1",
+      "sklearn.frozen.FrozenEstimator@1.6.1",
+      "sklearn.pipeline.make_pipeline@1.3.2",
+      "sklearn.linear_model.ARDRegression@1.5.2",
+      "sklearn.naive_bayes.GaussianNB@1.6.1"
+    ]
+  },
+  {
+    "id": "estimator-tags",
+    "text": "Which public utility retrieves the capability tags of a third-party estimator?",
+    "published": [
+      "sklearn.utils.get_tags@1.6.1",
+      "sklearn.utils.Tags@1.6.1",
+      "sklearn.utils.estimator_html_repr@1.7.2",
+      "sklearn.utils.all_estimators@1.2.2",
+      "sklearn.utils.TargetTags@1.6.1"
+    ],
+    "searchable": [
+      "sklearn.utils.get_tags@1.6.1",
+      "sklearn.utils.Tags@1.6.1",
+      "sklearn.utils.all_estimators@1.2.2",
+      "sklearn.utils.TargetTags@1.6.1",
+      "sklearn.ensemble.StackingRegressor@1.1.3"
+    ],
+    "returned": [
+      "sklearn.utils.get_tags@1.6.1",
+      "sklearn.utils.Tags@1.6.1",
+      "sklearn.utils.all_estimators@1.2.2",
+      "sklearn.utils.TargetTags@1.6.1",
+      "sklearn.ensemble.StackingRegressor@1.1.3"
+    ]
+  },
+  {
+    "id": "legacy-roc",
+    "text": "Which deprecated plotting function took a fitted classifier and test data to draw its ROC curve?",
+    "published": [
+      "sklearn.metrics.RocCurveDisplay@1.7.2",
+      "sklearn.metrics.roc_curve@1.6.1",
+      "sklearn.metrics.DetCurveDisplay@1.7.2",
+      "sklearn.model_selection.LearningCurveDisplay@1.3.2",
+      "sklearn.metrics.roc_auc_score@1.1.3"
+    ],
+    "searchable": [
+      "sklearn.metrics.roc_curve@1.6.1",
+      "sklearn.model_selection.LearningCurveDisplay@1.3.2",
+      "sklearn.metrics.roc_auc_score@1.1.3",
+      "sklearn.metrics.auc@1.3.2",
+      "sklearn.metrics.PredictionErrorDisplay@1.2.2"
+    ],
+    "returned": [
+      "sklearn.metrics.roc_curve@1.6.1",
+      "sklearn.model_selection.LearningCurveDisplay@1.3.2",
+      "sklearn.metrics.roc_auc_score@1.1.3",
+      "sklearn.metrics.auc@1.3.2",
+      "sklearn.metrics.PredictionErrorDisplay@1.2.2"
+    ]
+  },
+  {
+    "id": "legacy-confusion",
+    "text": "Where is the deprecated function for plotting a confusion matrix directly from a fitted classifier and a test set?",
+    "published": [
+      "sklearn.metrics.ConfusionMatrixDisplay@1.7.2",
+      "sklearn.metrics.confusion_matrix@1.1.3",
+      "sklearn.metrics.multilabel_confusion_matrix@1.1.3",
+      "sklearn.metrics.DetCurveDisplay@1.7.2",
+      "sklearn.metrics.pair_confusion_matrix@1.5.2"
+    ],
+    "searchable": [
+      "sklearn.metrics.confusion_matrix@1.1.3",
+      "sklearn.metrics.multilabel_confusion_matrix@1.1.3",
+      "sklearn.metrics.pair_confusion_matrix@1.5.2",
+      "sklearn.model_selection.LearningCurveDisplay@1.3.2",
+      "sklearn.model_selection.ValidationCurveDisplay@1.3.2"
+    ],
+    "returned": [
+      "sklearn.metrics.confusion_matrix@1.1.3",
+      "sklearn.metrics.multilabel_confusion_matrix@1.1.3",
+      "sklearn.metrics.pair_confusion_matrix@1.5.2",
+      "sklearn.model_selection.LearningCurveDisplay@1.3.2",
+      "sklearn.model_selection.ValidationCurveDisplay@1.3.2"
+    ]
+  },
+  {
+    "id": "legacy-effects",
+    "text": "What was the old plotting function for partial dependence and individual conditional expectation curves before the display class?",
+    "published": [
+      "sklearn.inspection.PartialDependenceDisplay@1.7.2",
+      "sklearn.metrics.DetCurveDisplay@1.7.2",
+      "sklearn.metrics.RocCurveDisplay@1.7.2",
+      "sklearn.metrics.ConfusionMatrixDisplay@1.7.2",
+      "sklearn.inspection.partial_dependence@1.7.2"
+    ],
+    "searchable": [
+      "sklearn.utils.deprecated@1.4.2",
+      "sklearn.model_selection.LearningCurveDisplay@1.3.2",
+      "sklearn.metrics.PredictionErrorDisplay@1.2.2",
+      "sklearn.utils.DataConversionWarning@1.1.3",
+      "sklearn.exceptions.EfficiencyWarning@1.1.3"
+    ],
+    "returned": [
+      "sklearn.utils.deprecated@1.4.2",
+      "sklearn.model_selection.LearningCurveDisplay@1.3.2",
+      "sklearn.metrics.PredictionErrorDisplay@1.2.2",
+      "sklearn.utils.DataConversionWarning@1.1.3",
+      "sklearn.exceptions.EfficiencyWarning@1.1.3"
+    ]
+  }
+]

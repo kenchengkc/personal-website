@@ -4,6 +4,7 @@ import { mediaUrl } from "@/lib/media";
 import { memo } from "react";
 import Image from "next/image";
 import { galleryPreviews } from "@/data/gallery-previews";
+import { RevisionArtwork } from "./RevisionArtwork";
 import { AmazonArtwork } from "./AmazonArtwork";
 import { ModelArtwork } from "./ModelArtwork";
 import { AsterArtwork, GcinfArtwork, WassersteinArtwork } from "./ResearchArtwork";
@@ -14,7 +15,7 @@ import { ProductBrowserPreview } from "./ProductBrowserPreview";
 import { CvrpArtwork } from "./CvrpArtwork";
 
 export type ArtworkKind =
-  | "amazon" | "quantiv" | "fdre" | "mlflow" | "embers"
+  | "amazon" | "revision-index" | "quantiv" | "fdre" | "mlflow" | "embers"
   | "cml" | "wasserstein" | "aster" | "gcinf"
   | "usaco" | "speed" | "cvrp";
 
@@ -37,6 +38,7 @@ export const ProjectArtwork = memo(function ProjectArtwork({ kind }: { kind: Art
   // behind Suspense exposes an empty panel when a category is first selected.
   function content() {
     switch (kind) {
+      case "revision-index": return <RevisionArtwork />;
       case "amazon": return <AmazonArtwork />;
       case "quantiv": case "fdre": return <ProductBrowserPreview kind={kind} />;
       case "mlflow": return <MlflowArtwork />;

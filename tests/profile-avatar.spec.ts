@@ -71,6 +71,7 @@ for (const [path, width, deviceScaleFactor, javaScriptEnabled] of [
   ["/", 1440, 1, true],
   ["/", 1440, 2, false],
   ["/", 390, 3, true],
+  ["/projects/revision-index", 390, 2, true],
   ["/projects/quantiv", 320, 2, false],
   ["/projects/aster", 1440, 1, true],
   ["/projects/mlflow", 390, 2, true],

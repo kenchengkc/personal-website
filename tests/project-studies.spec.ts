@@ -1,11 +1,12 @@
 import { expect, test } from "@playwright/test";
 
-const projects = ["MLflow", "Quantiv", "Aster"];
+const pairedStudies = ["MLflow", "Quantiv", "Aster"];
+const projects = ["Revision Index", ...pairedStudies];
 
 test("each study opens directly from the preview while the project notes stay closed", async ({ page }) => {
   await page.goto("/#work");
   for (const name of projects) {
-    const slug = name.toLowerCase();
+    const slug = name.toLowerCase().replace(" ", "-");
     if (slug === "aster") await page.getByRole("tab", { name: "Research" }).click();
     const project = page.locator(`[data-project="${slug}"]`);
     const link = project.getByRole("link", { name: `Interactive study for ${name}` });
@@ -33,7 +34,7 @@ test("study links fit beside the window controls on phones and remain available 
   await page.goto("/#work");
   for (const name of projects) {
     if (name === "Aster") await page.getByRole("tab", { name: "Research" }).click();
-    const slug = name.toLowerCase();
+    const slug = name.toLowerCase().replace(" ", "-");
     const preview = page.locator(`[data-artwork="${slug}"]`);
     const expand = preview.getByRole("button", { name: `Expand ${name} preview` });
     const dialog = page.getByRole("dialog", { name: `${name} enlarged preview` });
@@ -56,9 +57,9 @@ test("study links fit beside the window controls on phones and remain available 
   }
 });
 
-test("the two runs sit side by side on desktop and stack on phones in every study", async ({ page }) => {
-  for (const name of projects) {
-    await page.goto(`/projects/${name.toLowerCase()}`);
+test("paired runs sit side by side on desktop and stack on phones", async ({ page }) => {
+  for (const name of pairedStudies) {
+    await page.goto(`/projects/${name.toLowerCase().replace(" ", "-")}`);
     const links = page.getByRole("link", { name: /^Inspect run/ });
     await expect(links).toHaveCount(2);
     for (const width of [1440, 320]) {

@@ -2,7 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 import { featuredProjects, otherWork } from "../data/portfolio";
 
 const categories = [
-  { name: "Work", id: "portfolio-work", hash: "work", count: 5 },
+  { name: "Work", id: "portfolio-work", hash: "work", count: 6 },
   { name: "Research", id: "research", hash: "research", count: 4 },
   { name: "Awards", id: "awards", hash: "awards", count: 3 },
 ] as const;
@@ -395,11 +395,11 @@ test("each featured project has one visual with no duplicate walkthrough", async
     const recorded = project.demo === "quantiv" || project.demo === "fdre";
     await entry.locator('.project-artwork').scrollIntoViewIfNeeded();
     await expect(entry.locator('.product-browser-preview')).toHaveCount(recorded ? 1 : 0);
-    await expect(entry.locator('.amazon-artifact, .animated-artwork')).toHaveCount(recorded || project.demo === "mlflow" ? 0 : 1);
+    await expect(entry.locator('.amazon-artifact, .animated-artwork')).toHaveCount(recorded || project.demo === "mlflow" || project.demo === "revision-index" ? 0 : 1);
     await expect(entry.locator('.mlflow-preview')).toHaveCount(project.demo === "mlflow" ? 1 : 0);
     await entry.locator('.portfolio-details > summary').click();
     await expect(entry.getByText('Interactive walkthrough', { exact: true })).toHaveCount(0);
-    await expect(entry.locator('.amazon-artifact, .animated-artwork, .product-browser-preview, .mlflow-preview')).toHaveCount(1);
+    await expect(entry.locator('.amazon-artifact, .animated-artwork, .product-browser-preview, .mlflow-preview, .revision-preview')).toHaveCount(1);
     await entry.locator('.portfolio-details > summary').click();
   }
 });
@@ -438,7 +438,15 @@ test("MLflow keeps its explanation below the replay and matches the filing searc
     const mlflow = (await frame.boundingBox())!;
     const filing = (await filingFrame.boundingBox())!;
     expect(Math.abs(mlflow.height - filing.height), `window heights at ${width}px`).toBeLessThanOrEqual(1);
-    if (width > 720) expect(Math.abs(mlflow.y - filing.y)).toBeLessThanOrEqual(1);
+    if (width > 720) {
+      const tops = await page.getByRole("tabpanel", { name: "Work" }).locator(".project-artwork").evaluateAll(
+        elements => elements.map(el => el.getBoundingClientRect().top),
+      );
+      expect(tops).toHaveLength(featuredProjects.length);
+      for (let i = 1; i < tops.length; i += 2) {
+        expect(Math.abs(tops[i] - tops[i - 1]), `row ${(i + 1) / 2} at ${width}px`).toBeLessThanOrEqual(1);
+      }
+    }
 
     await expect(content.locator("p:visible")).toHaveCount(0);
     await frame.getByRole("button", { name: "Expand MLflow preview" }).click();
