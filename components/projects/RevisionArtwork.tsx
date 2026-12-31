@@ -1,11 +1,12 @@
-import { useRef, useState } from "react";
-import { Clock3, RotateCcw, Search } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Clock3, Pause, Play, RotateCcw, Search } from "lucide-react";
 import preview from "@/data/revision-preview.json";
 import { ArtworkWindow } from "./ArtworkWindow";
 import { useArtworkInView, usePageVisible, useReducedMotion } from "./playback-preferences";
 
 const { published, returned, questions, publishedHits } = preview;
 const total = questions * returned.length;
+type RankingMode = "published" | "searchable";
 
 const arrivalMs = (index: number) => 1100 + index * 400;
 
@@ -44,8 +45,13 @@ export function RevisionArtwork() {
   const inView = useArtworkInView(root, .4);
   const visible = usePageVisible();
   const reduced = useReducedMotion();
-  const [selection, setSelection] = useState<"published" | "searchable">();
+  const [selection, setSelection] = useState<RankingMode>();
+  const [paused, setPaused] = useState(false);
   const [replay, setReplay] = useState(0);
+  const active = inView && visible;
+  const cycling = active && !reduced && !paused;
+  const Control = paused ? Play : Pause;
+  const controlLabel = paused ? "Resume automatic comparison" : "Pause automatic comparison";
   // The recorded Faiss run matched the searchable ranking exactly. Only the
   // reference on the left changes, never the results on the right.
   const searchable = selection === "searchable";
@@ -53,9 +59,21 @@ export function RevisionArtwork() {
   const heading = searchable ? "Searchable top 5" : "Published top 5";
   const matches = reference.filter(hit => returned.includes(hit)).length;
 
+  useEffect(() => {
+    if (!cycling) return;
+    // Leave the completed ranking on screen after the three-second reveal.
+    const timer = window.setTimeout(() => setSelection(searchable ? "published" : "searchable"), 5000);
+    return () => window.clearTimeout(timer);
+  }, [cycling, searchable, replay]);
+
+  function select(mode: RankingMode) {
+    setPaused(true);
+    if (mode !== (selection ?? "published")) setSelection(mode);
+  }
+
   return (
     <ArtworkWindow name="Revision Index" title="scikit-learn 1.7.2" study="revision">
-      <div className="revision-preview" ref={root} data-playing={reduced ? undefined : inView && visible}>
+      <div className="revision-preview" ref={root} data-playing={reduced ? undefined : active}>
         <div className="revision-query">
           <Search aria-hidden="true" />
           How do I cross-validate a time series?
@@ -74,16 +92,20 @@ export function RevisionArtwork() {
           <RankPaths reference={reference} />
           <Ranking hits={returned} compare={reference} label="Faiss returned" />
         </figure>
-        <div className="revision-result" aria-live="polite">
+        <div className="revision-result" aria-live={cycling ? "off" : "polite"}>
           <strong>{matches}/{reference.length} matches</strong>
           {searchable ? "Only 416 of 468 APIs were searchable." : "TimeSeriesSplit’s embedding was late."}
         </div>
         <div className="revision-tools">
           <div role="group" aria-label="Compare Faiss with">
-            <button type="button" aria-pressed={!searchable} onClick={() => searchable && setSelection("published")}>Published</button>
-            <button type="button" aria-pressed={searchable} onClick={() => setSelection("searchable")}>Searchable</button>
+            <button type="button" aria-pressed={!searchable} onClick={() => select("published")}>Published</button>
+            <button type="button" aria-pressed={searchable} onClick={() => select("searchable")}>Searchable</button>
+            {!reduced && <button type="button" className="revision-auto" aria-label={controlLabel} title={controlLabel}
+              onClick={() => setPaused(!paused)}>
+              <Control aria-hidden="true" />
+            </button>}
           </div>
-          <div className="revision-score" aria-live="polite">
+          <div className="revision-score" aria-live={cycling ? "off" : "polite"}>
             <strong>{searchable ? total : publishedHits} / {total}</strong>
             across {questions} searches
           </div>

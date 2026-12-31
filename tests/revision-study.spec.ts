@@ -2,6 +2,46 @@ import { expect, test } from "@playwright/test";
 import rows from "../data/revision-queries.json";
 import example from "../data/revision-preview.json";
 
+test("the preview alternates rankings only while visible and lets visitors hold either view", async ({ page }) => {
+  await page.clock.install();
+  await page.goto("/#work");
+  await page.locator("#portfolio-work[data-interactive]").waitFor();
+  const preview = page.locator(".revision-preview");
+  const published = preview.getByRole("button", { name: "Published" });
+  const searchable = preview.getByRole("button", { name: "Searchable" });
+  const show = async () => {
+    await preview.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
+    await expect(preview).toHaveAttribute("data-playing", "true");
+  };
+
+  await show();
+  await expect(published).toHaveAttribute("aria-pressed", "true");
+  await page.clock.fastForward(5100);
+  await expect(searchable).toHaveAttribute("aria-pressed", "true");
+  await expect(preview).toContainText("150 / 150");
+  await page.clock.fastForward(5100);
+  await expect(published).toHaveAttribute("aria-pressed", "true");
+  await expect(preview).toContainText("115 / 150");
+
+  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
+  await expect(preview).toHaveAttribute("data-playing", "false");
+  await page.clock.fastForward(5100);
+  await expect(published).toHaveAttribute("aria-pressed", "true");
+  await show();
+  await page.clock.fastForward(5100);
+  await expect(searchable).toHaveAttribute("aria-pressed", "true");
+
+  await searchable.click();
+  await page.clock.fastForward(5100);
+  await expect(searchable).toHaveAttribute("aria-pressed", "true");
+  await preview.getByRole("button", { name: "Resume automatic comparison" }).click();
+  await page.clock.fastForward(5100);
+  await expect(published).toHaveAttribute("aria-pressed", "true");
+  await preview.getByRole("button", { name: "Pause automatic comparison" }).click();
+  await page.clock.fastForward(5100);
+  await expect(published).toHaveAttribute("aria-pressed", "true");
+});
+
 test("the gallery traces the study’s first missing result and keeps the Faiss run fixed", async ({ page }) => {
   const expected = rows.flatMap(row => row.published.filter(hit => row.returned.includes(hit)));
   expect(example.questions).toBe(rows.length);
@@ -10,6 +50,7 @@ test("the gallery traces the study’s first missing result and keeps the Faiss 
   expect(example.returned).toEqual(rows[0].returned);
   expect(rows.every(row => row.searchable.every((hit, i) => hit === row.returned[i]))).toBe(true);
   await page.goto("/#work");
+  await page.locator("#portfolio-work[data-interactive]").waitFor();
   const preview = page.locator(".revision-preview");
   await preview.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
   await expect(preview).toHaveAttribute("data-playing", "true");
@@ -47,6 +88,7 @@ test("the gallery traces the study’s first missing result and keeps the Faiss 
 });
 
 test("the full ranking fits narrow screens and stays still with reduced motion", async ({ page }) => {
+  await page.clock.install();
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.setViewportSize({ width: 320, height: 680 });
   await page.goto("/#work");
@@ -55,6 +97,9 @@ test("the full ranking fits narrow screens and stays still with reduced motion",
   await preview.scrollIntoViewIfNeeded();
   await page.evaluate(() => document.fonts.ready);
   await expect(preview.getByRole("button", { name: "Replay ranking" })).toHaveCount(0);
+  await expect(preview.getByRole("button", { name: /automatic comparison/ })).toHaveCount(0);
+  await page.clock.fastForward(5100);
+  await expect(preview).toContainText("115 / 150");
   for (const expanded of [false, true]) {
     if (expanded) await entry.getByRole("button", { name: "Expand Revision Index preview" }).click();
     for (const label of ["Published", "Searchable"]) {

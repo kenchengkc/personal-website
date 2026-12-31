@@ -227,10 +227,13 @@
 .revision-tools [role="group"] { display: flex; padding: 3px; border-radius: 7px; background: #1f3546; color: #c4d6e0; font-weight: 500; }
 .revision-tools button { padding: .6em 1em; min-height: 32px; }
 .revision-tools button[aria-pressed="true"] { background: #d4e8ee; color: #142a38; }
+.revision-tools .revision-auto { padding-inline: .6em; min-width: 32px; }
+.revision-auto svg { width: 1.2em; height: 1.2em; }
 .revision-score { display: grid; text-align: right; color: #b4c7d2; font-size: .91em; }
 .revision-score strong { font-size: 1.5em; color: white; font-weight: 600; line-height: 1.2; }
 @container (max-width: 340px) {
   .revision-headings, .revision-ranks { --column: max(10.9em, 38%); }
   .revision-ranks li { gap: .35em; }
   .revision-result { gap: .7em; }
+  .revision-tools button { padding-inline: .65em; }
 }
