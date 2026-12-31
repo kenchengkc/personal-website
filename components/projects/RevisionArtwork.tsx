@@ -43,6 +43,7 @@ function RankPaths({ reference }: { reference: string[] }) {
 export function RevisionArtwork() {
   const root = useRef<HTMLDivElement>(null);
   const progress = useRef<HTMLSpanElement>(null);
+  const elapsed = useRef(0);
   const inView = useArtworkInView(root, .4);
   const visible = usePageVisible();
   const reduced = useReducedMotion();
@@ -59,17 +60,25 @@ export function RevisionArtwork() {
   const reference = searchable ? returned : published;
   const heading = searchable ? "Searchable top 5" : "Published top 5";
   const matches = reference.filter(hit => returned.includes(hit)).length;
-  const countdown = cycling && <span ref={progress} className="animated-artwork-step-progress" aria-hidden="true" />;
+  const countdown = !reduced && <span key={replay} ref={progress} className="animated-artwork-step-progress" aria-hidden="true" />;
 
   useEffect(() => {
-    if (!cycling) return;
-    // Leave the completed ranking on screen after the three-second reveal.
+    elapsed.current = 0;
+  }, [searchable, replay]);
+
+  useEffect(() => {
+    const bar = progress.current;
+    if (!cycling || !bar) return;
     const duration = 5000;
-    const fill = progress.current?.animate({ transform: ["scaleX(0)", "scaleX(1)"] }, { duration, fill: "both" });
-    const timer = window.setTimeout(() => setSelection(searchable ? "published" : "searchable"), duration);
+    const start = performance.now() - elapsed.current;
+    const fill = bar.animate({ transform: ["scaleX(0)", "scaleX(1)"] }, { duration, fill: "both" });
+    fill.currentTime = elapsed.current;
+    const timer = window.setTimeout(() => setSelection(searchable ? "published" : "searchable"), duration - elapsed.current);
     return () => {
       window.clearTimeout(timer);
-      fill?.cancel();
+      elapsed.current = Math.min(duration, performance.now() - start);
+      bar.style.transform = `scaleX(${elapsed.current / duration})`;
+      fill.cancel();
     };
   }, [cycling, searchable, replay]);
 

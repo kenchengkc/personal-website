@@ -11,6 +11,7 @@ test("the preview alternates rankings only while visible and lets visitors hold 
   const searchable = preview.getByRole("button", { name: "Searchable" });
   const progressBar = ".animated-artwork-step-progress";
   const countdown = preview.locator(progressBar);
+  const fraction = () => countdown.evaluate(bar => new DOMMatrixReadOnly(getComputedStyle(bar).transform).a);
   const show = async () => {
     await preview.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
     await expect(preview).toHaveAttribute("data-playing", "true");
@@ -30,25 +31,37 @@ test("the preview alternates rankings only while visible and lets visitors hold 
 
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await expect(preview).toHaveAttribute("data-playing", "false");
-  await expect(countdown).toHaveCount(0);
+  await expect(countdown).toHaveCount(1);
   await page.clock.fastForward(5100);
   await expect(published).toHaveAttribute("aria-pressed", "true");
   await show();
   await page.clock.fastForward(5100);
   await expect(searchable).toHaveAttribute("aria-pressed", "true");
 
-  await searchable.click();
-  await expect(countdown).toHaveCount(0);
+  await page.clock.fastForward(2000);
+  await preview.getByRole("button", { name: "Pause automatic comparison" }).click();
+  await expect(countdown).toBeVisible();
+  const held = await fraction();
+  expect(held).toBeGreaterThanOrEqual(.39);
+  expect(held).toBeLessThan(.6);
   await page.clock.fastForward(5100);
+  expect(await fraction()).toBeCloseTo(held, 3);
   await expect(searchable).toHaveAttribute("aria-pressed", "true");
   await preview.getByRole("button", { name: "Resume automatic comparison" }).click();
-  await expect(searchable.locator(progressBar)).toHaveCount(1);
-  await page.clock.fastForward(5100);
+  expect(await fraction()).toBeGreaterThanOrEqual(held - .01);
+  await page.clock.fastForward(1600);
+  await expect(searchable).toHaveAttribute("aria-pressed", "true");
+  await page.clock.fastForward(1600);
   await expect(published).toHaveAttribute("aria-pressed", "true");
-  await preview.getByRole("button", { name: "Pause automatic comparison" }).click();
-  await expect(countdown).toHaveCount(0);
+  await page.clock.fastForward(1000);
+  await published.click();
+  await expect(countdown).toBeVisible();
+  const pinned = await fraction();
   await page.clock.fastForward(5100);
+  expect(await fraction()).toBeCloseTo(pinned, 3);
   await expect(published).toHaveAttribute("aria-pressed", "true");
+  await preview.getByRole("button", { name: "Replay ranking" }).click();
+  await expect.poll(fraction).toBe(0);
 });
 
 test("the gallery traces the study’s first missing result and keeps the Faiss run fixed", async ({ page }) => {
