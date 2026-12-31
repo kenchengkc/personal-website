@@ -42,6 +42,7 @@ function RankPaths({ reference }: { reference: string[] }) {
 
 export function RevisionArtwork() {
   const root = useRef<HTMLDivElement>(null);
+  const progress = useRef<HTMLSpanElement>(null);
   const inView = useArtworkInView(root, .4);
   const visible = usePageVisible();
   const reduced = useReducedMotion();
@@ -58,12 +59,18 @@ export function RevisionArtwork() {
   const reference = searchable ? returned : published;
   const heading = searchable ? "Searchable top 5" : "Published top 5";
   const matches = reference.filter(hit => returned.includes(hit)).length;
+  const countdown = cycling && <span ref={progress} className="animated-artwork-step-progress" aria-hidden="true" />;
 
   useEffect(() => {
     if (!cycling) return;
     // Leave the completed ranking on screen after the three-second reveal.
-    const timer = window.setTimeout(() => setSelection(searchable ? "published" : "searchable"), 5000);
-    return () => window.clearTimeout(timer);
+    const duration = 5000;
+    const fill = progress.current?.animate({ transform: ["scaleX(0)", "scaleX(1)"] }, { duration, fill: "both" });
+    const timer = window.setTimeout(() => setSelection(searchable ? "published" : "searchable"), duration);
+    return () => {
+      window.clearTimeout(timer);
+      fill?.cancel();
+    };
   }, [cycling, searchable, replay]);
 
   function select(mode: RankingMode) {
@@ -98,8 +105,8 @@ export function RevisionArtwork() {
         </div>
         <div className="revision-tools">
           <div role="group" aria-label="Compare Faiss with">
-            <button type="button" aria-pressed={!searchable} onClick={() => select("published")}>Published</button>
-            <button type="button" aria-pressed={searchable} onClick={() => select("searchable")}>Searchable</button>
+            <button type="button" aria-pressed={!searchable} onClick={() => select("published")}>Published{!searchable && countdown}</button>
+            <button type="button" aria-pressed={searchable} onClick={() => select("searchable")}>Searchable{searchable && countdown}</button>
             {!reduced && <button type="button" className="revision-auto" aria-label={controlLabel} title={controlLabel}
               onClick={() => setPaused(!paused)}>
               <Control aria-hidden="true" />

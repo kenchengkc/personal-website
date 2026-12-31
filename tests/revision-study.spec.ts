@@ -9,6 +9,8 @@ test("the preview alternates rankings only while visible and lets visitors hold 
   const preview = page.locator(".revision-preview");
   const published = preview.getByRole("button", { name: "Published" });
   const searchable = preview.getByRole("button", { name: "Searchable" });
+  const progressBar = ".animated-artwork-step-progress";
+  const countdown = preview.locator(progressBar);
   const show = async () => {
     await preview.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
     await expect(preview).toHaveAttribute("data-playing", "true");
@@ -16,8 +18,11 @@ test("the preview alternates rankings only while visible and lets visitors hold 
 
   await show();
   await expect(published).toHaveAttribute("aria-pressed", "true");
+  await expect(published.locator(progressBar)).toHaveCount(1);
+  await expect.poll(() => countdown.evaluate(bar => bar.getAnimations()[0]?.effect?.getTiming().duration)).toBe(5000);
   await page.clock.fastForward(5100);
   await expect(searchable).toHaveAttribute("aria-pressed", "true");
+  await expect(searchable.locator(progressBar)).toHaveCount(1);
   await expect(preview).toContainText("150 / 150");
   await page.clock.fastForward(5100);
   await expect(published).toHaveAttribute("aria-pressed", "true");
@@ -25,6 +30,7 @@ test("the preview alternates rankings only while visible and lets visitors hold 
 
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await expect(preview).toHaveAttribute("data-playing", "false");
+  await expect(countdown).toHaveCount(0);
   await page.clock.fastForward(5100);
   await expect(published).toHaveAttribute("aria-pressed", "true");
   await show();
@@ -32,12 +38,15 @@ test("the preview alternates rankings only while visible and lets visitors hold 
   await expect(searchable).toHaveAttribute("aria-pressed", "true");
 
   await searchable.click();
+  await expect(countdown).toHaveCount(0);
   await page.clock.fastForward(5100);
   await expect(searchable).toHaveAttribute("aria-pressed", "true");
   await preview.getByRole("button", { name: "Resume automatic comparison" }).click();
+  await expect(searchable.locator(progressBar)).toHaveCount(1);
   await page.clock.fastForward(5100);
   await expect(published).toHaveAttribute("aria-pressed", "true");
   await preview.getByRole("button", { name: "Pause automatic comparison" }).click();
+  await expect(countdown).toHaveCount(0);
   await page.clock.fastForward(5100);
   await expect(published).toHaveAttribute("aria-pressed", "true");
 });
@@ -98,6 +107,7 @@ test("the full ranking fits narrow screens and stays still with reduced motion",
   await page.evaluate(() => document.fonts.ready);
   await expect(preview.getByRole("button", { name: "Replay ranking" })).toHaveCount(0);
   await expect(preview.getByRole("button", { name: /automatic comparison/ })).toHaveCount(0);
+  await expect(preview.locator(".animated-artwork-step-progress")).toHaveCount(0);
   await page.clock.fastForward(5100);
   await expect(preview).toContainText("115 / 150");
   for (const expanded of [false, true]) {
