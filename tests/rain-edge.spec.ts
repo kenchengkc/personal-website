@@ -37,7 +37,9 @@ test("mobile shows rain without external artwork and respects reduced motion", a
 
 for (const width of [1440, 390]) {
   test(`the poster and moving rain reach the bottom of the frame at ${width}px`, async ({ page }) => {
-    // Keep the whole frame visible without triggering scroll-driven assembly.
+    // Keep the rain phase active while the browser captures both images.
+    await page.clock.install({ time: new Date("2026-01-01T12:00:00Z") });
+    await page.clock.pauseAt(new Date("2026-01-01T12:01:00Z"));
     await page.setViewportSize({ width, height: 1600 });
     let release!: () => void;
     const gate = new Promise<void>(resolve => { release = resolve; });
@@ -46,14 +48,16 @@ for (const width of [1440, 390]) {
       await route.continue();
     });
     try {
-      await page.goto("/", { waitUntil: "domcontentloaded" });
+      await page.goto("/");
       const frame = page.locator(".hero-binary-art");
       const poster = frame.locator(".hero-brain-poster");
       await poster.evaluate((img: HTMLImageElement) => img.decode());
       await expect(poster).toBeVisible();
       expect(await countRainAtBottom(page, frame), "static rain poster").toBeGreaterThan(5);
       release();
+      await page.clock.runFor(100);
       await expect(frame).toHaveAttribute("data-ready", "true");
+      await page.clock.runFor(100);
       await expect(poster).toBeHidden();
       await expect.poll(() => countRainAtBottom(page, frame), { message: "moving rain" }).toBeGreaterThan(5);
       await expect(frame).toHaveAttribute("data-phase", "raining");

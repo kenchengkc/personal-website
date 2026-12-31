@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openDuringRain } from "./helpers/brain";
 
 declare global {
   interface Window {
@@ -6,76 +7,81 @@ declare global {
   }
 }
 
-test("one pixel of scrolling starts assembly even before the artwork enters the viewport", async ({ page }) => {
+test("a below-fold brain waits for its first visible frame", async ({ page }) => {
+  await page.clock.install();
   await page.setViewportSize({ width: 1440, height: 400 });
   await page.goto("/");
   const artwork = page.locator(".hero-binary-art");
   await expect(artwork).toHaveAttribute("data-ready", "true");
   await expect(artwork).toHaveAttribute("data-phase", "raining");
   expect(await artwork.evaluate(element => element.getBoundingClientRect().top >= innerHeight)).toBe(true);
-  await page.evaluate(() => window.scrollTo({ top: 1, behavior: "instant" }));
-  expect(await page.evaluate(() => window.scrollY)).toBe(1);
+  await page.clock.fastForward(2000);
+  await expect(artwork).toHaveAttribute("data-phase", "raining");
+  await artwork.evaluate(el => el.scrollIntoView({ block: "center", behavior: "instant" }));
   await expect(artwork).toHaveAttribute("data-phase", "assembling");
-  await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
   await expect(artwork).toHaveAttribute("data-phase", "complete", { timeout: 5000 });
 });
 
-test("visible rainfall keeps moving until the first scroll", async ({ page }) => {
+test("scrolling during a slow page load does not cut the rain short", async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1800 });
-  await page.goto("/");
+  const release = await openDuringRain(page);
   const artwork = page.locator(".hero-binary-art");
   await expect(artwork).toHaveAttribute("data-ready", "true");
   const canvas = page.locator(".hero-brain-canvas");
   const firstFrame = await canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL());
   await expect.poll(async () => (await canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())) !== firstFrame).toBe(true);
-  await page.waitForTimeout(2800);
+  await page.evaluate(() => scrollBy({ top: 1, behavior: "instant" }));
+  expect(await page.evaluate(() => scrollY)).toBe(1);
+  await page.waitForTimeout(1100);
+  expect(await page.evaluate(() => document.readyState)).toBe("interactive");
   await expect(artwork).toHaveAttribute("data-phase", "raining");
-  await page.keyboard.press("ArrowDown");
+  release();
+  await page.waitForLoadState("load");
   await expect(artwork).toHaveAttribute("data-phase", "assembling");
 });
 
-test("the first scroll advances the digits on the first assembly frame", async ({ page }) => {
+test("the rain flows into assembly one second after load without a scroll", async ({ page }) => {
   for (const viewport of [{ width: 1440, height: 1000 }, { width: 390, height: 844 }]) {
     await page.setViewportSize(viewport);
     await page.goto("/");
     const artwork = page.locator(".hero-binary-art");
     await expect(artwork).toHaveAttribute("data-ready", "true");
-    const advanced = await artwork.locator("canvas").evaluate(async (canvas: HTMLCanvasElement) => {
-      const nextFrame = () => new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+    const { advanced, delay } = await artwork.locator("canvas").evaluate(async (canvas: HTMLCanvasElement) => {
+      const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
+      const nextFrame = () => new Promise<number>(resolve => requestAnimationFrame(resolve));
       const context = canvas.getContext("2d")!;
       const row = () => context.getImageData(0, Math.floor(canvas.height / 2), canvas.width, 1).data;
       const inRain = () => canvas.closest<HTMLElement>(".hero-binary-art")!.dataset.phase === "raining";
-      await nextFrame();
-      await nextFrame();
+      let time: number;
       let previous: Uint8ClampedArray;
-      window.scrollBy({ top: 1, behavior: "instant" });
-      // Scroll delivery can take another frame. Compare the two adjacent paints
-      // across the phase change, regardless of when the event arrived.
+      // Compare adjacent paints across the phase change.
       do {
         previous = row();
-        await nextFrame();
+        time = await nextFrame();
       } while (inRain());
-      return row().some((value, i) => value !== previous[i]);
+      return { advanced: row().some((value, i) => value !== previous[i]), delay: time - navigation.loadEventStart };
     });
+    expect(delay).toBeGreaterThanOrEqual(990);
+    expect(delay).toBeLessThan(1500);
     expect(advanced, `repeated rain frame at ${viewport.width}px`).toBe(true);
   }
 });
 
-test("a first scroll while the atlas loads is remembered", async ({ page }) => {
+test("a late atlas starts assembly without another one-second wait", async ({ page }) => {
+  await page.clock.install();
   let release!: () => void;
   const ready = new Promise<void>(resolve => { release = resolve; });
   await page.route("**/images/brain/*/atlas-*.webp*", async route => {
     await ready;
     await route.continue();
   });
-  await page.setViewportSize({ width: 1440, height: 400 });
-  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await page.goto("/");
   await expect(page.locator(".ruler-milestone")).toHaveCount(6);
-  await page.evaluate(() => window.scrollTo({ top: 1, behavior: "instant" }));
+  await page.clock.fastForward(1500);
   release();
   const artwork = page.locator(".hero-binary-art");
   await expect(artwork).toHaveAttribute("data-ready", "true");
-  await expect(artwork).toHaveAttribute("data-phase", "assembling");
+  await expect(artwork).toHaveAttribute("data-phase", "assembling", { timeout: 800 });
   await expect(artwork).toHaveAttribute("data-phase", "complete", { timeout: 5000 });
 });
 
@@ -86,10 +92,6 @@ test("slow frames don't stretch the gathering animation past three seconds", asy
   const artwork = page.locator(".hero-binary-art");
   await expect(artwork).toHaveAttribute("data-ready", "true");
   await page.clock.pauseAt(new Date("2026-01-01T12:05:00Z"));
-  await page.evaluate(() => new Promise<void>(resolve => {
-    window.addEventListener("scroll", () => resolve(), { once: true });
-    scrollBy({ top: 1, behavior: "instant" });
-  }));
   // Each jump runs only one animation frame, simulating a busy browser.
   await page.clock.fastForward(100);
   await expect(artwork).toHaveAttribute("data-phase", "assembling");
@@ -114,7 +116,6 @@ test("brain assembly bounds repaint work and stops drawing after completion", as
     requestAnimationFrame(sample);
   });
   await page.goto("/");
-  await page.evaluate(() => scrollTo({ top: 1, behavior: "instant" }));
   await expect(page.locator(".hero-binary-art")).toHaveAttribute("data-phase", "complete", { timeout: 10000 });
   const draws = await page.evaluate(() => window.brainDraws);
   // A regression to repainting all ~6,000 glyphs would exceed this budget.
@@ -138,7 +139,6 @@ test("Retina artwork keeps the same sharp resolution through the final assembly 
     expect(initial.width).toBe(Math.round(initial.displayWidth * 2));
     const frames = await canvas.evaluate((element: HTMLCanvasElement) => new Promise<{ width: number; height: number; phase: string }[]>(resolve => {
       const samples: { width: number; height: number; phase: string }[] = [];
-      scrollTo({ top: 1, behavior: "instant" });
       function sample() {
         const phase = element.closest<HTMLElement>(".hero-binary-art")!.dataset.phase!;
         samples.push({ width: element.width, height: element.height, phase });
@@ -205,7 +205,7 @@ test("rain wraps outside the image and does not jump after a delayed frame", asy
       return Reflect.apply(draw, this, [image, ...coordinates]);
     };
   });
-  await page.goto("/");
+  const release = await openDuringRain(page);
   await expect(page.locator(".hero-binary-art")).toHaveAttribute("data-ready", "true");
   await page.waitForTimeout(300);
   await page.evaluate(() => {
@@ -213,6 +213,7 @@ test("rain wraps outside the image and does not jump after a delayed frame", asy
     while (performance.now() < until) { /* simulate an unrelated long task */ }
   });
   await page.waitForTimeout(1500);
+  release();
   const motion = await page.evaluate(() => (window as unknown as { rainMotion: { pops: number; maxStep: number; paintedGlyphs: number } }).rainMotion);
   expect(motion.paintedGlyphs).toBe(0);
   expect(motion.pops).toBe(0);

@@ -9,6 +9,7 @@ import { atlasUrl, loadBrainAtlas } from "./load-brain-atlas";
 import { BRAIN_ASSET_PATH, DEFER_BRAIN_MEDIA, SMALL_POSTER_MEDIA, brainPosterMedia, brainPreloadMedia, rainPoster, type AtlasScale } from "./brain-assets";
 
 const PLAYBACK_RATE = 1.2;
+const ASSEMBLY_DELAY_MS = 1000;
 const RETURN_MARGIN = 32;
 const FRAME_MS = 1000 / 60;
 const TRANSPARENT_PIXEL = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
@@ -63,15 +64,18 @@ export function BinaryRainArtwork() {
     let frameInterval = FRAME_MS;
     let visible = false;
     let heroBottom = 0;
-    let lastScrollX = window.scrollX;
-    let lastScrollY = window.scrollY;
-    // Preserve a scroll that happened before this component hydrated.
-    let started = lastScrollX !== 0 || lastScrollY !== 0;
+    let assembleAt = Infinity;
     let complete = false;
     let disposed = false;
     let activeAtlas: Awaited<ReturnType<typeof loadBrainAtlas>> | undefined;
     let requestedScale: AtlasScale | undefined;
     let stillFrame: HTMLImageElement | undefined;
+
+    function scheduleAssembly() {
+      // Hydration can finish after load. Count that time toward the delay.
+      const navigation = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+      assembleAt = (navigation?.loadEventEnd || performance.now()) + ASSEMBLY_DELAY_MS;
+    }
 
     function discardFrame() {
       if (!stillFrame) return;
@@ -156,6 +160,7 @@ export function BinaryRainArtwork() {
       }
       const before = performance.now();
       const delta = (lastTime ? time - lastTime : FRAME_MS) * PLAYBACK_RATE;
+      const started = time >= assembleAt;
       // Keep the finite transition on time through 10 fps. Bound large stalls
       // and keep the looping rain from jumping when the page first hydrates.
       if (started) elapsed += Math.min(delta, 100 * PLAYBACK_RATE);
@@ -186,9 +191,7 @@ export function BinaryRainArtwork() {
         }
       } else {
         prepareRenderer();
-        if (renderer && (visible || (started && !shortViewport.matches)) && !document.hidden && !complete) {
-          // Scrolling changes where the rain is headed. Keep its pending frame
-          // and timestamp so the first gathering frame still advances.
+        if (renderer && visible && !document.hidden && !complete) {
           if (!frame) frame = requestAnimationFrame(tick);
           return;
         }
@@ -227,7 +230,8 @@ export function BinaryRainArtwork() {
           performance.mark("hero-ready");
         }
       }
-      if (visible === nextVisible) return;
+      // A jump past the entire artwork must settle it even if it was never visible.
+      if (visible === nextVisible && (bounds.bottom > 0 || complete)) return;
       visible = nextVisible;
       syncAnimation();
     }
@@ -242,13 +246,6 @@ export function BinaryRainArtwork() {
           else showFrame();
         }
         return;
-      }
-      const moved = window.scrollX !== lastScrollX || window.scrollY !== lastScrollY;
-      lastScrollX = window.scrollX;
-      lastScrollY = window.scrollY;
-      if (!started && moved) {
-        started = true;
-        syncAnimation();
       }
       updateVisibility();
     }
@@ -276,6 +273,8 @@ export function BinaryRainArtwork() {
     resizeObserver.observe(canvas);
     const observer = new IntersectionObserver(() => updateVisibility(), { threshold: [0, 1] });
     observer.observe(canvas);
+    if (document.readyState === "complete") scheduleAssembly();
+    else window.addEventListener("load", scheduleAssembly, { once: true });
     window.addEventListener("scroll", handleScroll, { passive: true });
     reducedMotion.addEventListener("change", syncAnimation);
     document.addEventListener("visibilitychange", syncAnimation);
@@ -291,6 +290,7 @@ export function BinaryRainArtwork() {
       cancelAnimationFrame(frame);
       observer.disconnect();
       resolution.removeEventListener("change", onResolutionChange);
+      window.removeEventListener("load", scheduleAssembly);
       window.removeEventListener("scroll", handleScroll);
       resizeObserver.disconnect();
       reducedMotion.removeEventListener("change", syncAnimation);

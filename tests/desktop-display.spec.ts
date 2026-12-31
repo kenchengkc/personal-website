@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { openDuringRain } from "./helpers/brain";
 
 const viewport = { width: 1100, height: 900 };
 test.use({ viewport, deviceScaleFactor: 1 });
@@ -8,7 +9,7 @@ test("moving between displays updates the canvas and a saved frame without a win
   const session = await page.context().newCDPSession(page);
   const move = (deviceScaleFactor: number) => session.send("Emulation.setDeviceMetricsOverride",
     { ...viewport, deviceScaleFactor, mobile: false });
-  await page.goto("/");
+  const finishLoad = await openDuringRain(page);
   const hero = page.locator(".hero-binary-art");
   const canvas = hero.locator("canvas");
   await expect(hero).toHaveAttribute("data-ready", "true");
@@ -24,6 +25,7 @@ test("moving between displays updates the canvas and a saved frame without a win
   }
 
   // Leave the canvas just above the viewport with its Retina snapshot loaded.
+  finishLoad();
   await hero.evaluate(node => scrollBy({ top: node.getBoundingClientRect().bottom + 16, behavior: "instant" }));
   await expect(canvas).toHaveCSS("background-image", /^url\("blob:/);
   await move(1);
